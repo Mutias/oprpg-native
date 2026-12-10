@@ -1,4 +1,39 @@
-# OP RPG Nativo 0.8.0-alpha.22 — versão local experimental
+# One Piece RPG — v1.0.0 (Foundry VTT V14)
+
+Sistema completo e independente de **One Piece RPG** para **Foundry VTT V14** (`id: oprpg-native`, compatível com `14.367`).
+
+## Instalação e Atualização no Foundry VTT
+
+No Foundry VTT, vá em **Game Systems → Install System**, cole a URL do manifesto abaixo em **Manifest URL** e clique em **Install**:
+
+```text
+https://github.com/Mutias/oprpg-native/releases/latest/download/system.json
+```
+
+Sempre que uma nova release for publicada no GitHub, basta clicar em **Update** dentro do próprio Foundry VTT.
+
+## Novidades da Versão 1.0.0
+
+- **Todos os 14 Estilos de Combate completos (níveis 1–20):**
+  - Finalizados e integrados na v1.0.0: **Atirador**, **Aventureiro**, **Brutamontes**, **Espadachim**, **Lutador**, **Ninja**, **Okama Kenpo** e **Samurai** (com automação de regras, painéis táticos, banners na ficha, atribuição de buffs e integração na HUD de Combate).
+  - Estilos já existentes preservados: **Espadachim Revisado**, **Guerrilheiro**, **Ciborgue**, **Rokushiki**, **Black Leg** e **Carateca Homem-Peixe**.
+- **HUD de Combate Náutica Nativa (estilo Argon):**
+  - Dividida em **Ação**, **Ação Bônus**, **Reação**, **Ação Poderosa** e **Especial**, com integração direta aos itens e subsistemas da ficha.
+  - Contador de deslocamento em quadrados vinculado ao movimento do turno.
+  - Inicia minimizada por padrão, com 3 presets de tamanho (**Compacto**, **Médio** e **Grande**) no botão de engrenagem e busca de perícias agrupadas por atributo.
+- **Chat Card Náutico Compacto:**
+  - Seleção de **Normal / Vantagem / Desvantagem** diretamente no chat, com persistência pós-F5 e proteção anti-trapaça.
+  - Layout compacto para dados de dano exibidos lado a lado sobre os ícones nativos do Foundry, com rerrolagem seletiva e adição de dados pelo botão **Opções**, além de aplicação direta (`1× / ½ / ¼ → Total → Aplicar`).
+- **Aba de Akuma no Mi & Traços Zoan:**
+  - Visual unificado ao estilo de pergaminho e moldura de bronze da ficha, troca da imagem da fruta via `FilePicker` nativo e seletor de traços Zoan com barra de pesquisa.
+- **Regras do Livro do Jogador 2.1:**
+  - Árvore de **Haki Aura** (Armamento, Observação e Rei com 40 talentos), **Maestrias**, **Singularidades e Defeitos**, **Treinos em Cartas**, **Navegação/Navios (Cap. 13)** e **Fichas de NPC/Ameaças**.
+
+---
+
+## Histórico de Versões Anteriores
+
+### 0.8.0-alpha.22 — versão local experimental
 
 0.8.0-alpha.22: atividades de área com salvaguarda abrem o posicionamento nativo no grid antes do uso. Somente tokens inteiramente contidos fazem o teste, automaticamente pelo mestre conectado, com resultados individuais no cartão. Controle Cirúrgico seleciona apenas tokens Hostis; limites de quantidade continuam com a mesa. Aplicar usa dano integral na falha e a consequência de sucesso configurada na técnica. Antevisão Sobrenatural pode ser ligada/desligada em Características, ao lado de Criação, e modifica somente testes de Destreza com metade no sucesso. Os testes e a aplicação são registrados por um GM para evitar repetição e alterações acidentais. Configure forma e medidas uma vez em Atividade → Ativação → Alvo; alcances escritos inequívocos são reconhecidos automaticamente.
 
