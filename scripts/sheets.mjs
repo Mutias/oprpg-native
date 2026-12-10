@@ -10,6 +10,12 @@ import {cyborgDialog} from './cyborg-ui.mjs';
 import {guerrilheiroDialog} from './guerrilheiro-ui.mjs';
 import {atiradorDialog} from './atirador-ui.mjs';
 import {aventureiroDialog} from './aventureiro-ui.mjs';
+import {brutamontesDialog} from './brutamontes-ui.mjs';
+import {espadachimDialog} from './espadachim-ui.mjs';
+import {lutadorDialog} from './lutador-ui.mjs';
+import {ninjaDialog} from './ninja-ui.mjs';
+import {okamaDialog} from './okama-ui.mjs';
+import {samuraiDialog} from './samurai-ui.mjs';
 import {blacklegDialog,blacklegShootDialog} from './blackleg-ui.mjs';
 import {swordsmanDialog} from './swordsman-ui.mjs';
 import {karateDialog} from './karate-ui.mjs';
@@ -196,6 +202,12 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       openGuerrilheiro:guarded(function(){return guerrilheiroDialog(this.actor);}),
       openAtirador:guarded(function(){return atiradorDialog(this.actor);}),
       openAventureiro:guarded(function(){return aventureiroDialog(this.actor);}),
+      openBrutamontes:guarded(function(){return brutamontesDialog(this.actor);}),
+      openEspadachim:guarded(function(){return espadachimDialog(this.actor);}),
+      openLutador:guarded(function(){return lutadorDialog(this.actor);}),
+      openNinja:guarded(function(){return ninjaDialog(this.actor);}),
+      openOkama:guarded(function(){return okamaDialog(this.actor);}),
+      openSamurai:guarded(function(){return samuraiDialog(this.actor);}),
       openBlackleg:guarded(function(){return blacklegDialog(this.actor,{sheetSession:issueSheetDialogSession()});}),
       openKarate:guarded(function(){return karateDialog(this.actor,{sheetSession:issueSheetDialogSession()});}),
       chooseProfession:guarded(function(){return chooseProfession(this.actor);}),

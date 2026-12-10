@@ -23,6 +23,7 @@ import {actorNumbers} from "./actor-numbers.mjs";
 import {limitResourceChanges,boundPreparedResources} from './resource-limits.mjs';
 import {recalculateShipStructure} from './naval.mjs';
 import {atiradorReliableTalent} from './atirador-rules.mjs';
+import {samuraiTotalConcentrationActive} from './samurai-rules.mjs';
 export class OPRPGActor extends foundry.documents.Actor {
   async _preUpdate(changes,options,user){
     if(await super._preUpdate(changes,options,user)===false)return false;
@@ -147,7 +148,7 @@ export class OPRPGActor extends foundry.documents.Actor {
     if(aura)sources.push({value:`+${aura.dice}`,source:'Aura de Liderança'});
     const rollCard={category:save?'save':'attribute',title:ATTRIBUTES[id],actorName:this.name,actorImg:this.img,advantage,disadvantage,noCritical:hasIndividuality(this,'mediocre'),sources,statusNotes:modeTag?[modeTag.slice(3)]:[]};
     const roll=new Roll(formula+(aura?' + '+aura.dice:''));
-    if(atiradorReliableTalent(this,!save&&testProficient)){
+    if(atiradorReliableTalent(this,!save&&testProficient)||samuraiTotalConcentrationActive(this)){
       await roll.evaluate();
       const natural=roll.dice.find(d=>d.faces===20)?.results.find(r=>r.active)?.result??20;
       if(natural<10){
@@ -213,7 +214,7 @@ export class OPRPGActor extends foundry.documents.Actor {
     const modeTag=advantage===disadvantage?'':advantage?' · Com Vantagem':' · Com Desvantagem';
     const rollCard={category:'skill',title:SKILLS[id].label,actorName:this.name,actorImg:this.img,advantage,disadvantage,noCritical:hasIndividuality(this,'mediocre'),sources:skillSources,statusNotes:modeTag?[modeTag.slice(3)]:[]};
     const roll=new Roll(d20Formula({advantage,disadvantage,modifier:totalMod}));
-    if(atiradorReliableTalent(this,Boolean(skillObj?.proficient))){
+    if(atiradorReliableTalent(this,Boolean(skillObj?.proficient))||samuraiTotalConcentrationActive(this)){
       await roll.evaluate();
       const natural=roll.dice.find(d=>d.faces===20)?.results.find(r=>r.active)?.result??20;
       if(natural<10){

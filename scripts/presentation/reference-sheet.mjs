@@ -3,6 +3,12 @@ import {cyborgSheetContext} from '../cyborg-ui.mjs';
 import {guerrilheiroSheetContext} from '../guerrilheiro-ui.mjs';
 import {atiradorSheetContext} from '../atirador-ui.mjs';
 import {aventureiroSheetContext} from '../aventureiro-ui.mjs';
+import {brutamontesSheetContext} from '../brutamontes-ui.mjs';
+import {espadachimSheetContext} from '../espadachim-ui.mjs';
+import {lutadorSheetContext} from '../lutador-ui.mjs';
+import {ninjaSheetContext} from '../ninja-ui.mjs';
+import {okamaSheetContext} from '../okama-ui.mjs';
+import {samuraiSheetContext} from '../samurai-ui.mjs';
 import {blacklegShootPending} from '../blackleg-rules.mjs';
 import {blacklegSheetContext} from '../blackleg-services.mjs';
 import {swordsmanSheetContext} from '../swordsman-ui.mjs';
@@ -86,7 +92,7 @@ export function referenceSheetContext(context,actor){
   return {
     ...playerEffectContext(actor,context.effects),
     hakiAffinities:[['armament','Armamento'],['observation','Observação'],['king','Rei']].map(([id,label])=>({id,label,selected:system.haki.affinity===id})),
-    rokushiki:rokushikiSheetContext(actor),cyborg:cyborgSheetContext(actor),guerrilheiro:guerrilheiroSheetContext(actor),atirador:atiradorSheetContext(actor),aventureiro:aventureiroSheetContext(actor),blacklegShoot:Boolean(blacklegShootPending(actor)),blackleg:blacklegSheetContext(actor),karate:karateSheetContext(actor),swordsman:swordsmanSheetContext(actor),
+    rokushiki:rokushikiSheetContext(actor),cyborg:cyborgSheetContext(actor),guerrilheiro:guerrilheiroSheetContext(actor),atirador:atiradorSheetContext(actor),aventureiro:aventureiroSheetContext(actor),brutamontes:brutamontesSheetContext(actor),espadachim:espadachimSheetContext(actor),lutador:lutadorSheetContext(actor),ninja:ninjaSheetContext(actor),okama:okamaSheetContext(actor),samurai:samuraiSheetContext(actor),blacklegShoot:Boolean(blacklegShootPending(actor)),blackleg:blacklegSheetContext(actor),karate:karateSheetContext(actor),swordsman:swordsmanSheetContext(actor),
     referenceContentOnly:['features','masteries','individualities','techniques','powers','inventory','personal','effects','professions','creation','training','fruit'].some(id=>context.active[id]),
     attributes:['strength','dexterity','constitution','wisdom','will','presence'].map(id=>({...context.attributes.find(attribute=>attribute.id===id),medallion:{strength:'fa-hand-fist',dexterity:'fa-person-running',constitution:'fa-shield-heart',wisdom:'fa-eye',will:'fa-fire-flame-curved',presence:'fa-crown'}[id]})),
     skillGroups:context.skillGroups.map(group=>({...group,abbreviation:{strength:'FOR',dexterity:'DES',constitution:'CON',wisdom:'SAB',will:'VON',presence:'PRE'}[SKILLS[group.skills[0]?.id]?.attribute],skills:group.skills.map(skill=>({...skill,icon:{athletics:'fa-person-running',acrobatics:'fa-person-falling',stealth:'fa-user-ninja',sleightOfHand:'fa-hand-sparkles',history:'fa-book',investigation:'fa-magnifying-glass',medicine:'fa-kit-medical',nature:'fa-leaf',survival:'fa-campground',haki:'fa-hand-fist',insight:'fa-eye',perception:'fa-binoculars',supernatural:'fa-star',luck:'fa-dice',performance:'fa-masks-theater',deception:'fa-mask',intimidation:'fa-skull',persuasion:'fa-comments',provocation:'fa-fire'}[skill.id]??'fa-diamond',signedTotal:Number.isFinite(skill.total)?(skill.total>=0?'+':'')+skill.total:'—'}))})),

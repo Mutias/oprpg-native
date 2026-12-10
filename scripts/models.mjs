@@ -8,6 +8,10 @@ import {blacklegLevel} from './blackleg-rules.mjs';
 import {swordsmanLevel,swordsmanBullHP,swordsmanStolenPP,swordsmanExhaustion} from './swordsman-rules.mjs';
 import {karateTrait,karateFeature} from './karate-rules.mjs';
 import {aventureiroPowerBonus} from './aventureiro-rules.mjs';
+import {brutamontesVitalityBonus} from './brutamontes-rules.mjs';
+import {espadachimVitalityBonus,espadachimStolenPP} from './espadachim-rules.mjs';
+import {ninjaVitalityBonus} from './ninja-rules.mjs';
+import {samuraiVitalityBonus} from './samurai-rules.mjs';
 import {carryingLimits} from './species-rules.mjs';
 import {zoanProfile} from './fruit.mjs';
 import {fruitItem,fruitParameter,fruitBodyBoost,fruitUnarmed} from './fruit-rules.mjs';
@@ -97,7 +101,7 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     this.proficiency = {bonus: proficiencyBonus(this.progression.level)};
     this._opAttributesPrepared=true;
     const initialRules=activeItemRules(this,[...(this.parent?.items??[])]);
-    this.vitality.max+=swordsmanBullHP(this.parent);
+    this.vitality.max+=swordsmanBullHP(this.parent)+brutamontesVitalityBonus(this)+espadachimVitalityBonus(this)+ninjaVitalityBonus(this)+samuraiVitalityBonus(this);
     this.vitality.max+=initialRules.filter(r=>r.kind==="vitality").reduce((sum,r)=>sum+r.value,0);
     if(this.fruit.category==='zoan'&&this.fruit.heavyPoint&&(this.parent?.items??[]).some(item=>item.system.identifier==='resistencia-dos-gigantes'&&item.system.training?.state==='learned'))this.vitality.max+=3*this.progression.level;
     this.fruit.traits=this.fruit.traits.filter(id=>!this.parent?.items?.some(i=>i.flags?.['oprpg-native']?.fruit?.kind==='trait'&&i.flags['oprpg-native'].fruit.id===id)||fruitItem(this.parent,id,'trait'));
@@ -118,7 +122,7 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     if(blacklegLevel(this)>=7)this.combat.attacksPerAction=Math.max(this.combat.attacksPerAction,2);
     if(karateFeature(this.parent,'ataque-extra',7))this.combat.attacksPerAction=Math.max(this.combat.attacksPerAction,2);
     if((this.parent?.items??[]).some(item=>item.system.identifier==='escudo-de-ferro'&&item.system.equipment?.equipped))this.combat.attacksPerAction=Math.max(1,this.combat.attacksPerAction-1);
-    this.power.max = Math.max(0,(this.power.maxOverride ?? 4 * this.progression.level)+swordsmanStolenPP(this.parent)+masteryPowerBonus(this.parent)+aventureiroPowerBonus(this)+(fruitBodyBoost(this.parent)?fruitParameter(this.parent,"awakening","pp",10):0)-individualityRestProfile(this.parent).powerPenalty);
+    this.power.max = Math.max(0,(this.power.maxOverride ?? 4 * this.progression.level)+swordsmanStolenPP(this.parent)+espadachimStolenPP(this)+masteryPowerBonus(this.parent)+aventureiroPowerBonus(this)+(fruitBodyBoost(this.parent)?fruitParameter(this.parent,"awakening","pp",10):0)-individualityRestProfile(this.parent).powerPenalty);
     const defensive=[...(this.parent?.items??[])].find(item=>item.type==='hakiTalent'&&item.system.identifier==='endurecimento-defensivo'&&this.haki.learned.includes(item.uuid));
     this.haki.shieldMax=hakiShieldMax(this.parent);
     this.haki.shield=Math.min(this.haki.shield,this.haki.shieldMax);
@@ -140,6 +144,8 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     this.inventoryWeight=(this.parent?.items??[]).reduce((sum,item)=>sum+(item.system.equipment?.weight??0)*(item.system.equipment?.quantity??0),0);
     const load=carryingLimits(this.attributes.strength.base,this.environment.sizeCategory);this.carryingCapacity=load.carrying;this.pushDragLiftCapacity=load.pushDragLift;
     if(karateTrait(this.parent,'shield'))this.damageMitigation.resistances=[...new Set([...this.damageMitigation.resistances,'bludgeoning','slashing','piercing'])];
+    const ruleResistances=rules.filter(r=>r.kind==='resistance'&&r.key).map(r=>r.key);
+    if(ruleResistances.length)this.damageMitigation.resistances=[...new Set([...this.damageMitigation.resistances,...ruleResistances])];
     if(hasLearnedTraining(this.parent,'leao-da-lua'))this.damageMitigation.immunities=[...new Set([...this.damageMitigation.immunities,'lightning'])];
     this.effectiveMovement=this.movementModes.distance;
     for(const [id,attribute]of Object.entries(this.attributes)){attribute.saveBonus=rules.filter(r=>r.kind==='saveBonus'&&r.key===id).reduce((sum,r)=>sum+r.value,0);attribute.saveMultiplier=proficiencyFactor(1,rules.filter(r=>r.kind==='saveMultiplier'&&r.key===id));if(rules.some(r=>r.kind==='saveProficiency'&&r.key===id))attribute.saveProficient=true;}

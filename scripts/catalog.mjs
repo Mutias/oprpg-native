@@ -4927,7 +4927,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 16,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         },
@@ -4947,7 +4947,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 20,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         }
@@ -7332,7 +7332,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 16,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         },
@@ -7352,7 +7352,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 20,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         }
@@ -8983,7 +8983,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 16,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         },
@@ -9003,7 +9003,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 20,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         }
@@ -9861,7 +9861,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 16,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         },
@@ -9881,7 +9881,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 20,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         }
@@ -10726,7 +10726,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 16,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         },
@@ -10746,7 +10746,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 20,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         }
@@ -11501,7 +11501,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 16,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         },
@@ -11521,7 +11521,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 20,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         }
@@ -12354,7 +12354,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 16,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         },
@@ -12374,7 +12374,7 @@ const BASE_CATALOG = [
           "amount": 1,
           "level": 20,
           "scope": "style",
-          "cap": 22,
+          "cap": 24,
           "allowRepeat": true,
           "initialOnly": false
         }

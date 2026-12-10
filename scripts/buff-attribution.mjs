@@ -66,6 +66,12 @@ import {
 import {hakiRank,hakiEnabled,hakiParameter,hakiEffect} from './haki-rules.mjs';
 import {ATIRADOR} from './atirador-rules.mjs';
 import {AVENTUREIRO} from './aventureiro-rules.mjs';
+import {BRUTAMONTES,brutamontesLevel,brutamontesState,brutamontesDemonMax,brutamontesVitalityBonus} from './brutamontes-rules.mjs';
+import {ESPADACHIM,ESPADACHIM_POSTURES,espadachimLevel,espadachimState,espadachimActivePostures,espadachimVitalityBonus,espadachimStolenPP} from './espadachim-rules.mjs';
+import {LUTADOR,LUTADOR_POSITIONS,lutadorLevel,lutadorActivePositions} from './lutador-rules.mjs';
+import {NINJA,ninjaLevel,ninjaState,ninjaVitalityBonus} from './ninja-rules.mjs';
+import {OKAMA,OKAMA_RESOURCES,okamaLevel,okamaState} from './okama-rules.mjs';
+import {SAMURAI,SAMURAI_RYU,samuraiLevel,samuraiState,samuraiVitalityBonus} from './samurai-rules.mjs';
 import {classParameter} from './class-effects.mjs';
 
 const signed = value => `${value >= 0 ? '+' : '−'}${Math.abs(Number(value) || 0)}`;
@@ -165,6 +171,11 @@ export function attackRollBreakdown(actor, item, activity, resolution, options =
   add('Atirador', resolution.atiradorAttackBonus, 'style');
  }
 
+ if (resolution.brutamontesAttackBonus) add('Brutamontes · 6 Caminhos', resolution.brutamontesAttackBonus, 'style');
+ if (resolution.espadachimAttackBonus) add('Espadachim', resolution.espadachimAttackBonus, 'style');
+ if (resolution.ninjaAttackBonus) add('Ninja · Estado Sombrio', resolution.ninjaAttackBonus, 'style');
+ if (resolution.samuraiAttackBonus) add('Samurai · Punição', resolution.samuraiAttackBonus, 'style');
+
  const rules = activeItemRules(actor.system, [...(actor.items ?? [])]).filter(
   rule => rule.kind === 'attackBonus' && (!rule.key || rule.key === 'all' || rule.key === item?.type || rule.key === item?.system?.identifier)
  );
@@ -198,6 +209,12 @@ export function attackRollBreakdown(actor, item, activity, resolution, options =
    notes.push(`Crítico ${threshold}–20 (Rei Atirador · Arma Modificada)`);
   } else if (resolution.aventureiroExcitingCrit) {
    notes.push(`Crítico ${threshold}–20 (Ataque Empolgante · Aventureiro)`);
+  } else if (resolution.brutamontesCritMargin) {
+   notes.push(`Crítico ${threshold}–20 (8 Trigramas · Modo Sanguinário)`);
+  } else if (resolution.espadachimCritMargin) {
+   notes.push(`Crítico ${threshold}–20 (Empunhadura · Espadachim)`);
+  } else if (resolution.samuraiCritMargin) {
+   notes.push(`Crítico ${threshold}–20 (Armamento Samurai)`);
   } else {
    notes.push(`Crítico ${threshold}–20`);
   }
@@ -248,6 +265,21 @@ export function attackRollBreakdown(actor, item, activity, resolution, options =
   for (const note of resolution.aventureiroNotes) {
    notes.push(note);
    surfaceNotes.push(note);
+  }
+ }
+
+ if (Array.isArray(resolution.brutamontesNotes) && resolution.brutamontesNotes.length) {
+  for (const note of resolution.brutamontesNotes) {
+   notes.push(note);
+   surfaceNotes.push(note);
+  }
+ }
+ for (const key of ['espadachimNotes', 'lutadorNotes', 'ninjaNotes', 'okamaNotes', 'samuraiNotes']) {
+  if (Array.isArray(resolution[key]) && resolution[key].length) {
+   for (const note of resolution[key]) {
+    notes.push(note);
+    surfaceNotes.push(note);
+   }
   }
  }
 
@@ -338,6 +370,14 @@ export function damageRollBreakdown(actor, item, selected, options = {}) {
  }
  if (Array.isArray(resolution.aventureiroNotes)) {
   for (const note of resolution.aventureiroNotes) notes.push(note);
+ }
+ if (Array.isArray(resolution.brutamontesNotes)) {
+  for (const note of resolution.brutamontesNotes) notes.push(note);
+ }
+ for (const key of ['espadachimNotes', 'lutadorNotes', 'ninjaNotes', 'okamaNotes', 'samuraiNotes']) {
+  if (Array.isArray(resolution[key])) {
+   for (const note of resolution[key]) notes.push(note);
+  }
  }
 
  const buffLabels = [
@@ -498,6 +538,70 @@ export function effectSourceInfo(actor, effect) {
    sourceCategory: 'Aventureiro',
    styleKey: AVENTUREIRO,
    buffSummary: details[av.kind] ?? 'Benefício de Aventureiro ativo'
+  };
+ }
+
+ const br = flags.brutamontes;
+ if (br) {
+  const details = {
+   trigrams: `8 Trigramas (${br.modeId ?? 'ativo'})${br.enhanced ? ' + 6 Caminhos da Destruição' : ''}`,
+   unstoppable: 'Besta Imparável: deslocamento dobrado e +30 PV temporários',
+   roar: 'Rugido Furioso: inimigos a até 9 m causam −5 de dano Contundente/Cortante/Perfurante'
+  };
+  return {
+   sourceCategory: 'Brutamontes',
+   styleKey: BRUTAMONTES,
+   buffSummary: details[br.kind] ?? 'Benefício de Brutamontes ativo'
+  };
+ }
+
+ const es = flags.espadachim;
+ if (es) {
+  return {
+   sourceCategory: 'Espadachim',
+   styleKey: ESPADACHIM,
+   buffSummary: es.kind === 'demon' ? 'Aura Demoníaca: ataques com vantagem, salvaguardas com desvantagem e dano Verdadeiro' : 'Benefício de Espadachim ativo'
+  };
+ }
+
+ const nj = flags.ninja;
+ if (nj) {
+  const details = {
+   shadow: 'Estado Sombrio: +1d6 Psíquico no dano (e bônus de Nindo ativo)',
+   katon: 'Ninjutsu Katon: causa 2d6 Fogo em atacantes corpo a corpo',
+   raiton: 'Ninjutsu Raiton: +2d6 Elétrico no próximo ataque',
+   furtividade: 'Furtividade Suprema: vantagem e dobra proficiência em Furtividade',
+   movimentacao: 'Movimentação Rápida: deslocamento 18 m'
+  };
+  return {
+   sourceCategory: 'Ninja',
+   styleKey: NINJA,
+   buffSummary: details[nj.kind] ?? 'Arte Ninja ativa'
+  };
+ }
+
+ const ok = flags.okama;
+ if (ok) {
+  return {
+   sourceCategory: 'Okama Kenpo',
+   styleKey: OKAMA,
+   buffSummary: ok.kind === 'friends-defense' ? 'The Power of Friendship: +3 na CR de você e aliados a até 6 m' : 'Benefício Okama ativo'
+  };
+ }
+
+ const sm = flags.samurai;
+ if (sm) {
+  const details = {
+   concentration: 'Concentração Total: mínimo 10 no d20 (1 min)',
+   sunacchi: 'Sunacchi: Concentração Total, Fúria Indomável, +2 ataques e 2× atributo no dano',
+   proudGuard: 'Guarda Orgulhosa: +1 na CR (máx. 25)',
+   reckless: 'Descuidado · Ronin: vantagem em ataques corpo a corpo',
+   punishment: 'Punição · Shogun: −5 no acerto e +10 de dano'
+  };
+  return {
+   sourceCategory: 'Samurai',
+   styleKey: SAMURAI,
+   buffSummary: details[sm.kind] ?? 'Benefício de Samurai ativo'
   };
  }
 
@@ -877,7 +981,95 @@ export function activeCharacterBuffs(actor) {
   }
  }
 
- // 6. Haki active state buffs
+ // 6. Brutamontes passive state buffs
+ const brLevel = brutamontesLevel(actor.system);
+ if (brLevel) {
+  const brState = brutamontesState(actor);
+  const stacks = Math.min(brutamontesDemonMax(brLevel), Math.max(0, Math.trunc(Number(brState.demonStacks) || 0)));
+  if (stacks > 0) {
+   buffs.push({
+    id: 'brutamontes:demon',
+    name: 'Demônio Incarnado',
+    sourceCategory: 'Brutamontes',
+    buffSummary: `+${stacks} de dano extra com arma favorita`,
+    isEffect: false
+   });
+  }
+  const hpBonus = brutamontesVitalityBonus(actor.system);
+  if (hpBonus > 0) {
+   buffs.push({
+    id: 'brutamontes:corpo-criatura',
+    name: 'Corpo de Criatura',
+    sourceCategory: 'Brutamontes',
+    buffSummary: `+${hpBonus} PV máximos permanentes e 3 reações/descanso para reduzir dano a 0`,
+    isEffect: false
+   });
+  }
+ }
+
+ // 6b. Espadachim, Lutador, Ninja, Okama Kenpo, Samurai passive state buffs
+ if (espadachimLevel(actor.system)) {
+  for (const id of espadachimActivePostures(actor)) {
+   buffs.push({
+    id: `espadachim:posture:${id}`,
+    name: `Postura · ${ESPADACHIM_POSTURES[id]?.label ?? id}`,
+    sourceCategory: 'Espadachim',
+    buffSummary: 'Postura de Espadachim ativa com as lâminas empunhadas',
+    isEffect: false
+   });
+  }
+  const esHp = espadachimVitalityBonus(actor.system);
+  if (esHp > 0) buffs.push({id:'espadachim:touro',name:'Aura do Touro',sourceCategory:'Espadachim',buffSummary:`+${esHp} PV máximos permanentes`,isEffect:false});
+  const esPp = espadachimStolenPP(actor.system);
+  if (esPp > 0) buffs.push({id:'espadachim:roubar-tecnicas',name:'Roubar Técnicas',sourceCategory:'Espadachim',buffSummary:`+${esPp} PP máximos acumulados`,isEffect:false});
+ }
+
+ if (lutadorLevel(actor.system)) {
+  for (const pid of lutadorActivePositions(actor)) {
+   const pos = LUTADOR_POSITIONS.find(p => p.id === pid);
+   buffs.push({
+    id: `lutador:position:${pid}`,
+    name: `Posição · ${pos?.name ?? pid}`,
+    sourceCategory: 'Lutador',
+    buffSummary: pos?.summary ?? 'Posição de Lutador ativa',
+    isEffect: false
+   });
+  }
+ }
+
+ const njLv = ninjaLevel(actor.system);
+ if (njLv) {
+  const njState = ninjaState(actor);
+  if (njState.shadowState) {
+   buffs.push({id:'ninja:shadow',name:'Estado Sombrio',sourceCategory:'Ninja',buffSummary:'+1d6 Psíquico em ataques comuns e bônus de Nindo ativo',isEffect:false});
+  }
+  const njHp = ninjaVitalityBonus(actor.system);
+  if (njHp > 0) {
+   buffs.push({id:'ninja:honrado',name:'Nindo Honrado',sourceCategory:'Ninja',buffSummary:`+${njHp} PV máximos permanentes`,isEffect:false});
+  }
+ }
+
+ const okLv = okamaLevel(actor.system);
+ if (okLv) {
+  const pts = (actor.system.resources ?? []).find(r => r.id === OKAMA_RESOURCES.points)?.value ?? 0;
+  if (pts > 0) buffs.push({id:'okama:points',name:'Pontos Okama',sourceCategory:'Okama Kenpo',buffSummary:`${pts} Ponto(s) Okama disponíveis para reforço`,isEffect:false});
+  const makeup = (actor.system.resources ?? []).find(r => r.id === OKAMA_RESOURCES.makeup);
+  if ((makeup?.value ?? 0) > 0) buffs.push({id:'okama:makeup',name:'Makeup Armor',sourceCategory:'Okama Kenpo',buffSummary:`${makeup.value}/${makeup.max} PV de proteção ativa`,isEffect:false});
+ }
+
+ const smLv = samuraiLevel(actor.system);
+ if (smLv) {
+  const smState = samuraiState(actor);
+  if (smState.ryu && smState.ryuActive && SAMURAI_RYU[smState.ryu]) {
+   buffs.push({id:'samurai:ryu',name:`Estilo Ryu · ${SAMURAI_RYU[smState.ryu].name}`,sourceCategory:'Samurai',buffSummary:SAMURAI_RYU[smState.ryu].summary,isEffect:false});
+  }
+  const smHp = samuraiVitalityBonus(actor.system);
+  if (smHp > 0) {
+   buffs.push({id:'samurai:armor-alt',name:'Armadura Samurai (Alternativo)',sourceCategory:'Samurai',buffSummary:`+${smHp} PV máximos permanentes`,isEffect:false});
+  }
+ }
+
+ // 7. Haki active state buffs
  const activeHaki = actor.system.haki?.active ?? [];
  if (hakiEnabled(actor, 'previsao')) {
   const bonus = hakiParameter(actor, 'previsao', 'attack', hakiRank(actor, 'previsao'));

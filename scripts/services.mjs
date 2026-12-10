@@ -23,6 +23,12 @@ import {atiradorActivity,atiradorEffect,atiradorLevel,atiradorState} from './ati
 import {atiradorPlan,atiradorDamageFloor} from './atirador-services.mjs';
 import {aventureiroActivity,aventureiroLevel,aventureiroState,isAventureiroWhip} from './aventureiro-rules.mjs';
 import {aventureiroPlan,aventureiroRecoverDice} from './aventureiro-services.mjs';
+import {brutamontesActivity} from './brutamontes-rules.mjs';
+import {espadachimActivity} from './espadachim-rules.mjs';
+import {lutadorActivity} from './lutador-rules.mjs';
+import {ninjaActivity} from './ninja-rules.mjs';
+import {okamaActivity} from './okama-rules.mjs';
+import {samuraiActivity} from './samurai-rules.mjs';
 import {deliverActivityCard,standaloneDamageCardHTML} from './activity-chat.mjs';
 import {blacklegActivity,blacklegEffect,blacklegKick,blacklegLevel,blacklegMoved,blacklegPrimary,blacklegMartial,blacklegExpertise,blacklegAdvanceSequence,blacklegHits,blacklegPactPenalty,reviewedBlackleg} from './blackleg-rules.mjs';
 import {blacklegActivityPlan,blacklegActivityEffect,blacklegCreditPlan} from './blackleg-services.mjs';
@@ -85,12 +91,18 @@ export function activityFor(item,variantId=null,swordsman={}) {
   ({activity,resolution}=rokushikiActivity(item,activity,resolution));
   const atirador=atiradorActivity(item,activity,resolution);({activity,resolution}=atirador);
   const aventura=aventureiroActivity(item,activity,resolution);({activity,resolution}=aventura);
+  const brutamontes=brutamontesActivity(item,activity,resolution);({activity,resolution}=brutamontes);
+  const espadachim=espadachimActivity(item,activity,resolution);({activity,resolution}=espadachim);
+  const lutador=lutadorActivity(item,activity,resolution);({activity,resolution}=lutador);
+  const ninja=ninjaActivity(item,activity,resolution);({activity,resolution}=ninja);
+  const okama=okamaActivity(item,activity,resolution);({activity,resolution}=okama);
+  const samurai=samuraiActivity(item,activity,resolution);({activity,resolution}=samurai);
   ({activity,resolution}=masteryActivity(item,activity,resolution));
   if(!resolution.masteryNativeOnly)({activity,resolution}=hakiActivity(masteryCommonSource(item),activity,resolution));
   const fruit=fruitActivity(item,activity,resolution);({activity,resolution}=fruit);
   const basic=basicActivity(item,activity,resolution);({activity,resolution}=basic);
   resolution.effectAttackBonus=resolution.masteryNativeOnly?0:(resolution.effectAttackBonus??0)+effectAttackBonus(item.actor,item);
-  const rawExtraDamageComponents=[...basic.components,...(resolution.masteryComponents??[]).map(c=>c.masterySameType?{...c,type:resolution.damageType}:c),...fruit.components,...individualityDamage(item,activity,resolution),...cyborg.components,...guerrilla.components,...leg.components??[],...atirador.components,...aventura.components,...configuredDamageComponents(item,variant?.id??'primary'),...(resolution?.swordsmanIttoryuDamage?[{formula:String(resolution.swordsmanIttoryuDamage),type:'slashing',label:'Ittoryu · Foco Único',swordsman:true,excludeFromCritical:true}]:[]),...(resolution?.swordsmanStrongDamage?[{formula:String(resolution.swordsmanStrongDamage),type:'slashing',label:'Empunhadura · Lâmina Forte',swordsman:true,excludeFromCritical:true}]:[]),...(!resolution?.swordsmanIttoryuDamage&&!resolution?.swordsmanStrongDamage&&resolution?.swordsmanFlatDamage?[{formula:String(resolution.swordsmanFlatDamage),type:'slashing',label:'Ittoryu / Lâmina Forte',swordsman:true,excludeFromCritical:true}]:[]),...(item.type==='weapon'&&swordsmanWielded(item.actor).some(entry=>entry.item.id===item.id)&&swordsmanEffect(item.actor,'demon')?[{formula:classParameter(item.actor,'espadachim-careca','aura-demoniaca','damage','1d10'),type:resolution.damageType,label:'Aura Demoníaca · Espadachim',swordsman:true}]:[])];
+  const rawExtraDamageComponents=[...basic.components,...(resolution.masteryComponents??[]).map(c=>c.masterySameType?{...c,type:resolution.damageType}:c),...fruit.components,...individualityDamage(item,activity,resolution),...cyborg.components,...guerrilla.components,...leg.components??[],...atirador.components,...aventura.components,...brutamontes.components,...espadachim.components,...lutador.components,...ninja.components,...okama.components,...samurai.components,...configuredDamageComponents(item,variant?.id??'primary'),...(resolution?.swordsmanIttoryuDamage?[{formula:String(resolution.swordsmanIttoryuDamage),type:'slashing',label:'Ittoryu · Foco Único',swordsman:true,excludeFromCritical:true}]:[]),...(resolution?.swordsmanStrongDamage?[{formula:String(resolution.swordsmanStrongDamage),type:'slashing',label:'Empunhadura · Lâmina Forte',swordsman:true,excludeFromCritical:true}]:[]),...(!resolution?.swordsmanIttoryuDamage&&!resolution?.swordsmanStrongDamage&&resolution?.swordsmanFlatDamage?[{formula:String(resolution.swordsmanFlatDamage),type:'slashing',label:'Ittoryu / Lâmina Forte',swordsman:true,excludeFromCritical:true}]:[]),...(item.type==='weapon'&&swordsmanWielded(item.actor).some(entry=>entry.item.id===item.id)&&swordsmanEffect(item.actor,'demon')?[{formula:classParameter(item.actor,'espadachim-careca','aura-demoniaca','damage','1d10'),type:resolution.damageType,label:'Aura Demoníaca · Espadachim',swordsman:true}]:[])];
   const extraDamageComponents=resolution.masteryNativeOnly?rawExtraDamageComponents:applyInternalDestructionToComponents(item.actor,rawExtraDamageComponents);
   const result={activity,resolution,name:variant?`${item.name} — ${variant.name}`:item.name,id:variant?.id??'primary',extraDamageComponents};
   if(item.actor?.system){
@@ -128,6 +140,8 @@ export async function damageInside(actor,options) {
     const mitigation=expandedMasteryMitigation(actor,options,{...actor.system.damageMitigation});
     if(masteryTrait(actor,'jigoku-dohyo')&&options.sourceUUID&&!options.ignoreReductions&&!options.bypassMitigation){const source=await fromUuid(options.sourceUUID),distance=masteryDistance(source,actor);if(distance!==null&&distance>masteryParameter(actor,'jigoku-dohyo','range',3)){const eligible=options.components.find(c=>c.amount>0&&c.type!=='true'&&!c.masteryUnreduced&&(!(mitigation.immunities??[]).includes(c.type)||c.ignoreImmunity||c.immunityHalf));options={...options,flatReduction:(options.flatReduction??0)+masteryParameter(actor,'jigoku-dohyo','reduction',15),components:options.components.map(c=>c===eligible?{...c,minimumDamage:masteryParameter(actor,'jigoku-dohyo','minimum',1)}:c)};}}if(blacklegEffect(actor,'diable'))mitigation.resistances=[...new Set([...(mitigation.resistances??[]),'fire'])];if(underwaterContext(actor.system).submerged)mitigation.resistances=[...new Set([...(mitigation.resistances??[]),'fire'])];
     if(karateTrait(actor,'shield'))mitigation.resistances=[...new Set([...(mitigation.resistances??[]),'bludgeoning','slashing','piercing'])];
+    const ruleResistances=activeItemRules(actor.system,[...(actor.items??[])]).filter(r=>r.kind==='resistance'&&r.key).map(r=>r.key);
+    if(ruleResistances.length)mitigation.resistances=[...new Set([...(mitigation.resistances??[]),...ruleResistances])];
     if(options.area&&karateEffect(actor,'dai-uzu'))mitigation.vulnerabilities=[...new Set([...(mitigation.vulnerabilities??[]),...options.components.map(component=>component.type)])];
     if((karateEffect(actor,'giganteum')||options.flatReduction)&&!options.ignoreReductions&&!options.bypassMitigation){let remaining=(karateEffect(actor,'giganteum')?classParameter(actor,'carateca-homem-peixe','gyojin-karate-giganteum','reduction',5):0)+(options.flatReduction??0);options={...options,components:options.components.map(component=>{const reduction=component.masteryUnreduced||component.type==='true'?0:Math.min(remaining,Math.max(0,component.amount-(component.reduction??0)-(component.minimumDamage??0)));remaining-=reduction;return {...component,reduction:(component.reduction??0)+reduction};})};}
     fruitMitigation(actor,options,mitigation);
@@ -488,7 +502,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if(!prepare&&resolution.kind==="attack"&&!resolution.autoHit) {
       // Técnica só adiciona atributo quando sua configuração/fonte o determina.
       const giantBonus=item.type==='weapon'&&!weaponProperties(item).ranged&&!throwing&&(actor.items??[]).some(item=>item.system.identifier==='guerreiro-nato'&&item.system.training?.state==='learned')?1:0;
-      const itemBonus=resolution.masteryNativeOnly?attackModifier:roku.native?attackModifier+(hakiEnabled(actor,'previsao')?hakiParameter(actor,'previsao','attack',hakiRank(actor,'previsao')):0):attackModifier+giantBonus+kicker+(item.type==='weapon'?blacklegPactPenalty(actor,targetActorUUID,context):0)+(resolution.swordsmanAttackBonus??0)+(resolution.guerrilheiroAttackBonus??0)+(resolution.cyborgAttackBonus??0)+(resolution.atiradorAttackBonus??0)+(resolution.effectAttackBonus??0)+activeItemRules(actor.system,[...(actor.items??[])]).filter(rule=>rule.kind==='attackBonus'&&(!rule.key||rule.key==='all'||rule.key===item.type||rule.key===item.system.identifier)).reduce((sum,rule)=>sum+rule.value,0);
+      const itemBonus=resolution.masteryNativeOnly?attackModifier:roku.native?attackModifier+(hakiEnabled(actor,'previsao')?hakiParameter(actor,'previsao','attack',hakiRank(actor,'previsao')):0):attackModifier+giantBonus+kicker+(item.type==='weapon'?blacklegPactPenalty(actor,targetActorUUID,context):0)+(resolution.swordsmanAttackBonus??0)+(resolution.guerrilheiroAttackBonus??0)+(resolution.cyborgAttackBonus??0)+(resolution.atiradorAttackBonus??0)+(resolution.brutamontesAttackBonus??0)+(resolution.espadachimAttackBonus??0)+(resolution.ninjaAttackBonus??0)+(resolution.samuraiAttackBonus??0)+(resolution.effectAttackBonus??0)+activeItemRules(actor.system,[...(actor.items??[])]).filter(rule=>rule.kind==='attackBonus'&&(!rule.key||rule.key==='all'||rule.key===item.type||rule.key===item.system.identifier)).reduce((sum,rule)=>sum+rule.value,0);
       const expertise=actor.getFlag('oprpg-native','expertise');
       const expertiseBonus=expertise?.kind==='accuracy'?3:0;
       const modifier=(resolution.attackBonus ?? (resolution.addAttributeToAttack?actor.system.attributes[activity.attribute].modifier:0)+(activity.proficient?actor.system.proficiency.bonus:0))+itemBonus+expertiseBonus;
@@ -497,10 +511,13 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     let attack=null;
     let aventureiroWhipFumble=false;
     if(roll) {
-      const natural=roll.dice.find(die=>die.faces===20)?.results.find(result=>result.active!==false&&!result.discarded)?.result;
+      const rawNatural=roll.dice.find(die=>die.faces===20)?.results.find(result=>result.active!==false&&!result.discarded)?.result;
+      const floorMin=resolution.samuraiMinD20&&Number.isFinite(rawNatural)&&rawNatural<resolution.samuraiMinD20?resolution.samuraiMinD20:null;
+      const natural=floorMin??rawNatural;
+      const effectiveTotal=floorMin!==null?roll.total+(floorMin-rawNatural):roll.total;
       const baseThreshold=item.type==='weapon'&&actor.getFlag('oprpg-native','expertise')?.kind==='critical'?16:resolution.criticalThreshold;
       const cunningThreshold=item.type==='weapon'&&!throwing&&['adaga-kunai','kogatana'].includes(item.system.identifier)&&hasLearnedTraining(actor,'combatente-ardiloso')?Math.min(baseThreshold??20,18):baseThreshold;
-      attack=attackResult({noCritical:hasIndividuality(actor,'mediocre'),natural,total:roll.total,targetCR,criticalThreshold:cunningThreshold});
+      attack=attackResult({noCritical:hasIndividuality(actor,'mediocre'),natural,total:effectiveTotal,targetCR,criticalThreshold:cunningThreshold});
       if(resolution.atiradorNeverMiss&&attack){attack.hit=true;if(attack.criticalMargin)attack.critical=true;}
       if(resolution.aventureiroForceCritical&&attack?.hit)attack.critical=true;
       const avenLv=aventureiroLevel(actor.system);

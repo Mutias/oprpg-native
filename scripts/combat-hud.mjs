@@ -1465,6 +1465,30 @@ export class OPRPGCombatHud extends BaseApplicationV2 {
         const {aventureiroDialog} = await import('./aventureiro-ui.mjs');
         return aventureiroDialog(this.actor);
       }
+      case 'brutamontes': {
+        const {brutamontesDialog} = await import('./brutamontes-ui.mjs');
+        return brutamontesDialog(this.actor);
+      }
+      case 'espadachim': {
+        const {espadachimDialog} = await import('./espadachim-ui.mjs');
+        return espadachimDialog(this.actor);
+      }
+      case 'lutador': {
+        const {lutadorDialog} = await import('./lutador-ui.mjs');
+        return lutadorDialog(this.actor);
+      }
+      case 'ninja': {
+        const {ninjaDialog} = await import('./ninja-ui.mjs');
+        return ninjaDialog(this.actor);
+      }
+      case 'okama': {
+        const {okamaDialog} = await import('./okama-ui.mjs');
+        return okamaDialog(this.actor);
+      }
+      case 'samurai': {
+        const {samuraiDialog} = await import('./samurai-ui.mjs');
+        return samuraiDialog(this.actor);
+      }
       case 'blackleg': {
         const {blacklegDialog} = await import('./blackleg-ui.mjs');
         return blacklegDialog(this.actor, {sheetSession});
