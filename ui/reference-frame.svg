@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" stroke="#bc884d" stroke-width="1.3">
+ <defs><linearGradient id="metal" x2=".8" y2="1"><stop stop-color="#e9be79"/><stop offset=".45" stop-color="#80502b"/><stop offset=".65" stop-color="#d9a362"/><stop offset="1" stop-color="#5e391e"/></linearGradient></defs>
+ <rect x="3" y="3" width="154" height="154" rx="3" stroke="url(#metal)" stroke-width="4"/>
+ <rect x="10" y="10" width="140" height="140" stroke="#694421"/>
+ <path d="M30 7H130M153 30V130M130 153H30M7 130V30" stroke="#f0c78b" stroke-width=".6"/>
+ <g id="corner">
+  <path d="M3 32V3H32M8 29V8H29M13 25V13H25"/>
+  <path d="M3 28C12 28 9 15 17 16C27 17 25 5 30 3M3 16C18 20 20 18 16 3M9 30C15 19 18 17 30 9" stroke="url(#metal)" stroke-width="2"/>
+  <path d="M7 7L14 9L10 14ZM17 17L24 19L19 24ZM20 7L26 7L24 12Z" fill="#b98243"/>
+  <path d="M6 35Q16 35 15 26Q14 21 11 25Q8 29 13 29M35 6Q35 16 26 15Q21 14 25 11Q29 8 29 13"/>
+ </g>
+ <use href="#corner" transform="rotate(90 80 80)"/><use href="#corner" transform="rotate(180 80 80)"/><use href="#corner" transform="rotate(270 80 80)"/>
+</svg>

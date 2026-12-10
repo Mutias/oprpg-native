@@ -1,0 +1,176 @@
+import {masteryOutgoingComponents,masteryStatuses} from './mastery-expanded-rules.mjs';
+import {expandedMasteryTargetInside,expandedMasteryFailureInside} from './mastery-expanded-runtime.mjs';
+import {fruitDamageComponents,applyFruitTarget} from './fruit-effects.mjs';
+import {fruitActivity,masteryEffect} from './mastery-rules.mjs';
+import {saveDamageFactor} from './area-rules.mjs';
+import {applyHakiAttackInside} from './haki-targets.mjs';
+import {hakiEnabled,hakiRank,hakiState,hakiTalent} from './haki-rules.mjs';
+import {applyMasteryTargetInside} from './mastery-runtime.mjs';
+import {rokushikiEffect} from './rokushiki-rules.mjs';
+import {applyRokushikiTarget} from './rokushiki-services.mjs';
+import {cyborgEffect,cyborgModification} from './cyborg-rules.mjs';
+import {cyborgEffectData} from './cyborg-services.mjs';
+import {consumeSheetRollToken,sendAuthorizedRollMessage} from './chat-auth.mjs';
+import {guerrilheiroEffect} from './guerrilheiro-rules.mjs';
+import {guerrilheiroEffectData} from './guerrilheiro-services.mjs';
+import {applyBlacklegTarget,recordBlacklegResults} from './blackleg-targets.mjs';
+import {blacklegEffect,blacklegState} from './blackleg-rules.mjs';
+import {blacklegEffectData} from './blackleg-services.mjs';
+import {swordEffectData} from './swordsman-services.mjs';
+import {swordsmanLearned,swordsmanEffect,swordsmanEffectActive,swordsmanState,swordsmanPrimary} from './swordsman-rules.mjs';
+import {combatContext} from './combat-rules.mjs';
+import {shipDamageInside} from './naval.mjs';
+import {karateEffect} from './karate-rules.mjs';
+import {karateEffectData} from './karate-services.mjs';
+import {actorCommand,damageActor,damageInside,healInside,damageRollPlan} from './services.mjs';
+import {professionBenefit} from './profession-services.mjs';
+import {actorNumbers} from './actor-numbers.mjs';
+import {conditionSet,conditionModifiers} from './conditions.mjs';
+import {itemRuleAdvantage} from './item-rules.mjs';
+import {applicableLeaderAura} from './auras.mjs';
+import {timedBoundary,lifecycleOf} from './lifecycle.mjs';
+export async function savingThrow(actor,attribute,dc,{advantage=false,disadvantage=false,useLegendary=false,bonus=0,automaticFailure=false,createMessage=true,sheetToken=null}={}){
+  return actorCommand(actor,()=>savingThrowInside(actor,attribute,dc,{advantage,disadvantage,useLegendary,bonus,automaticFailure,createMessage,sheetToken}));
+}
+export async function savingThrowInside(actor,attribute,dc,{advantage=false,disadvantage=false,useLegendary=false,bonus=0,automaticFailure=false,createMessage=true,sheetToken=null}={}){
+    if(!Number.isFinite(dc)||dc<0)throw new Error('CD inválida.');
+    const authorized=createMessage?consumeSheetRollToken(sheetToken):false;
+    const numbers=actorNumbers(actor.system,actor.type),value=numbers.attributes[attribute];if(!value)throw new Error('Atributo desconhecido.');
+    const conditions=conditionModifiers(conditionSet(masteryStatuses(actor),{...actor.system.vitality,dead:actor.system.vitalityState?.dead}),{kind:'save',attribute});
+    const eclipse=masteryEffect(actor,'eclipse-next-save');if(eclipse){disadvantage=true;await eclipse.delete();}
+    const individuality=individualityRollModifiers(actor,'save',attribute);conditions.automaticFailure||=automaticFailure||individuality.automaticFailure;disadvantage||=individuality.disadvantage;advantage||=Boolean(karateEffect(actor,'dai-uzu'));
+    advantage||=conditions.advantage||itemRuleAdvantage(actor.system,[...(actor.items??[])],'saveAdvantage',attribute);disadvantage||=conditions.disadvantage;
+    let roll=null,success=false;
+    const expertise=actor.getFlag('oprpg-native','expertise');
+    if(masteryEffect(actor,'furia')&&['strength','dexterity','constitution'].includes(attribute)&&!actor.statuses?.has('weakened')&&!actor.statuses?.has('unconscious'))success=true;
+    else if(attribute==='dexterity'&&expertise?.kind==='autoDexSave'){success=!conditions.automaticFailure;await actor.update({'flags.oprpg-native.expertise':null});}
+    else if(!conditions.automaticFailure){const aura=applicableLeaderAura(actor);roll=await new Roll(`${advantage===disadvantage?'1d20':advantage?'2d20kh':'2d20kl'} + ${value.saveTotal+bonus}${aura?' + '+aura.dice:''}`).evaluate();success=roll.total>=dc;}
+    if(!success&&useLegendary&&!conditions.automaticFailure){const remaining=actor.system.npcFeatures?.legendaryResistance?.value??0;if(remaining<1)throw new Error('Sem resistências lendárias.');await actor.update({'system.npcFeatures.legendaryResistance.value':remaining-1});success=true;}
+    if(roll&&createMessage)try{
+      if(authorized)await sendAuthorizedRollMessage(roll,{speaker:ChatMessage.getSpeaker({actor}),flavor:`Salvaguarda · CD ${dc} · ${success?'sucesso':'falha'}`,flags:{'oprpg-native':{rollCard:{category:'save',title:`Salvaguarda (${attribute})`,actorName:actor.name,actorImg:actor.img,advantage,disadvantage,sources:[{value:`CD ${dc}`,source:'Dificuldade da salvaguarda'}],sourceNotes:[success?'Sucesso':'Falha']}}}},{rollMode:game.settings.get('core','rollMode')});
+      else await roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:`Salvaguarda · CD ${dc} · ${success?'sucesso':'falha'}`},{rollMode:game.settings.get('core','rollMode')});
+    }catch{}
+    if(!success)await expandedMasteryFailureInside(actor,'save:'+foundry.utils.randomID());
+    return {success,roll,automaticFailure:conditions.automaticFailure};
+}
+export async function resolveAgainstTargets(item,operation,{targets,damage,legendaryTargets=[],statuses=[],distance=null,coverage='none',area=false,extraDamage=[],collision=false,overlapOrder=null,structures=false,disasterResults={},acceptMiss=false,frontalAttack=false,psychicDamage=null,swordDefenseUUID=null,neverTargets=[],savedSaves=[]}){
+  if(!game.user.isGM)throw new Error('O Narrador confirma a aplicação aos alvos.');
+  if(!operation?.requestId||operation.itemUUID!==item.uuid)throw new Error('Operação de origem inválida.');
+  if(operation.prepared)throw new Error('Libere a técnica antes de aplicar ao alvo.');
+  if(operation.resolution.masteryGalactic)area=true;
+  if(!Number.isInteger(damage)||damage<0)throw new Error('Dano inválido.');
+  if(extraDamage.length!==(operation.extraDamageComponents??[]).length||extraDamage.some(amount=>!Number.isInteger(amount)||amount<0))throw new Error('Informe separadamente o valor de cada componente de dano adicional.');
+  if(!['none','half','threeQuarters','total'].includes(coverage))throw new Error('Cobertura desconhecida.');
+  if(coverage==='total'&&!area&&!operation.resolution.ignoreCoverage)throw new Error('Cobertura total impede alvo direto. Confirme um efeito de área quando aplicável.');
+  const cover=operation.resolution.ignoreCoverage||(operation.resolution.atiradorIgnoreCover&&coverage!=='total')?0:operation.resolution.guerrilheiroEffects?.includes('perfurante')?0:coverage==='half'?2:coverage==='threeQuarters'?5:0;
+  if(operation.resolution.masteryMaximumTargets&&targets.length>operation.resolution.masteryMaximumTargets)throw new Error('Esta atividade exige no máximo '+operation.resolution.masteryMaximumTargets+' alvo(s).');
+  const source=operation.resolution,results=[],shieldNotes=[],rokushikiReplies=[];
+  if(source.swordsmanPsychic==='partial'&&psychicDamage===null)throw new Error('Informe a parcela de dano Psíquico escolhida para Leão.');
+  const defender=swordDefenseUUID?await fromUuid(swordDefenseUUID):null;
+  const shield=defender?[...(defender.effects??[])].find(effect=>effect.flags?.['oprpg-native']?.swordsman?.kind==='shield'&&(effect.flags['oprpg-native'].swordsman.against===operation.requestId||effect.flags['oprpg-native'].swordsman.against==='manual')&&swordsmanEffectActive(defender,effect)):null;
+  if(swordDefenseUUID&&!shield)throw new Error('Selecione uma defesa ativa para esta atividade.');
+  if(shield?.flags['oprpg-native'].swordsman.against==='manual')await shield.update({'flags.oprpg-native.swordsman.against':operation.requestId});
+  if(psychicDamage!==null&&(!Number.isInteger(psychicDamage)||psychicDamage<0))throw new Error('A conversão Psíquica exige um valor inteiro não negativo.');
+  if(source.whirlpool&&lifecycleOf(item.actor).concentration?.id!==operation.requestId)throw new Error('A concentração do Dai Uzu já foi encerrada.');
+  for(const target of targets){
+    results.push(await actorCommand(target,async()=>{
+    const marks=target.getFlag('oprpg-native','resolvedActivities')??[];
+    if(marks.includes(operation.requestId))return {actor:target.uuid,duplicate:true};
+    if(!target.isOwner)throw new Error('Sem permissão sobre o alvo.');
+    if(target.getFlag('oprpg-native','cyborgProtoOwner')&&(area||source.cyborgArea)&&['attack','save'].includes(source.kind)){await target.update({'flags.oprpg-native.resolvedActivities':[...marks,operation.requestId].slice(-128)});return {actor:target.uuid,hit:false,amount:0,prevented:true};}
+    if(guerrilheiroEffect(target,'crater')&&item.actor.uuid!==target.uuid){await target.update({'flags.oprpg-native.resolvedActivities':[...marks,operation.requestId].slice(-128)});return {actor:target.uuid,hit:false,amount:0,prevented:true};}
+    if(blacklegEffect(target,'enfer')){await target.update({'flags.oprpg-native.resolvedActivities':[...marks,operation.requestId].slice(-128)});return {actor:target.uuid,hit:false,amount:0,prevented:true};}
+    if(target.type==='ship'&&source.whirlpool){const total=disasterResults[target.uuid];if(!Number.isInteger(total))throw new Error(`Informe o resultado do Teste de Desastre Natural de ${target.name}.`);const success=total>=16;if(!success){const data=karateEffectData(target,'whirlpool-ship',{seconds:600,name:'Dai Uzu — embarcação presa',requestId:operation.requestId});Object.assign(data.flags['oprpg-native'],{concentrationSource:item.actor.uuid,concentrationId:operation.requestId});await target.createEmbeddedDocuments('ActiveEffect',[data]);}await target.update({'flags.oprpg-native.resolvedActivities':[...marks,operation.requestId].slice(-128)});return {actor:target.uuid,success,hit:true,amount:0};}
+    if(target.type==='ship'&&!(source.structureMultiplier>1)&&!source.swordsmanObjectDice)throw new Error('Esta atividade exige o painel naval para este alvo.');
+    if(!source.masteryGalactic&&!source.masteryDamageOnly&&source.maximumTargetSize&&['huge','immense'].includes(target.system.environment?.sizeCategory))throw new Error('Esta técnica exige alvo de tamanho Grande ou menor.');
+    const beforeHP=target.system.vitality.value;let amount=damage,success=false,hit=true,acceptedMiss=false,infernalReduction=0;
+    if((source.masteryGalactic||source.masteryCoverage)&&['half','total'].includes(coverage)){amount=0;success=true;hit=false;}
+    else if(source.kind==='save'){
+      const dc=source.saveDC??(item.actor.type==='npc'?item.actor.system.saveDifficulty:8+item.actor.system.attributes[operation.activity.attribute].modifier+item.actor.system.proficiency.bonus);
+      const recorded=savedSaves.find(save=>save.actorUUID===target.uuid&&save.attribute===source.saveAttribute&&save.dc===dc);const save=recorded??await savingThrowInside(target,source.saveAttribute,dc,{automaticFailure:source.automaticFailure,disadvantage:source.saveDisadvantage,useLegendary:legendaryTargets.includes(target.uuid),bonus:source.saveAttribute==='dexterity'?cover:0});success=save.success;if(recorded&&!recorded.automaticFailure&&!success&&legendaryTargets.includes(target.uuid)){const remaining=target.system.npcFeatures?.legendaryResistance?.value??0;if(remaining<1)throw new Error('Sem resistências lendárias.');await target.update({'system.npcFeatures.legendaryResistance.value':remaining-1});success=true;}amount=Math.floor(damage*saveDamageFactor(target,source.saveAttribute,source.onSave,success,{ignoreEvasion:source.masteryNoEvasion}));
+    }else if(source.kind==='attack'){
+      const attack=operation.attack;if(!attack)throw new Error('Ataque ainda não foi rolado.');hit=source.autoHit||source.atiradorNeverMiss||attack.automatic||attack.natural===20||attack.natural!==1&&attack.total>=target.system.defense.rating+cover;
+      const expertise=target.getFlag('oprpg-native','expertise');if(expertise?.kind==='autoMiss'){if(attack.natural!==20)hit=false;await target.update({'flags.oprpg-native.expertise':null});}if(!hit&&acceptMiss&&swordsmanLearned(target,'honra-de-um-espadachim'))acceptedMiss=true;if(!hit&&source.masteryInfernalMiss!==undefined){hit=true;const taken=Math.min(amount,source.masteryInfernalMiss);amount-=taken;infernalReduction=source.masteryInfernalMiss-taken;}else if(!hit&&!acceptedMiss)amount=attack.natural!==1?source.cyborgMissDamage??source.guerrilheiroMissDamage??0:0;
+    }
+    const kamie=rokushikiEffect(target,'kamie');
+    if(hit&&(item.type==='weapon'||operation.unarmed)&&kamie&&operation.attack?.natural){
+      const dodge=await new Roll('1d20 + '+target.system.proficiency.bonus).evaluate();
+      if(dodge.total>operation.attack.natural){hit=false;amount=0;}
+      try{await dodge.toMessage({speaker:ChatMessage.getSpeaker({actor:target}),flavor:'Kamie · superar d20 natural '+operation.attack.natural});}catch{}
+    }
+    const utsugi=rokushikiEffect(target,'utsugi');
+    const melee=operation.cyborg?.melee??operation.swordsman?.melee??Boolean(operation.unarmed||/toque|corpo a corpo/i.test(operation.activity.range??''));
+    if(hit&&utsugi&&source.kind==='attack'&&melee){
+      const extra=await new Roll('2d8').evaluate();
+      rokushikiReplies.push({targetUUID:target.uuid,components:[{type:source.damageType,amount},...(operation.extraDamageComponents??[]).map((c,i)=>({type:c.type,amount:extraDamage[i]})),{type:'bludgeoning',amount:extra.total}]});
+      hit=false;amount=0;await target.deleteEmbeddedDocuments('ActiveEffect',[utsugi.id]);
+      try{await extra.toMessage({speaker:ChatMessage.getSpeaker({actor:target}),flavor:'Tekkai Utsugi · dano Contundente adicional; turno do atacante encerrado'});}catch{}
+    }
+    let secondaryPassed=Boolean((source.secondaryOnFailure||source.cyborgSecondaryOnFailure)&&success)||source.pushMaximumTargetSize==='large'&&['huge','immense'].includes(target.system.environment?.sizeCategory);if(hit&&!source.masteryGalactic&&!source.masteryDamageOnly&&source.secondarySaveAttribute&&!secondaryPassed){const secondary=await savingThrowInside(target,source.secondarySaveAttribute,source.saveDC,{disadvantage:source.saveDisadvantage,useLegendary:legendaryTargets.includes(target.uuid)});secondaryPassed=secondary.success;if(source.damageOnSecondaryFailure&&secondaryPassed)amount=0;}
+    if(hit&&!source.masteryGalactic&&!source.masteryDamageOnly&&!success&&collision&&source.blacklegCollision){const roll=await new Roll(source.blacklegCollision).evaluate();amount+=roll.total;try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:item.actor}),flavor:'Anti-Manner · colisão confirmada'});}catch{}}
+    if(hit&&!secondaryPassed&&collision&&source.cyborgCollision){const roll=await new Roll(source.cyborgCollision).evaluate();amount+=roll.total;await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:item.actor}),flavor:'Canhão de Vento · colisão'});}
+    if(hit&&!secondaryPassed&&collision&&source.guerrilheiroCollision){const roll=await new Roll(source.guerrilheiroCollision).evaluate();amount+=roll.total;try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:item.actor}),flavor:'Great Impact · colisão'});}catch{}}
+    if(hit&&!secondaryPassed&&collision&&source.swordsmanCollision){const roll=await new Roll(source.swordsmanCollision).evaluate();amount+=roll.total;try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:item.actor}),flavor:'Kamusari · colisão confirmada'});}catch{}}
+    if(hit&&!secondaryPassed&&collision&&item.system?.identifier==='mawashigeri'){const roll=await new Roll('2d8').evaluate();amount+=roll.total;try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:item.actor}),flavor:'Mawashigeri — dano de colisão'});}catch{}}
+    const multiplier=structures||target.type==='ship'?source.structureMultiplier??1:1;amount*=multiplier;
+    let result=null;
+    if(hit&&source.executeBelow!==undefined&&target.system.vitality.value<=source.executeBelow){await target.update({'system.vitality.value':0,'system.vitalityState.dead':true});amount=0;result={instantDeath:true};}
+    else if(target.type==='ship')result=await shipDamageInside(target,amount+(hit?extraDamage.reduce((sum,value)=>sum+value*multiplier,0):0),{bypassMitigation:source.ignoreReductions});
+    else if(source.kind==='healing'){
+      if(professionBenefit(target,'chef-meal')){const plan=damageRollPlan(item,operation,{snapshot:true});if(plan.roll.dice.length)amount=Math.floor((await plan.roll.evaluate({maximize:true})).total);}
+      result=await healInside(target,amount);
+    }
+    else {let components=[{type:source.damageType,amount,immunityHalf:source.immunityHalf,bypassTemporaryHP:source.bypassTemporaryHP,ignoreShieldResistance:source.ignoreShieldResistance,masteryUnreduced:source.masteryUnreduced,ignoreResistance:source.ignoreResistance,ignoreNonHakiResistance:source.ignoreNonHakiResistance},...(operation.extraDamageComponents??[]).map((value,index)=>({type:value.type,immunityHalf:value.immunityHalf,bypassTemporaryHP:value.bypassTemporaryHP,ignoreShieldResistance:value.ignoreShieldResistance,masteryUnreduced:value.masteryUnreduced,ignoreResistance:value.ignoreResistance,ignoreImmunity:value.ignoreImmunity,ignoreNonHakiResistance:value.ignoreNonHakiResistance,blacklegHell:value.blacklegHell,amount:source.kind==='save'?Math.floor(extraDamage[index]*saveDamageFactor(target,source.saveAttribute,source.onSave,success,{ignoreEvasion:source.masteryNoEvasion}))*multiplier:!hit&&!acceptedMiss?0:extraDamage[index]*multiplier}))];
+      if(infernalReduction)for(const component of components.slice(1)){const taken=Math.min(component.amount,infernalReduction*multiplier);component.amount-=taken;infernalReduction-=taken/multiplier;}
+      components=masteryOutgoingComponents(item.actor,fruitDamageComponents(operation,components));
+      if(source.cyborgProtoHalf)components=components.map(c=>({...c,amount:Math.floor(c.amount/2)}));
+      if(neverTargets.includes(target.uuid)){
+        const context=combatContext(game.combat,target),state=swordsmanState(target),round=context?`${context.encounter}:${context.round}`:null;
+        if(!hit||source.kind!=='attack'||!swordsmanLearned(target,'nunca-recuar'))throw new Error('Nunca Recuar exige a manobra aprendida e um ataque recebido com dano para resolver.');
+        state.neverPending??={};let pending=state.neverPending[operation.requestId];
+        if(!pending){if(target.system.power.value<1)throw new Error('Nunca Recuar: PP insuficientes.');const roll=await new Roll('1d6').evaluate();pending={amount:roll.total,sourceUUID:item.actor.uuid,dc:8+target.system.proficiency.bonus+target.system.attributes[swordsmanPrimary(target.system)].modifier};state.neverPending[operation.requestId]=pending;state.neverRound=round;await target.update({'system.power.value':target.system.power.value-1,'flags.oprpg-native.swordsman':state});try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:target}),flavor:'Nunca Recuar · dado adicional do ataque recebido'});}catch{}}
+        components[0].amount+=pending.amount;
+      }
+      if(source.swordsmanPsychic){let remaining=psychicDamage===null?Infinity:success?Math.floor(psychicDamage/2):psychicDamage;components=components.flatMap(component=>{const converted=Math.min(remaining,component.amount);remaining-=converted;return [...(component.amount>converted?[{...component,amount:component.amount-converted}]:[]),...(converted?[{type:'psychic',amount:converted}]:[])];});}
+      const parry=blacklegEffect(target,'parry'),parryData=parry?.flags['oprpg-native'].blackleg,parryApplies=parryData&&(parryData.against==='manual'||parryData.against===operation.requestId);
+      let shieldReduction=parryApplies?parryData.reduction:0;if(shield){const protection=shield.flags['oprpg-native'].swordsman,total=components.reduce((sum,value)=>sum+value.amount,0);if(protection.shield==='blue-bird')components=components.map(value=>({...value,amount:0}));else{shieldReduction+=protection.reduction;if(total>0&&total<=shieldReduction&&defender.uuid===target.uuid)shieldNotes.push({defender,sourceUUID:item.actor.uuid,incoming:operation.requestId,damage:total,type:source.damageType,components:structuredClone(components),range:protection.reflectionRange,deflect:protection.deflect});}}
+      if(components.some(value=>value.amount>0))result=await damageInside(target,{sourceUUID:item.actor.uuid,components,area,overlapOrder,flatReduction:(source.flatDamageReduction??0)+shieldReduction,ignoreResistanceImmunity:source.ignoreResistanceImmunity,ignoreReductions:source.ignoreReductions,bypassTemporaryHP:source.bypassTemporaryHP,ignoreResistanceTypes:source.ignoreResistanceTypes,ignoreImmunityTypes:source.ignoreImmunityTypes,fruitTechnique:fruitActivity(item),hakiAttack:Boolean(operation.cyborg?.haki||source.hakiAttack||source.hakiRoyal||source.ignoreNonHakiResistance),blacklegHell:source.blacklegHell,cyborgPistol:item.type==='weapon'&&['pistola','mosquete'].includes(item.system.identifier),cyborgHaki:operation.cyborg?.haki,attack:source.kind==='attack',frontalAttack,acceptedMiss,requestId:operation.requestId});
+      if(parryApplies){const raw=components.reduce((sum,value)=>sum+value.amount,0);if(hit&&raw>0&&raw<=parryData.reduction&&!source.ignoreReductions){const state=blacklegState(target);state.parryCounter={sourceUUID:item.actor.uuid,epoch:combatContext(game.combat,target)?.globalEpoch??`time:${game.time.worldTime}`,used:false};await target.update({'flags.oprpg-native.blackleg':state});}await target.deleteEmbeddedDocuments('ActiveEffect',[parry.id]);}
+    }
+    if(source.masteryGalactic||source.masteryDamageOnly){await target.update({'flags.oprpg-native.resolvedActivities':[...marks,operation.requestId].slice(-128)});return {actor:target.uuid,success,hit,amount,result,masteryEffectsManual:true};}
+    const {basicAfterDamageInside}=await import('./basic-services.mjs');await basicAfterDamageInside(item.actor,target,operation,result,hit);
+    await applyHakiAttackInside(item,operation,target,{hit,result});
+    await applyFruitTarget(item,operation,target,{hit,success});
+    if(hit)await applyMasteryTargetInside(item,target,operation,{success,amount,damage:result?.total??0});else await expandedMasteryTargetInside(item,target,operation,{hit:false,success});
+    if(hit){const applied=[...new Set([...(!success?statuses:[]),...(!success&&source.status?[source.status]:[]),...(success&&source.statusOnSuccess?[source.statusOnSuccess]:[]),...(source.secondaryStatus&&!secondaryPassed?[source.secondaryStatus]:[])])];if(applied.length){
+      const concentration=lifecycleOf(item.actor).concentration,unbreakable=hakiRank(item.actor,'armamento-do-rei')>=3&&hakiEnabled(item.actor,'armamento-do-rei');
+      const [effect]=await target.createEmbeddedDocuments('ActiveEffect',[{name:`${item.name??'Ataque desarmado'} · condições`,statuses:applied,system:{changes:[]},flags:{'oprpg-native':{...(unbreakable?{hakiUnbreakable:true}:{}),operation:operation.requestId,...(source.repeatSave&&!secondaryPassed?{karate:{kind:item.system.identifier==='soshark'?'soshark':'buraikan',until:game.time.worldTime+60,sourceUUID:item.actor.uuid,saveAttribute:source.secondarySaveAttribute,saveDC:source.saveDC,saveDisadvantage:source.saveDisadvantage,damageFormula:operation.activity.damageFormula,damageType:source.damageType,damageOptions:{ignoreResistanceImmunity:source.ignoreResistanceImmunity,ignoreReductions:source.ignoreReductions,bypassTemporaryHP:source.bypassTemporaryHP}}}:{}),...(operation.karate?.move==='hinowara'?{karate:{kind:'hinowara',sourceUUID:item.actor.uuid}}:{}),...(operation.activity.concentration&&concentration?{concentrationSource:item.actor.uuid,concentrationId:concentration.id}:{})}}}]);
+      if(source.statusNextTurn||source.secondaryStatusNextTurn&&!secondaryPassed){const boundary=timedBoundary(game.combat,target);if(boundary){const state=lifecycleOf(target);state.timers=[...(state.timers??[]),{...boundary,effectId:effect.id}];await target.update({'flags.oprpg-native.lifecycle':state});}}
+    }}
+    const overclock=cyborgEffect(item.actor,'overclock');if(overclock&&result?.trace?.some((c,i)=>c.final>0&&operation.extraDamageComponents?.[i-1]?.cyborgOverclock)){const old=cyborgEffect(target,'overclock-mark');if(old)await target.deleteEmbeddedDocuments('ActiveEffect',[old.id]);await target.createEmbeddedDocuments('ActiveEffect',[cyborgEffectData('overclock-mark',{name:'Overclock · ataques comuns contra outros têm desvantagem',seconds:Math.max(0,overclock.flags['oprpg-native'].cyborg.until-game.time.worldTime),sourceUUID:item.actor.uuid})]);}
+    if(hit&&!secondaryPassed&&source.blacklegNextDisadvantage)await target.createEmbeddedDocuments('ActiveEffect',[blacklegEffectData(target,'next-disadvantage',{name:'Kick Shot · próximo ataque com desvantagem',seconds:86400})]);
+    if(hit&&!secondaryPassed&&source.blacklegEnferStop){const boundary=timedBoundary(game.combat,target,{point:'end',next:false});const effect=blacklegEffectData(target,'enfer-stop',{name:'Enfer de Flammes · turno interrompido',seconds:6,boundary});await target.createEmbeddedDocuments('ActiveEffect',[effect]);}
+    if(hit&&source.swordsmanEffect&&(!source.swordsmanEffect.onlyOnFailure||!success)){const data=source.swordsmanEffect,expiry=data.point==='persistent'?null:timedBoundary(game.combat,data.sourceBoundary?item.actor:target,{point:data.point??'end'});if(data.kind==='rupture'){const existing=target.effects.filter(effect=>effect.flags?.['oprpg-native']?.swordsman?.kind==='rupture');if(existing.length)await target.deleteEmbeddedDocuments('ActiveEffect',existing.map(effect=>effect.id));}
+      await target.createEmbeddedDocuments('ActiveEffect',[swordEffectData(target,data.kind,{name:data.name,boundary:expiry,sourceUUID:data.sourceUUID??item.actor.uuid,changes:data.kind==='rupture'?[{key:'system.defense.rating',type:'subtract',value:2,phase:'initial',priority:null}]:[]})]);}
+    if(source.whirlpool){const concentration=lifecycleOf(item.actor).concentration;const data=karateEffectData(target,'whirlpool',{seconds:600,name:'Dai Uzu — conferir presença na área a cada turno',requestId:operation.requestId});Object.assign(data.flags['oprpg-native'],{concentrationSource:item.actor.uuid,concentrationId:concentration?.id});Object.assign(data.flags['oprpg-native'].karate,{trapped:!success,sourceUUID:item.actor.uuid,saveAttribute:'strength',saveDC:source.saveDC});await target.createEmbeddedDocuments('ActiveEffect',[data]);}
+    if(source.shizurase)await target.createEmbeddedDocuments('ActiveEffect',[karateEffectData(target,'shizurase',{name:'Shizurase — próximo ataque com desvantagem e dano reduzido',seconds:6,requestId:operation.requestId})]);
+    if(hit&&source.counterDisadvantage)await target.createEmbeddedDocuments('ActiveEffect',[karateEffectData(target,'counter-disadvantage',{name:'Samehada Shotei — próximo ataque comum com desvantagem',seconds:86400,requestId:operation.requestId})]);
+    if(operation.cyborg?.melee&&!operation.cyborg.haki&&cyborgModification(target,'dureza-reforcada')){const sourceActor=item.actor,options={components:[{type:'bludgeoning',amount:target.system.proficiency.bonus}],requestId:operation.requestId+':hardness:'+target.uuid};await (sourceActor.uuid===target.uuid?damageInside:damageActor)(sourceActor,options);}
+    await applyRokushikiTarget(item,operation,target,{hit,success,secondaryPassed});
+    await applyBlacklegTarget(item,operation,target,{hit,success,secondaryPassed,amount,beforeHP});
+    if(hit&&source.guerrilheiroCrater){const boundary=timedBoundary(game.combat,target,{point:'end'});if(boundary)boundary.round+=2;const crater=guerrilheiroEffectData(target,'crater',{name:'Blue Hole · cratera',seconds:18,boundary});crater.statuses=['paralyzed'];await target.createEmbeddedDocuments('ActiveEffect',[crater]);}
+    await target.update({'flags.oprpg-native.resolvedActivities':[...marks,operation.requestId].slice(-128)});
+    return {actor:target.uuid,success,hit,amount,result,targetCR:target.system.defense.rating+cover};
+    }));
+  }
+  for(const reply of rokushikiReplies)await damageActor(item.actor,{components:reply.components,requestId:operation.requestId+':utsugi:'+reply.targetUUID});
+  await recordBlacklegResults(item,operation,results);
+  if(item.type==='technique'&&source.kind==='attack'&&results.length&&results.every(result=>result.hit===false)&&hakiEnabled(item.actor,'previsao-sobrenatural'))await actorCommand(item.actor,async()=>{const state=hakiState(item.actor);if(!(state.extraordinaryOperations??[]).includes(operation.requestId)){state.extraordinary=Math.min(5,(state.extraordinary??0)+1);state.extraordinaryOperations=[...(state.extraordinaryOperations??[]),operation.requestId].slice(-64);await item.actor.update({'flags.oprpg-native.hakiState':state});}});
+  for(const note of shieldNotes)await actorCommand(note.defender,async()=>{const state=swordsmanState(note.defender);state.reflection={incoming:note.incoming,damage:note.damage,type:note.type,sourceUUID:note.sourceUUID,deflect:note.deflect,components:note.components,range:note.range,used:false};await note.defender.update({'flags.oprpg-native.swordsman':state});});
+  for(const target of targets){const pending=swordsmanState(target).neverPending?.[operation.requestId];if(!pending||!(target.getFlag('oprpg-native','resolvedActivities')??[]).includes(operation.requestId))continue;
+    await actorCommand(item.actor,async()=>{const marks=item.actor.getFlag('oprpg-native','neverReplies')??[];const key=operation.requestId+':'+target.uuid;if(marks.includes(key))return;const save=await savingThrowInside(item.actor,'constitution',pending.dc);if(!save.success)await item.actor.createEmbeddedDocuments('ActiveEffect',[swordEffectData(item.actor,'no-bonus-reaction',{name:'Nunca Recuar · sem ações bônus e reações',boundary:timedBoundary(game.combat,item.actor,{point:'end'}),seconds:game.combat?.started?null:6})]);await item.actor.update({'flags.oprpg-native.neverReplies':[...marks,key].slice(-128)});});
+    await actorCommand(target,async()=>{const state=swordsmanState(target);delete state.neverPending[operation.requestId];await target.update({'flags.oprpg-native.swordsman':state});});
+  }
+  return results;
+}
+import {individualityRollModifiers} from './individuality-rules.mjs';

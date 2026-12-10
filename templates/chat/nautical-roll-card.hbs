@@ -1,0 +1,50 @@
+<article class="op-nautical-card {{stateClass}} {{articleClass}}" aria-label="{{ariaLabel}}">
+  <span class="op-nautical-rivet is-tl" aria-hidden="true"></span>
+  <span class="op-nautical-rivet is-tr" aria-hidden="true"></span>
+  <span class="op-nautical-rivet is-bl" aria-hidden="true"></span>
+  <span class="op-nautical-rivet is-br" aria-hidden="true"></span>
+  <header class="op-nautical-header">
+    <div class="op-nautical-portrait-frame">
+      <img src="{{actorImg}}" alt="{{actorName}}" loading="lazy">
+    </div>
+    <div class="op-nautical-title-stack">
+      <h3 class="op-nautical-actor-name">{{actorName}}</h3>
+      <div class="op-nautical-ribbon">
+        <i class="{{categoryIcon}}" aria-hidden="true"></i>
+        <span>{{subtitle}}</span>
+      </div>
+    </div>
+  </header>
+  <div class="op-chat-body op-nautical-body">
+    <div class="op-nautical-stage">
+      <div class="op-nautical-results-wrap">
+        <section class="op-nautical-grid" {{#if sectionLabel}}aria-label="{{sectionLabel}}"{{/if}}>
+          <div class="op-nautical-col-total">{{{medallionHTML}}}</div>
+          <div class="op-nautical-divider" aria-hidden="true"></div>
+          <div class="op-nautical-col-die">
+            {{{dieHTML}}}
+            {{#if bonusText}}
+              <div class="op-nautical-bonus-plaque"><span class="op-chat-bonus" title="Bônus fixos">{{bonusText}}</span></div>
+            {{/if}}
+          </div>
+        </section>
+        {{{critBannerHTML}}}
+      </div>
+    </div>
+    {{#if hasSources}}
+      <details class="op-chat-drawer" data-op-sources-drawer>
+        <summary><i class="fa-solid fa-folder-open" aria-hidden="true"></i><span>Detalhes / Fontes</span></summary>
+        <div class="op-chat-drawer-body">{{{sourcesBodyHTML}}}</div>
+      </details>
+    {{/if}}
+    {{#if descriptionHTML}}
+      <details class="op-chat-drawer op-chat-desc-drawer" data-op-description-drawer>
+        <summary><i class="fa-solid fa-scroll" aria-hidden="true"></i><span>Descrição</span></summary>
+        <div class="op-chat-drawer-body op-nautical-description">{{{descriptionHTML}}}</div>
+      </details>
+    {{/if}}
+    {{#if footerButtonsHTML}}
+      <footer class="op-nautical-footer">{{{footerButtonsHTML}}}</footer>
+    {{/if}}
+  </div>
+</article>

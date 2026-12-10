@@ -1,0 +1,34 @@
+<nav class="op-refsheet-subnav" aria-label="Voltar à seção principal"><button type="button" data-action="selectTab" data-tab="features"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar para Características</button></nav>
+{{#with professionCatalog}}
+<div class="op-professions" data-profession-catalog data-item-id="{{id}}" data-feature-id="{{current.id}}">
+ <header class="op-professions-head"><div><h2>Profissões</h2><p>Seu ofício, suas ferramentas e o que você sabe fazer.</p></div>{{#if @root.canUse}}<div>{{#if chefMeal}}<button type="button" data-profession-nutrition>Nutrição Superior · cura diária</button>{{/if}} <button type="button" data-action="createItem" data-type="profession">Personalizada</button></div>{{/if}}</header>
+ <div class="op-professions-caderno">
+  <aside class="op-professions-catalog" aria-label="Catálogos de profissões">
+   <label class="op-professions-search"><span class="sr-only">Buscar profissão ou característica</span><input type="search" data-op-list-control data-profession-search value="{{search}}" placeholder="Buscar profissão ou característica…"></label>
+   <h3>Aprendidas <small>{{learned.length}}</small></h3><div class="op-professions-learned">
+   {{#each learned}}<button type="button" data-profession-row data-search="{{search}}" data-profession-select="{{id}}" aria-pressed="{{selected}}"><img src="{{img}}" alt=""><span>{{name}}<small>{{rank}}</small></span></button>{{else}}<p>Nenhuma profissão aprendida.</p>{{/each}}
+   </div><h3>Disponíveis <small>{{available.length}}</small></h3><div class="op-professions-available">
+   {{#each available}}<button type="button" data-profession-row data-search="{{search}}" data-profession-select="{{id}}" aria-pressed="{{selected}}"><img src="{{img}}" alt=""><span>{{name}}</span></button>{{else}}<p>Todo o catálogo está aprendido.</p>{{/each}}</div>
+   <p data-profession-empty hidden role="status">Nenhuma profissão encontrada.</p>
+  </aside>
+  <section class="op-professions-reader" aria-label="Profissão selecionada">
+   <header class="op-professions-heading"><img src="{{img}}" alt=""><div><h2>{{name}}</h2><span>{{#if owned}}Aprendida{{else}}Consultar e aprender{{/if}}</span></div>{{#if owned}}<button type="button" data-profession-parent>Abrir profissão</button>{{else}}{{#if canUse}}<button type="button" data-profession-learn>Aprender profissão</button>{{/if}}{{/if}}</header>
+   {{#unless without}}<div class="op-professions-rank"><label>Graduação<select data-op-list-control data-profession-grade {{#unless owned}}disabled{{/unless}} {{#unless canUse}}disabled{{/unless}}>{{#each ranks}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label><dl><div><dt>Custos da característica</dt><dd>−{{discount}}%</dd></div><div><dt>CD predeterminada</dt><dd>−{{reduction}}</dd></div></dl>{{#if owned}}{{#if canUse}}<button type="button" data-profession-grade-effects title="Editar os benefícios de graduação"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Efeitos</button>{{/if}}{{/if}}<p>Itens conservam o preço do inventário. Kit Médico: 15.000 ฿ por unidade.</p></div>{{/unless}}
+   <div class="op-professions-content"><nav class="op-professions-features" aria-label="Características da profissão"><h3>Características</h3>{{#each features}}<button type="button" data-profession-feature="{{id}}" aria-pressed="{{selected}}"><span>{{name}}</span>{{#if usesLabel}}<small class="op-uses-badge {{#if usesDepleted}}is-depleted{{/if}}">{{usesLabel}}</small>{{/if}}</button>{{/each}}</nav>
+    <article class="op-professions-detail">
+    {{#with current}}<h3>{{name}}</h3><nav class="op-professions-tabs" aria-label="Conteúdo da característica"><button type="button" data-profession-tab="description" aria-pressed="{{#if effectsTab}}false{{else}}true{{/if}}">Descrição</button><button type="button" data-profession-tab="effects" aria-pressed="{{effectsTab}}">Efeitos</button></nav>
+     {{#if effectsTab}}<dl class="op-professions-parameters">{{#each parameters}}<div><dt>{{label}}</dt><dd>{{value}}</dd></div>{{else}}<p>Esta característica depende da narrativa; não altera valores globais da ficha.</p>{{/each}}</dl>{{#if ../owned}}{{#if @root.canUse}}<button type="button" data-profession-effects>Editar efeitos da característica</button>{{/if}}{{/if}}
+     {{else}}<div class="op-professions-rule">{{{description}}}</div>{{/if}}
+     {{#if ../owned}}<div class="op-professions-operation">
+      {{#if presets}}<label>Aplicação<select data-op-list-control data-profession-variant {{#unless @root.canUse}}disabled{{/unless}}>{{#each presets}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
+      <div class="op-professions-values">{{#if hasCD}}<span>CD <b>{{quote.difficulty}}</b></span>{{/if}}{{#if hasCost}}<span>Custo <b>{{quote.costLabel}} ฿</b></span>{{/if}}{{#if hasDie}}<span>Recuperação <b>d{{quote.die}}</b></span>{{/if}}{{#if reserve}}<span>Reserva <b>{{reserve.value}} / {{reserve.max}}</b></span>{{/if}}</div>
+      {{#if canUse}}{{#if @root.canUse}}<button type="button" class="op-professions-primary" data-profession-use>Usar característica</button><button type="button" data-profession-configure title="Salvar atributo, CD variável e materiais"><i class="fa-solid fa-gear" aria-hidden="true"></i> Configurar</button>{{/if}}{{/if}}
+     </div><footer><button type="button" data-profession-open>Abrir item</button>{{#if @root.canUse}}<button type="button" data-profession-chat>Enviar ao chat</button>{{/if}}</footer>{{else}}<p class="op-professions-note">Ao aprender, as características serão adicionadas como itens separados, com seus efeitos editáveis.</p>{{/if}}
+    {{/with}}
+    </article>
+   </div>
+   <details class="op-professions-book"><summary>Consultar profissão completa</summary><div>{{{description}}}</div>{{#if owned}}{{#if canUse}}<button type="button" data-action="removeProfession" data-item-id="{{id}}">Remover profissão e benefícios concedidos</button>{{/if}}{{/if}}</details>
+  </section>
+ </div>
+</div>
+{{/with}}

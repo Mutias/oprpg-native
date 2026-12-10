@@ -1,0 +1,30 @@
+<aside class="op-refsheet-sidebar" aria-label="Identidade e estado do personagem">
+  <div class="op-refsheet-portrait" style="--op-portrait-fit:{{portraitFit}}">
+    <img src="{{portraitImage}}" alt="Retrato de {{actor.name}}" {{#if editable}}data-action="editPortrait"{{/if}}>
+    {{#if editable}}<button type="button" data-action="editPortrait" aria-label="Editar retrato" class="unbutton"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>{{/if}}
+    <button type="button" class="unbutton op-refsheet-portrait-switch" data-action="togglePortrait">{{#if tokenPortrait}}Mostrar retrato{{else}}Mostrar token{{/if}}</button>
+  </div>
+  <div class="op-refsheet-identity">{{#if editable}}<label><span class="sr-only">Nome do personagem</span><input name="name" value="{{actor.name}}"></label>{{else}}<h2>{{actor.name}}</h2>{{/if}}{{#if system.identity.epithet}}<p class="op-refsheet-epithet">{{system.identity.epithet}}</p>{{/if}}</div>
+  {{> "systems/oprpg-native/templates/legacy/reference-class-controls.hbs"}}
+  {{#if referenceStyleChoices}}<details class="op-refsheet-extra-identity op-refsheet-style-choices" data-sync="style-choices"><summary>Escolhas do estilo</summary><ul>{{#each referenceStyleChoices}}<li data-item-id="{{id}}" data-op-description><button type="button" data-action="editItem" data-item-id="{{id}}" class="unbutton">{{name}}</button></li>{{/each}}</ul></details>{{/if}}
+  <dl class="op-refsheet-facts"><div><dt><i class="fa-solid fa-flag" aria-hidden="true"></i> Nível</dt><dd>{{system.progression.level}}</dd></div><div><dt><i class="fa-solid fa-khanda" aria-hidden="true"></i> Estilo</dt><dd>{{referenceStyleLabel}}</dd></div>
+    {{#if system.identity.crew}}<div><dt><i class="fa-solid fa-anchor" aria-hidden="true"></i> Tripulação</dt><dd>{{system.identity.crew}}</dd></div>{{/if}}
+    {{#if referenceBounty}}<div class="op-refsheet-bounty"><dt><i class="fa-solid fa-coins" aria-hidden="true"></i> Recompensa</dt><dd>{{referenceBounty}}</dd></div>{{/if}}
+    {{#if system.identity.geographicOrigin}}<div><dt><i class="fa-solid fa-earth-americas" aria-hidden="true"></i> Origem</dt><dd>{{system.identity.geographicOrigin}}</dd></div>{{/if}}
+    <div><dt><i class="fa-solid fa-user" aria-hidden="true"></i> Espécie</dt><dd>{{#if system.identity.species.name}}{{system.identity.species.name}}{{else}}Não escolhida{{/if}}</dd></div>
+    <div><dt><i class="fa-solid fa-compass" aria-hidden="true"></i> Antecedente</dt><dd>{{#if system.personal.background}}{{system.personal.background}}{{else}}Não escolhido{{/if}}</dd></div>
+  </dl>
+  <details class="op-refsheet-extra-identity" data-sync="identity-extra"><summary>Mais informações</summary><dl class="op-refsheet-facts">
+    {{#each professions}}<div><dt>Profissão</dt><dd>{{name}}{{#if rank}} · {{rank}}{{/if}}</dd></div>{{else}}{{#if legacyProfession}}<div><dt>Profissão</dt><dd>{{legacyProfession}}</dd></div>{{/if}}{{/each}}
+    {{#if system.personal.path}}<div><dt>Caminho</dt><dd>{{system.personal.path}}</dd></div>{{/if}}
+    {{#each traitSummary}}<div><dt>{{label}}</dt><dd>{{value}}</dd></div>{{/each}}
+</dl></details>
+  {{#if system.personal.dream}}<p class="op-refsheet-dream">{{system.personal.dream}}</p>{{/if}}
+  <section class="op-refsheet-state"><h3><i class="fa-solid fa-bolt" aria-hidden="true"></i> Condições</h3><ul>{{#each referenceConditions}}<li>{{label}}</li>{{else}}<li class="op-refsheet-empty">Nenhuma condição ativa.</li>{{/each}}</ul></section>
+  
+  <details class="op-refsheet-extra-identity" data-sync="identity-resources"><summary>Exaustão, descansos e recursos</summary><section class="op-refsheet-state"><h3>Exaustão · {{system.exhaustion}} / 6</h3><div class="op-refsheet-exhaustion">{{#each referenceExhaustion}}<button type="button" data-action="setExhaustion" data-level="{{level}}" aria-label="Exaustão {{level}}" aria-pressed="{{filled}}" {{#unless @root.canUse}}disabled{{/unless}} class="unbutton">{{level}}</button>{{/each}}</div></section>
+  <div class="op-refsheet-rests"><button type="button" data-action="startShortRest" class="unbutton">Descanso curto</button><button type="button" data-action="startRest" class="unbutton">{{#if isNightChild}}Meditação (6 h){{else}}Descanso longo{{/if}}</button></div>
+  <div class="op-refsheet-management"><button type="button" data-action="openFeatureUses" class="unbutton">Usos de características</button><button type="button" data-action="advanceLevel" class="unbutton">Avançar nível</button></div>
+  </details>
+  {{#if favorites}}<section class="op-refsheet-state"><h3>Favoritos</h3><ul>{{#each favorites}}<li><button type="button" data-action="editItem" data-item-id="{{id}}" class="unbutton">{{name}}</button>{{#if canUse}}<button type="button" data-action="useItem" data-item-id="{{id}}" {{#unless @root.canUse}}disabled{{/unless}} class="unbutton">Usar</button>{{/if}}</li>{{/each}}</ul></section>{{/if}}
+</aside>

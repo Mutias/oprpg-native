@@ -1,0 +1,106 @@
+# OP RPG Nativo 0.8.0-alpha.22 — versão local experimental
+
+0.8.0-alpha.22: atividades de área com salvaguarda abrem o posicionamento nativo no grid antes do uso. Somente tokens inteiramente contidos fazem o teste, automaticamente pelo mestre conectado, com resultados individuais no cartão. Controle Cirúrgico seleciona apenas tokens Hostis; limites de quantidade continuam com a mesa. Aplicar usa dano integral na falha e a consequência de sucesso configurada na técnica. Antevisão Sobrenatural pode ser ligada/desligada em Características, ao lado de Criação, e modifica somente testes de Destreza com metade no sucesso. Os testes e a aplicação são registrados por um GM para evitar repetição e alterações acidentais. Configure forma e medidas uma vez em Atividade → Ativação → Alvo; alcances escritos inequívocos são reconhecidos automaticamente.
+
+0.8.0-alpha.21: cartões de atividade com dano rolado oferecem a faixa **1× / ½ / ¼ → Total → Aplicar** para os alvos marcados pela mira. O dano mantém seus tipos e passa pelas proteções e pela concentração existentes, respeitando as permissões dos alvos. Cada jogada aplica dano uma vez por personagem; a resolução detalhada continua em **Alvos**. Ataques mostram **Acertou/Errou** por alvo, sem exibir a CR. A indicação acompanha os alvos marcados; ao desmarcar, permanece o resultado registrado na jogada.
+
+0.8.0-alpha.20: dano durante concentração gera um cartão privado aos donos da ficha e aos GMs, com botão para rolar Constituição. A CD é 10 ou metade do dano após reduções, arredondada para baixo, o maior; Concentração Inabalável limita a CD a 25 a partir do nível 10. PVT, Pontos de Escudo e PV Virtuais também acionam o pedido. O resultado é privado e o mesmo pedido não pode ser resolvido novamente.
+
+0.8.0-alpha.19: painel compacto de Haki pelo botão de raio da ficha e por **Usar Haki** na árvore. As abas mostram somente talentos aprendidos, com confirmações antes dos consumos. Os modificadores editáveis ficam nos efeitos dos itens e aparecem nas fórmulas; o chat recebe a regra completa. Escudo, concentração, dados, usos e recuperações foram revisados. As partes que ainda exigem resolução da mesa estão detalhadas em `validation/haki-controls-alpha19/REVISAO-HAKI.md`, na pasta de desenvolvimento.
+
+0.8.0-alpha.14: Singularidades e defeitos do Livro do Jogador 2.1, pp.161–169. Abra **Características → Singularidades e defeitos**: 70 opções, texto integral, busca e saldo de espaços. O Narrador pode escolher compensação por categoria ou Defeitos Variáveis; Clone dispõe de oito espaços e das dispensas previstas no livro. Os modificadores ficam em efeitos dos itens ou nos efeitos ativos da ficha. Usos, progressão e recuperação utilizam os serviços existentes.
+
+Corpo Vigoroso: a primeira cura por DV do descanso curto rola um dado adicional gratuito, com Constituição somada uma vez; sem DV, recupera um dado. Zona permite múltiplas concentrações por um minuto; ao terminar, o dono escolhe qual manter. A janela de Concentração permite retomar essa escolha se for fechada. Decisões narrativas continuam com a mesa; não são exigidas confirmações de cena para usar as características.
+
+Detalhes de automações e partes contextuais em SINGULARIDADES-DEFEITOS-0.8.0-alpha.14.md na pasta de desenvolvimento. Instalação local; nenhuma publicação remota.
+
+0.8.0-alpha.13: 41 itens dos seis estilos implementados possuem efeitos de configuração com parâmetros editáveis. Abra **Efeitos → Editar** no item para alterar bônus e fórmulas; a aplicação continua respeitando a regra do estilo. Armas e técnicas mostram os bônus aplicáveis na prévia e na rolagem. Efeitos personalizados também podem conceder acerto. Tekkai Kenpo e Análise Aprofundada entram na prévia aplicável.
+
+Na atividade, em **Ativação → Consumo → Reserva de usos**, configure quantidade por descanso, intervalo como 1d6 dias ou recarga por dado com margem **4+**, **5+** ou **6**. Intervalos usam o relógio do mundo; recarga ocorre no próprio turno ou pelo botão manual. Abrir o item não recupera usos.
+
+Validação alpha.13: 15 suítes locais e 368 verificações nativas aprovadas. Fluxos próprios e partes manuais detalhados em relatorios/Automacoes fora dos efeitos.docx na pasta de desenvolvimento. Não foi repetido login separado de jogador comum nesta entrega.
+
+
+0.8.0-alpha.12: Treinos em Cartas, com 54 opções oficiais, busca, filtros, escolhas e acompanhamento dos dias. A ficha mostra fórmulas e tipos de dano nas armas e técnicas. Características abrem o texto integral; clique com o botão direito e escolha **Exibir no chat** para compartilhar a descrição sem gastar recursos. Akuma no Mi reúne categoria, formas, traços, manifestações, auxiliares e técnicas por grau.
+
+Validação: 14 suítes locais e 178 verificações no Foundry. A prévia de dano considera atributos e efeitos atuais; opções situacionais e alvos são resolvidos no uso. Recarregue a página do Foundry para carregar os arquivos instalados. Detalhes e limites em FICHA-CONTEUDO-0.8.0-alpha.12.md na pasta de desenvolvimento.
+
+
+0.8.0-alpha.10: árvore de Haki Aura na ficha e na janela separada. Armamento vermelho com Luffy; Observação azul com Katakuri; Rei roxo com Shanks. Consulta lateral em janelas largas, busca que destaca os talentos, navegação por setas, fechamento com Escape e zoom preservado. Enquadrar mostra toda a árvore; arraste para navegar ampliado. Os requisitos, formas, PA e autorizações existentes continuam preservados.
+
+
+
+0.8.0-alpha.9: Rokushiki do Livro do Jogador 2.1, pp.101–106. Progressão 1–20, seis habilidades fundamentais, sete técnicas de combate, três auxiliares e escolhas de Arma Viva e especializações. Abra **Táticas e recursos** em Características ou Combate. Configure Habilidades Dominadas, Técnica Assassina e a reserva de PV Temporários uma vez no item; use os cartões Clássicos para acerto, dano e resolução dos alvos.
+
+Tekkai compartilha a reserva de PV Temporários: escolha manter ou substituir; sua reserva só absorve Contundente, Cortante e Perfurante. Tekkai Kenpo e Análise Aprofundada usam o tipo do ataque nos dados extras. Kamie compara com o d20 natural do atacante. Pontos de Rokushiki são concedidos ao executar técnicas e zeram no descanso longo. Gatilhos narrativos, alcance no mapa e sequências de ações ficam com a mesa. Detalhes e limites em ROKUSHIKI-0.8.0-alpha.9.md na pasta de desenvolvimento.
+
+Sistema independente para Foundry 14.367. Esta versão foi instalada e validada localmente; não foi publicada no manifesto remoto.
+
+0.8.0-alpha.8: Ciborgue com progressão 1–20, dez modificações escolhidas nos cinco primeiros níveis, duas tecnologias, sete técnicas e três auxiliares. Na aba Características/Combate, abra “Corpo, tecnologias e recursos”. O painel acompanha combustível do inventário, recursos, Giga-Arm, reparos, protocolos, Overclock e PV Virtuais separados. Hard Armor fixa a CR final em 25. O Piloto Automático usa 200 PVV, aceita cura nesses pontos e paga técnicas com PVV quando os PP estão zerados, além dos cinco PVV de cada técnica. PVV do nível 14 mantêm a cura adiada e não pagam PP.
+
+Arma Assimilada e Análise Certa podem ser salvas uma vez nas opções do item. Rocket Launcher rola os três mísseis, preserva o dano físico e de Fogo, permite distribuir os alvos e cobra a técnica uma única vez; modificadores adicionais entram somente no primeiro míssil. Os menus longos agora começam pelo primeiro controle e permitem rolagem normal.
+
+Validação alpha.8: 130 verificações nativas do Ciborgue e 323 regressões atuais, totalizando 453 verificações aprovadas. Fichas reais e relógio preservados. Os relatórios completos ficam na pasta de desenvolvimento `validation/cyborg-*-alpha8.json`. Posicionamento, projeções e efeitos narrativos são controlados pela mesa; Giga-Defense registra a reserva e a redução rolada de Dureza é aplicada manualmente ao dano recebido. A criação inicial do robô respeita as permissões nativas do Foundry. Decisão confirmada: a Metralhadora do Proto-Body consome uma carga compartilhada e oito munições, sem gastar PP e causando metade do dano.
+
+## Entrega anterior — alpha.7
+
+0.8.0-alpha.7: Guerrilheiro implementado com progressão 1–20, aptidões, Suprema por tipo de arma, Pontos de Ordem, técnicas e auxiliares. Na aba Características/Combate, use “Aptidões, ordens e apoio”; “Armas empunhadas” permite informar duas armas iguais na mesma pilha do inventário. Configure os efeitos de Especialista uma vez no padrão de cada técnica. Super Soldado fixa a CR final em 30. Na Suprema, Postura Defensiva exige duas armas do tipo escolhido; desarmado, concede +2 CR quando selecionada.
+
+Validação nativa: 100 verificações do Guerrilheiro e 223 regressões da ficha, Black Leg e política de ações: 323 verificações no Foundry 14.367. Detalhes em GUERRILHEIRO-0.8.0-alpha.7.md e validation/guerrilheiro-*-alpha7.json na pasta de desenvolvimento. Fichas reais e relógio preservados; dados temporários removidos. Rolagens de dano maximizado agora são avaliadas uma única vez.
+
+A ficha mantém a identidade de pergaminho, molduras e controles das referências. Esta revisão unifica o reconhecimento de armas equipadas entre inventário, editor, características e técnicas. Quantidades legadas são preservadas. O atributo da arma e das variantes respeita a configuração salva; o editor mostra valores base para não gravar benefícios derivados por engano.
+
+O cartão Clássico reúne acerto e dano no chat. Configure a atividade uma vez no próprio item: Atividades → engrenagem. “Configurar uso padrão” salva empunhadura, arma da técnica e melhorias disponíveis por variante. “Usar” envia o cartão; o botão do cartão executa e cobra os recursos uma vez. Dano não cobra novamente. “Usar com opções” atende gatilhos e modificadores pontuais. Dano misto preserva os tipos, a resolução recebe os valores já rolados e cartões novos guardam o contexto da jogada. Rolagens secretas preservam controles privados para o autor e resultados secretos para o Narrador.
+
+Os estilos existentes permanecem no projeto. O Black Leg foi retomado e seus fluxos avançados foram revisados. Reposicionamento no mapa, destruição de objetos e aparência/defeito de Parage continuam sob decisão da mesa. Gatilhos de ordens, posicionamento, Camuflagem, Sentido de Perigo, Golpe Tático, Extravagante e comparações de Tekkai/Kamie permanecem sob controle da mesa. Dados de apoio são rolados/consumidos pelo painel e adicionados à jogada ou CR pelo jogador. Em dano misto, o Narrador escolhe o tipo do d8 de Potencializador; dano de um tipo recebe o d8 automaticamente. Não há dependência de D&D.
+
+Esta revisão também corrige recursos personalizados (recuperação parcial preservada ao editar outros campos, valores limitados ao máximo e remoção com confirmação), efeitos da ficha e dos itens (criar, editar, ativar, desativar e remover), supressão de efeitos ao guardar armas e retratos de tokens sintéticos. A prévia das técnicas recebe o perfil nativo e respeita a mesma exaustão da rolagem; salvar um novo padrão de uso remove opções antigas omitidas. Fichas e itens somente para leitura desabilitam controles de alteração.
+
+Na auditoria anterior (alpha.3), também foram validados recursos, retratos, abertura dos editores e 21 fluxos com jogador comum, incluindo efeitos e chat público/secreto. Essa sessão de jogador não foi repetida nesta entrega. Não foi testada disputa simultânea de alterações sobre a mesma ficha entre vários clientes.
+
+Decisões de mesa preservadas: Constituição contribui com no mínimo +1 nos PV de progressão; descanso longo recupera metade dos PP máximos se terminar exausto e recuperação completa se terminar sem exaustão. Fórmulas de efeitos/dano aceitam @for, @des, @con, @sab, @von, @pre, @nivel e @prof.
+
+Instalação manual: Data/systems/oprpg-native/system.json. O ZIP contém uma única pasta oprpg-native; evite duplicar essa pasta. Para usar a cópia já instalada, recarregue a página do Foundry.
+
+## Histórico anterior
+
+As notas abaixo descrevem entregas anteriores e seus limites na ocasião.
+
+## Correções de ficha — 0.5.1
+
+- Retrato usa o campo de imagem nativo: marcar proficiências, Haki e outros campos não envia mais o HTML do botão para `img`. O botão de lápis abre o seletor de imagem do Foundry.
+- Hover dos botões preserva imagens de fundo, incluindo as três faixas de Haki.
+- Expansão e rolagem da lateral e de Organizar características e favoritos são preservadas ao atualizar a ficha.
+- Cartões em pergaminho, texto escuro, controles contrastantes e fundo geral mais claro.
+- Profissões, Efeitos, Criação e Treinamentos possuem retorno para Características e mantêm a seção principal selecionada.
+- Itens ainda não conferidos mostram Revisar. A conferência apresenta fonte, descrição e configuração, permite abrir o editor e exige confirmação explícita antes de liberar o uso. Conferir não gasta recursos; o gasto só ocorre ao confirmar a tela Usar atividade. O cancelamento preserva os recursos.
+- Corrigida a tentativa de fechar um menu de técnicas ainda não renderizado no Foundry 14.
+
+A conferência do conteúdo das classes continua pendente. As técnicas herdadas não são aprovadas em lote por esta atualização. A conferência de cada item e de suas variantes é feita por quem controla a ficha.
+
+
+## Árvore de Haki na ficha — 0.5.2
+
+Na aba Haki, escolha Armamento, Observação ou Rei. A árvore segue os ramos e vínculos das páginas 235, 237 e 241 do Livro do Jogador 2.1. Selecione um talento para consultar sua regra, o custo em PA, as formas e os pré-requisitos. Aprender exige todos os talentos anteriores indicados, o estágio, saldo suficiente e as autorizações de despertar/Rei. Base, Dominada e Avançada são adquiridas em sequência.
+
+A busca funciona no modo de consulta. Enquadrar mostra a árvore completa; + e − controlam o zoom. É possível arrastar o espaço vazio e navegar pelos talentos com as setas do teclado. Os atalhos do Resumo abrem o tipo correspondente dentro da aba. O controle do Narrador permite autorizar despertar/Rei e conceder PA; o saldo não é editado diretamente nessa aba.
+
+Antecipar Movimentos, Antevisão Especial, Ímpeto Antecipado e Previsão Especial passam a exigir Perito, conforme p.240. A aquisição de talentos oficiais consulta os metadados conferidos do catálogo, inclusive para documentos antigos com requisitos desatualizados. O editor mostra essa configuração e mantém os campos de aquisição oficiais em leitura; versões Homebrew usam seus próprios requisitos. Nenhum talento ou gasto é aplicado automaticamente a personagens existentes.
+
+A seção Usar talentos aprendidos e consultar itens preserva os controles de uso já existentes. Esta entrega prepara e valida a árvore e sua aquisição; não acrescenta automação completa de todos os efeitos de Haki em combate. As técnicas das classes continuam pendentes para sua etapa própria.
+
+
+## Área de conteúdo ampliada — 0.5.3
+
+Características, Técnicas, Haki, Inventário e Biografia usam toda a largura disponível, sem a lateral de identidade e sem o quadro superior de atributos, PV, PP, CR, proficiência e deslocamento. A árvore de Haki aproveita também o espaço vertical liberado. Os painéis do Resumo, Combate e Akuma no Mi conservam sua composição anterior. A alteração é de apresentação e não remove dados dos personagens.
+
+
+## Enquadramento e subseções — 0.5.4
+
+Efeitos, Profissões, Criação, Treinamentos e Akuma no Mi também usam o conteúdo inteiro, sem a lateral de identidade nem os indicadores gerais. Na árvore de Haki, foi retirado o texto de referência à página sob os tipos. As imagens preservam suas proporções e os três tipos continuam lado a lado em janelas menores.
+
+O mapa utiliza toda a largura, centralizado, com enquadramento automático ao abrir, trocar de tipo e redimensionar. O zoom manual é preservado até clicar em Enquadrar ou trocar de tipo. A consulta de um talento aparece abaixo do mapa, acessível também por Detalhes do talento; nenhuma coluna vazia é reservada. Regras, PA e pré-requisitos permanecem nos serviços de aquisição.
+
+## Maestrias · alpha.15
+
+Abra Características → Maestrias para consultar e adquirir Ambição Suprema, Armamento Máximo, Imaculado e Profeta no Grimório. As características são itens separados com efeitos editáveis. Alcance Galático permite escolher cone, reforço por Dados de Poder ou impulso.

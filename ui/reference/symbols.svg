@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="red" x2=".8" y2="1"><stop stop-color="#ff7466"/><stop offset=".4" stop-color="#ef3029"/><stop offset="1" stop-color="#800e16"/></linearGradient>
+  <linearGradient id="blue" x2=".7" y2="1"><stop stop-color="#7cecff"/><stop offset=".4" stop-color="#00b9f4"/><stop offset="1" stop-color="#0046a4"/></linearGradient>
+  <linearGradient id="silver" x2="1" y2=".4"><stop stop-color="#676f79"/><stop offset=".45" stop-color="#f4f5f3"/><stop offset=".6" stop-color="#b2bdcb"/><stop offset="1" stop-color="#535f70"/></linearGradient>
+  <linearGradient id="gold" x2=".9" y2="1"><stop stop-color="#fff0bb"/><stop offset=".4" stop-color="#d9af63"/><stop offset="1" stop-color="#785026"/></linearGradient>
+  <linearGradient id="leather" x2="1" y2="1"><stop stop-color="#f3e9d3"/><stop offset=".4" stop-color="#c0b5a1"/><stop offset="1" stop-color="#776f65"/></linearGradient>
+ </defs>
+ <symbol id="heart" viewBox="0 0 64 64"><path d="M32 57C23 48 5 35 5 20C5 5 24 2 32 15C40 2 59 5 59 20C59 35 41 48 32 57Z" fill="#200708" stroke="#090606" stroke-width="6"/><path d="M32 53C23 44 9 33 9 21C9 9 24 6 32 20C40 6 55 9 55 21C55 33 41 44 32 53Z" fill="url(#red)" stroke="#901416" stroke-width="2"/><path d="M14 22C14 15 23 13 26 20" fill="none" stroke="#ffb0a0" stroke-width="3" stroke-linecap="round"/></symbol>
+ <symbol id="crystal" viewBox="0 0 64 64"><path d="M32 3L51 21L47 43L32 61L16 43L12 21Z" fill="#041525" stroke="#02090f" stroke-width="5"/><path d="M32 8L46 23L42 41L32 55L21 41L17 23Z" fill="url(#blue)" stroke="#12c9ff"/><path d="M33 12L24 33L33 31L29 49L42 26L33 28Z" fill="#003b70" stroke="#a5f3ff" stroke-width=".7"/></symbol>
+ <symbol id="shield" viewBox="0 0 64 64"><path d="M8 10Q22 13 32 4Q42 13 56 10L52 36Q48 52 32 61Q16 52 12 36Z" fill="#1c232e" stroke="#07090c" stroke-width="4"/><path d="M12 14Q23 15 32 9Q41 15 52 14L48 35Q44 48 32 55Q20 48 16 35Z" fill="url(#silver)" stroke="#d5dce7" stroke-width="2"/><path d="M32 12V50Q21 42 20 31L18 19Q25 19 32 15" fill="#dce5ef" opacity=".35"/></symbol>
+ <symbol id="star" viewBox="0 0 64 64"><path d="M32 3L41 22L61 25L46 40L50 61L32 51L14 61L18 40L3 25L23 22Z" fill="#20160b" stroke="#090706" stroke-width="3"/><path d="M32 8L39 25L56 27L43 39L46 55L32 47L17 55L20 39L8 27L25 25Z" fill="url(#gold)" stroke="#b8853e"/><path d="M32 9L32 34L56 27L39 25Z" fill="#fff0c2" opacity=".5"/></symbol>
+ <symbol id="boot" viewBox="0 0 64 64"><path d="M23 5L47 7L42 30L49 39Q57 45 54 54Q46 59 30 57L9 54L8 47Q8 41 18 38L23 29Z" fill="#1a1816" stroke="#090908" stroke-width="4"/><path d="M25 8L43 10L39 31L46 41Q53 45 50 51Q39 54 27 52L12 50Q10 45 20 42L26 30Z" fill="url(#leather)"/><path d="M25 9L44 11M26 16L40 18M26 22L39 24M13 51Q30 57 51 52" stroke="#faf2df" stroke-width="2"/><path d="M29 13L36 14M28 19L35 20" stroke="#554d41" stroke-width="2"/></symbol>
+</svg>

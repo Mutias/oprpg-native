@@ -1,0 +1,1427 @@
+/* OP-RPG Nautical Parchment Chat Card — universal roll card sized for ~300px Foundry sidebar */
+
+ol.chat-log li.chat-message.op-has-nautical-card,
+.chat-popout li.chat-message.op-has-nautical-card,
+.theme-dark li.chat-message.op-has-nautical-card,
+.theme-light li.chat-message.op-has-nautical-card,
+li.chat-message.message.op-has-nautical-card,
+.chat-message.op-has-nautical-card {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  border-image: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 2px 0;
+  margin: 4px 0;
+}
+
+.chat-message.op-has-nautical-card > .message-header,
+.chat-message.op-has-nautical-card > .flavor-text {
+  display: none;
+}
+
+.chat-message.op-has-nautical-card > .message-content {
+  margin: 0;
+  padding: 0;
+}
+
+.chat-message.op-has-nautical-card .dice-roll {
+  display: none;
+}
+
+.chat-message.op-has-nautical-card.whisper .op-nautical-card {
+  border-color: #6b4e8a;
+}
+
+.op-nautical-card {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 8px 9px 8px;
+  border: 2px solid #7f5829;
+  border-radius: 6px;
+  background-color: #ebd3a1;
+  background-image:
+    radial-gradient(ellipse at center, rgba(251, 240, 212, 0.42) 45%, rgba(162, 114, 60, 0.36) 100%),
+    linear-gradient(180deg, #efdab0 0%, #e5c991 58%, #d7b273 100%);
+  color: #2b180c;
+  font: 12px/1.32 OPRoboto, Georgia, serif;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  box-shadow: inset 0 0 16px rgba(102, 62, 24, 0.32), 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+.op-nautical-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 210px;
+  background: url("../ui/chat/nautical-watermark.png") top center / 100% auto no-repeat;
+  opacity: 0.45;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.op-nautical-card::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(114, 73, 30, 0.38);
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.op-nautical-card * {
+  box-sizing: border-box;
+}
+
+.op-nautical-card > .op-nautical-chrome,
+.op-nautical-card > header,
+.op-nautical-card > .op-chat-body {
+  position: relative;
+  z-index: 1;
+}
+
+/* Integrated Foundry Message Controls (Timestamp, Delete, Whisper) */
+.op-nautical-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-height: 16px;
+  padding: 0 6px 3px;
+  margin: -2px 0 4px;
+  border-bottom: 1px solid rgba(114, 73, 30, 0.22);
+}
+
+.op-nautical-chrome:empty {
+  display: none;
+}
+
+.op-nautical-chrome-left {
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.op-nautical-chrome-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.op-nautical-chrome .message-timestamp {
+  color: #4f2f14;
+  font: 600 10px/1.15 OPRoboto, Arial, sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.op-nautical-chrome .message-delete,
+.op-nautical-chrome [data-action="deleteMessage"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #5c3617;
+  opacity: 0.72;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: none;
+  font-size: 11px;
+  line-height: 1;
+  transition: color 120ms ease-out, background-color 120ms ease-out, opacity 120ms ease-out;
+}
+
+.op-nautical-chrome .message-delete:focus-visible,
+.op-nautical-chrome [data-action="deleteMessage"]:focus-visible {
+  outline: 2px solid #1b5c7a;
+  outline-offset: 1px;
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .op-nautical-chrome .message-delete:hover,
+  .op-nautical-chrome [data-action="deleteMessage"]:hover {
+    opacity: 1;
+    color: #7c1914;
+    background: rgba(124, 25, 20, 0.12);
+  }
+}
+
+.op-nautical-chrome .whisper-to {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(65, 42, 92, 0.14);
+  border: 1px solid rgba(65, 42, 92, 0.36);
+  color: #361e52;
+  font: 700 9.5px/1.25 OPRoboto, Arial, sans-serif;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Four Brass Corner Rivets */
+.op-nautical-rivet {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #ffe699 0%, #c89135 55%, #5b3b12 100%);
+  border: 1px solid #482c0b;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  z-index: 2;
+  pointer-events: none;
+}
+.op-nautical-rivet::after {
+  content: "";
+  position: absolute;
+  inset: 3px 1px auto 1px;
+  height: 1px;
+  background: rgba(65, 38, 10, 0.72);
+  transform: rotate(-28deg);
+}
+.op-nautical-rivet.is-tl { top: 6px; left: 6px; }
+.op-nautical-rivet.is-tr { top: 6px; right: 6px; }
+.op-nautical-rivet.is-bl { bottom: 6px; left: 6px; }
+.op-nautical-rivet.is-br { bottom: 6px; right: 6px; }
+
+/* Header */
+.op-nautical-card .op-nautical-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 6px;
+  padding: 0 2px;
+  background: transparent;
+}
+
+.op-nautical-portrait-frame {
+  flex: 0 0 44px;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(145deg, #f9df8e 0%, #c68c2e 52%, #6d4612 100%);
+  border: 1.5px solid #4f310b;
+  box-shadow: 0 1px 4px rgba(40, 20, 6, 0.4);
+}
+
+.op-nautical-portrait-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 100%;
+  min-height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center center;
+  border: 1px solid #3c2208;
+  background: #23140b;
+}
+
+.op-nautical-title-stack {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.op-nautical-card h3.op-nautical-actor-name {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  color: #241207;
+  font: 700 13px/1.1 OPSlab, Georgia, serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.op-nautical-roller {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  color: #4a2c14;
+  font: 600 9.5px/1.15 OPRoboto, Georgia, serif;
+  letter-spacing: 0.01em;
+}
+
+.op-nautical-roller-dot {
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--op-user-color, #8c5e20);
+  border: 1px solid rgba(36, 18, 7, 0.72);
+  box-shadow: 0 0 0 1px rgba(255, 245, 218, 0.6);
+}
+
+.op-nautical-roller-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.op-nautical-roller-label strong {
+  color: #241207;
+  font-weight: 700;
+}
+
+.op-nautical-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2.5px 7px;
+  border-radius: 3px;
+  border: 1px solid #410a09;
+  background: linear-gradient(180deg, #741815 0%, #520d0c 100%);
+  color: #f9edd4;
+  font: 700 10px/1.18 OPRoboto, Arial, sans-serif;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 155, 0.22), 0 1px 3px rgba(34, 14, 6, 0.3);
+}
+
+.op-nautical-ribbon i {
+  color: #f0cb72;
+  font-size: 11px;
+  flex: none;
+}
+
+.op-nautical-ribbon span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Body & Dual-Column Stage */
+.op-nautical-card .op-nautical-body {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.op-nautical-stage + .op-nautical-stage {
+  padding-top: 6px;
+  border-top: 1px solid rgba(120, 79, 36, 0.35);
+}
+
+.op-nautical-results-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: stretch;
+}
+
+.op-nautical-stage-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #553418;
+  font: 700 10px/1.15 OPSlab, Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.op-nautical-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 1px 0;
+}
+
+.op-nautical-divider {
+  width: 1px;
+  height: 54px;
+  background: linear-gradient(180deg, rgba(112, 72, 34, 0.08), rgba(112, 72, 34, 0.65) 50%, rgba(112, 72, 34, 0.08));
+}
+
+.op-nautical-col-total,
+.op-nautical-col-die {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  text-align: center;
+}
+
+/* Left Total Medallion */
+.op-nautical-medallion {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transition: filter 180ms ease-out, transform 180ms ease-out;
+}
+
+.op-nautical-medallion-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.op-nautical-medallion strong {
+  position: relative;
+  z-index: 1;
+  color: #241207;
+  font: 700 23px/1 OPSlab, Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+.op-nautical-damage-type {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(84, 50, 21, 0.14);
+  border: 1px solid rgba(112, 72, 34, 0.35);
+  color: #462a13;
+  font: 700 9.5px/1.25 OPRoboto, Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Right Faceted Crimson Die + Bonus Plaque */
+.op-nautical-die {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.op-nautical-die-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 4px rgba(32, 12, 6, 0.42));
+  pointer-events: none;
+}
+
+.op-nautical-die-value {
+  position: relative;
+  z-index: 1;
+  color: #fae190;
+  font: 700 16.5px/1 OPSlab, Georgia, serif;
+  margin-top: -3px;
+}
+
+.op-nautical-die-tag {
+  position: relative;
+  z-index: 1;
+  color: #f3d7aa;
+  font: 700 7.5px/1 OPRoboto, Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 1px;
+}
+
+.op-nautical-die-rolls {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 10.5px;
+  line-height: 1.2;
+}
+.op-nautical-die-rolls b {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(91, 56, 22, 0.14);
+  color: #2b180c;
+}
+.op-nautical-die-rolls s {
+  color: #6b4628;
+  opacity: 0.85;
+}
+
+.op-nautical-bonus-plaque {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  max-width: 100%;
+  padding: 1px 7px;
+  border-radius: 3px;
+  border: 1px solid #8a6434;
+  background: linear-gradient(180deg, #e7d0a0 0%, #cba972 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 225, 0.55), 0 1px 2px rgba(38, 20, 7, 0.28);
+}
+
+.op-nautical-card .op-chat-bonus {
+  color: #241207;
+  font: 700 11.5px/1.15 OPSlab, Georgia, serif;
+}
+
+.op-nautical-card .op-chat-formula {
+  color: #361d0e;
+  font: 700 11px/1.2 OPRoboto, Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+/* Critical State: Rich Green Background on Left Summed Medallion */
+.op-nautical-medallion.is-critical {
+  background-color: #165930;
+  box-shadow: 0 2px 10px rgba(15, 76, 37, 0.45);
+}
+
+.op-nautical-medallion.is-critical strong,
+.op-nautical-card strong.is-critical {
+  color: #f6fff8;
+  text-shadow: 0 1px 2px rgba(5, 28, 12, 0.72);
+}
+
+/* Fumble State: Intense Crimson Background on Left Summed Medallion */
+.op-nautical-medallion.is-fumble {
+  background-color: #8f1616;
+  box-shadow: 0 2px 10px rgba(110, 12, 12, 0.52);
+}
+
+.op-nautical-medallion.is-fumble strong,
+.op-nautical-card strong.is-fumble {
+  color: #fff5f5;
+  text-shadow: 0 1px 2px rgba(28, 2, 2, 0.78);
+}
+
+.op-nautical-die.is-critical .op-nautical-die-value {
+  color: #fff5b8;
+}
+
+.op-nautical-die.is-fumble .op-nautical-die-value {
+  color: #ffb8b0;
+}
+
+/* Critical & Critical Failure Banners */
+.op-nautical-state-banner {
+  display: flex;
+  justify-content: center;
+  margin: 1px auto 0;
+}
+
+.op-nautical-state-banner .op-chat-crit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 12px;
+  border-radius: 4px;
+  border: 1.5px solid #d49d35;
+  background: linear-gradient(180deg, #8b1c15 0%, #580d0b 100%);
+  color: #ffea9c;
+  font: 700 11.5px/1.1 OPSlab, Georgia, serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 5px rgba(48, 18, 6, 0.4), inset 0 1px 0 rgba(255, 224, 150, 0.35);
+}
+
+.op-nautical-state-banner .op-chat-fumble-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px;
+  border-radius: 4px;
+  border: 1.5px solid #591616;
+  background: linear-gradient(180deg, #4b1111 0%, #240708 100%);
+  color: #ffe2dc;
+  font: 700 11px/1.1 OPSlab, Georgia, serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 5px rgba(24, 4, 4, 0.5), inset 0 1px 0 rgba(255, 165, 155, 0.2);
+}
+
+/* Profession / Check Outcome Bar */
+.op-nautical-outcome-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 1px;
+}
+
+.op-nautical-outcome-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font: 700 10px/1.15 OPSlab, Georgia, serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.28), 0 1px 3px rgba(34, 16, 6, 0.28);
+}
+
+.op-nautical-outcome-badge.is-success {
+  background: linear-gradient(180deg, #1d6b3a 0%, #134a27 100%);
+  border: 1px solid #0d331b;
+  color: #f4fff7;
+}
+
+.op-nautical-outcome-badge.is-failure {
+  background: linear-gradient(180deg, #8e1c18 0%, #60100e 100%);
+  border: 1px solid #3f0908;
+  color: #fff4f2;
+}
+
+.op-nautical-outcome-dc {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(91, 56, 22, 0.14);
+  border: 1px solid rgba(112, 72, 34, 0.45);
+  color: #2b180c;
+  font: 700 10.5px/1.15 OPRoboto, Arial, sans-serif;
+  letter-spacing: 0.03em;
+}
+
+.op-nautical-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font: 700 10px/1.15 OPRoboto, Arial, sans-serif;
+}
+
+.op-nautical-mode-pill.is-advantage {
+  background: rgba(25, 77, 43, 0.13);
+  border: 1px solid rgba(25, 77, 43, 0.36);
+  color: #164a28;
+}
+
+.op-nautical-mode-pill.is-disadvantage {
+  background: rgba(127, 28, 22, 0.12);
+  border: 1px solid rgba(127, 28, 22, 0.36);
+  color: #7d1914;
+}
+
+.op-nautical-mode-pill.is-floor {
+  background: rgba(122, 82, 30, 0.14);
+  border: 1px solid rgba(122, 82, 30, 0.38);
+  color: #4a2c14;
+}
+
+/* Natural-20 Weapon Expertise Callout */
+.op-nautical-expertise {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 1px;
+  padding: 4px 7px;
+  border: 1.5px solid #8c5e20;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(255, 246, 222, 0.96), rgba(239, 220, 180, 0.94));
+  color: #261407;
+  text-align: left;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.65), 0 1px 3px rgba(48, 22, 6, 0.22);
+}
+.op-nautical-expertise-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font: 700 10px/1.2 OPSlab, Georgia, serif;
+  color: #5b2c06;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.op-nautical-expertise-warn {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(143, 22, 22, 0.14);
+  color: #781515;
+  font: 700 9.5px/1.2 OPRoboto, Arial, sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.op-nautical-expertise-desc {
+  margin: 0;
+  font: 600 10.5px/1.3 OPRoboto, Georgia, serif;
+  color: #261407;
+}
+
+/* Actionable notes & targets */
+.op-nautical-card .op-chat-actionable.op-nautical-actionable {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+  font: 700 12px/1.35 OPRoboto, Georgia, serif;
+  color: #311a0c;
+}
+
+.op-nautical-card .op-chat-hits {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  text-align: center;
+}
+.op-nautical-card .op-chat-hits:empty { display: none; }
+.op-nautical-card .op-chat-hit { font-weight: 700; }
+.op-nautical-card .op-chat-hit.is-hit { color: #194d2b; }
+.op-nautical-card .op-chat-hit.is-miss { color: #7f1c16; }
+
+.op-nautical-card .op-chat-status {
+  margin: 2px 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #462a13;
+  text-align: center;
+}
+
+.op-nautical-card .op-chat-automatic {
+  font: 700 13px/1.2 OPSlab, Georgia, serif;
+  color: #241207;
+}
+
+.op-nautical-blind-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 8px;
+  border-radius: 4px;
+  border: 1px dashed rgba(94, 59, 25, 0.45);
+  background: rgba(94, 59, 25, 0.09);
+  color: #3b2210;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+/* Collapsible Wood/Leather Dropdowns */
+.op-nautical-card details.op-chat-drawer {
+  margin: 0;
+  padding: 0;
+  border: 1px solid #4c2d17;
+  border-radius: 4px;
+  background: rgba(251, 241, 217, 0.86);
+  overflow: hidden;
+}
+
+.op-nautical-card details.op-chat-drawer > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 25px;
+  padding: 3px 8px;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  background: linear-gradient(180deg, #54331d 0%, #382011 100%);
+  color: #f4e2bc;
+  font: 600 10.5px/1.15 OPRoboto, Arial, sans-serif;
+  box-shadow: inset 0 1px 0 rgba(242, 200, 118, 0.25);
+}
+
+.op-nautical-card details.op-chat-drawer > summary::-webkit-details-marker {
+  display: none;
+}
+
+.op-nautical-card details.op-chat-drawer > summary::before {
+  content: none;
+  display: none;
+}
+
+.op-nautical-card details.op-chat-drawer > summary i {
+  color: #dfae4e;
+  font-size: 12px;
+  flex: none;
+}
+
+.op-nautical-card details.op-chat-drawer > summary > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.op-nautical-card details.op-chat-drawer > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid #dfae4e;
+  border-bottom: 2px solid #dfae4e;
+  transform: rotate(45deg);
+  transition: transform 150ms ease-out;
+  margin-left: auto;
+  flex: none;
+}
+
+.op-nautical-card details.op-chat-drawer[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.op-nautical-card details.op-chat-drawer[open] > summary {
+  border-bottom: 1px solid #724a24;
+}
+
+.op-nautical-card .op-chat-drawer-body {
+  padding: 6px 8px;
+  display: grid;
+  gap: 6px;
+  color: #2b180c;
+  font-size: 11px;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
+.op-nautical-card .op-chat-drawer-section {
+  display: grid;
+  gap: 4px;
+}
+
+.op-nautical-card .op-chat-drawer-section + .op-chat-drawer-section {
+  padding-top: 6px;
+  border-top: 1px dashed rgba(130, 88, 46, 0.45);
+}
+
+.op-nautical-card .op-chat-drawer-heading {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #633d1b;
+}
+
+.op-nautical-card .op-chat-source-list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 3px;
+  align-items: baseline;
+  margin: 0;
+}
+
+.op-nautical-card .op-chat-source-val {
+  margin: 0;
+  font-weight: 700;
+  color: #7c1f16;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.op-nautical-card .op-chat-source-label {
+  margin: 0;
+  min-width: 0;
+  color: #2b180c;
+  overflow-wrap: anywhere;
+}
+
+.op-nautical-card .op-chat-source-type {
+  font-size: 10px;
+  font-weight: 600;
+  color: #624020;
+}
+
+.op-nautical-card .op-chat-drawer-notes {
+  margin: 2px 0 0;
+  padding-left: 14px;
+  display: grid;
+  gap: 2px;
+  font-size: 10.5px;
+  color: #3d2410;
+}
+
+.op-nautical-card .op-nautical-description p {
+  margin: 0 0 6px;
+  color: #2b180c;
+  line-height: 1.45;
+}
+.op-nautical-card .op-nautical-description p:last-child { margin-bottom: 0; }
+.op-nautical-card .op-nautical-description h1,
+.op-nautical-card .op-nautical-description h2,
+.op-nautical-card .op-nautical-description h3,
+.op-nautical-card .op-nautical-description h4 {
+  color: #4f1c11;
+  font-family: OPSlab, Georgia, serif;
+  margin: 4px 0;
+  border: 0;
+}
+
+/* Controls, Mode Select, Tools & Apply Bar */
+.op-nautical-card select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 30px;
+  min-height: 30px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid #8a6434;
+  border-radius: 4px;
+  background: #fdf6e3;
+  color: #2b180c;
+  color-scheme: light;
+  font: 600 11px/1.2 OPRoboto, Arial, sans-serif;
+}
+
+.op-nautical-card select option {
+  background: #fdf6e3;
+  color: #241207;
+  font-weight: 600;
+}
+
+.op-nautical-mode-row {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.op-nautical-card .op-nautical-mode-label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 3px 6px;
+  border: 1px solid rgba(114, 73, 30, 0.5);
+  border-radius: 4px;
+  background: rgba(251, 241, 217, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.65);
+}
+
+.op-nautical-card .op-nautical-mode-caption {
+  color: #4f2f14;
+  font: 700 10px/1.15 OPSlab, Georgia, serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.op-nautical-card .op-nautical-mode-label select[data-op-chat-mode] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 24px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0 7px;
+  border: 1px solid #8a6434;
+  border-radius: 3px;
+  background: #fdf6e3;
+  color: #241207;
+  color-scheme: light;
+  font: 700 11px/1.15 OPRoboto, Arial, sans-serif;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 242, 0.75);
+  transition: border-color 120ms ease-out, background-color 120ms ease-out, color 120ms ease-out;
+}
+
+.op-nautical-card .op-nautical-mode-label select[data-op-chat-mode]:has(option[value="advantage"]:checked) {
+  border-color: #1d6b3a;
+  background: #eef8f0;
+  color: #124424;
+}
+
+.op-nautical-card .op-nautical-mode-label select[data-op-chat-mode]:has(option[value="disadvantage"]:checked) {
+  border-color: #8f1616;
+  background: #fdf0ef;
+  color: #6e1210;
+}
+
+.op-nautical-card .op-nautical-mode-label select[data-op-chat-mode]:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+.op-nautical-card .op-chat-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.op-nautical-card .op-chat-tools button {
+  flex: 1 1 0;
+  min-height: 24px;
+  padding: 3px 6px;
+  border: 1px solid #8b6538;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #faf0d7 0%, #e4cb98 100%);
+  color: #3b2210;
+  font: 700 10px/1.15 OPRoboto, Arial, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.op-nautical-card .op-chat-tools [data-op-chat="resolve"] {
+  background: linear-gradient(180deg, #741815 0%, #520d0c 100%);
+  border-color: #3f0807;
+  color: #f9edd4;
+}
+
+.op-nautical-card .op-chat-apply {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(114, 73, 30, 0.35);
+}
+
+.op-nautical-card .op-chat-fractions {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.op-nautical-card .op-chat-fractions button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px 4px;
+  border: 1px solid #8b6538;
+  border-radius: 3px;
+  background: #fdf6e3;
+  color: #3b2210;
+  font: 700 10px/1.1 OPRoboto, Arial, sans-serif;
+  cursor: pointer;
+}
+
+.op-nautical-card .op-chat-fractions button[aria-pressed="true"] {
+  background: #4b2d18;
+  border-color: #321b0c;
+  color: #f9edd4;
+}
+
+.op-nautical-card .op-chat-apply-total {
+  margin-left: auto;
+  color: #462a13;
+  font-size: 10.5px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  white-space: nowrap;
+}
+.op-nautical-card .op-chat-apply-total b {
+  color: #241207;
+  font: 700 13.5px/1 OPSlab, Georgia, serif;
+}
+
+.op-nautical-card [data-op-chat="apply"] {
+  min-height: 25px;
+  padding: 3px 8px;
+  border: 1px solid #410a09;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #7a1c17 0%, #520d0c 100%);
+  color: #f9edd4;
+  font: 700 10px/1.15 OPSlab, Georgia, serif;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.op-nautical-card .op-chat-targets,
+.op-nautical-card .op-chat-feedback {
+  margin: 0;
+  font-size: 10px;
+  color: #4d3017;
+  text-align: center;
+}
+.op-nautical-card .op-chat-feedback:empty { display: none; }
+
+/* Wood & Gold Footer Action Button */
+.op-nautical-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.op-nautical-action-btn {
+  position: relative;
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1.5px solid #c99438;
+  background: linear-gradient(180deg, #5e3820 0%, #3d2212 55%, #2b160a 100%);
+  color: #f5d379;
+  font: 700 11.5px/1.15 OPSlab, Georgia, serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 148, 0.35), 0 2px 5px rgba(32, 14, 5, 0.4);
+  transition: filter 120ms ease-out, transform 100ms ease-out;
+}
+
+.op-nautical-action-btn i {
+  color: #ebb950;
+  font-size: 12.5px;
+}
+
+/* Simplified Compact Damage Section & Native Foundry Dice Icons */
+.op-damage-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: rgba(114, 73, 30, 0.08);
+  border: 1px solid rgba(114, 73, 30, 0.28);
+}
+
+.op-damage-compact-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.op-damage-head-left,
+.op-damage-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.op-damage-label {
+  color: #553418;
+  font: 700 10px/1.1 OPSlab, Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.op-damage-total-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1.5px solid #8c5e20;
+  background: linear-gradient(180deg, #fbf1d5 0%, #dec085 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.7), 0 1px 2px rgba(48, 22, 6, 0.24);
+}
+
+.op-damage-total-badge strong {
+  color: #241207;
+  font: 700 15px/1 OPSlab, Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.op-damage-dice-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.op-damage-die {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  background-image: url("../../../icons/svg/d6-grey.svg");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 24px 24px;
+  color: #120904;
+  font: 700 13px/24px OPRoboto, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  user-select: none;
+}
+
+.op-damage-die.d4 { background-image: url("../../../icons/svg/d4-grey.svg"); }
+.op-damage-die.d6 { background-image: url("../../../icons/svg/d6-grey.svg"); }
+.op-damage-die.d8 { background-image: url("../../../icons/svg/d8-grey.svg"); }
+.op-damage-die.d10 { background-image: url("../../../icons/svg/d10-grey.svg"); }
+.op-damage-die.d12 { background-image: url("../../../icons/svg/d12-grey.svg"); }
+.op-damage-die.d20 { background-image: url("../../../icons/svg/d20-grey.svg"); }
+
+.op-damage-die.is-max {
+  color: #18520b;
+  filter: sepia(0.5) hue-rotate(60deg);
+}
+
+.op-damage-die.is-min {
+  color: #aa0200;
+  filter: sepia(0.5) hue-rotate(-60deg);
+}
+
+.op-damage-die.is-rerolled::after,
+.op-damage-die.is-added::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px solid #fff6e0;
+  pointer-events: none;
+}
+
+.op-damage-die.is-rerolled::after {
+  background: #8b1c15;
+}
+
+.op-damage-die.is-added::after {
+  background: #1b5c7a;
+}
+
+.op-damage-flat-note {
+  font: 700 11.5px/1.2 OPRoboto, Arial, sans-serif;
+  color: #3b2210;
+}
+
+/* Damage Options Modal (.op-damage-options-dialog) */
+.op-damage-options-dialog .op-dmg-opt-root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.op-damage-options-dialog .op-dmg-opt-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 9px;
+  border-radius: 4px;
+  border: 1px solid rgba(138, 100, 52, 0.45);
+  background: rgba(138, 100, 52, 0.12);
+  font-size: 12.5px;
+}
+
+.op-damage-options-dialog .op-dmg-opt-summary strong {
+  font: 700 16px/1 OPSlab, Georgia, serif;
+}
+
+.op-damage-options-dialog .op-dmg-opt-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(138, 100, 52, 0.4);
+}
+
+.op-damage-options-dialog .op-dmg-opt-section legend {
+  padding: 0 5px;
+  font: 700 11px/1.1 OPSlab, Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.op-damage-options-dialog .op-hint {
+  margin: 0;
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.op-damage-options-dialog .op-dmg-opt-dice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.op-damage-options-dialog .op-damage-die.op-damage-die-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  background-size: 32px 32px;
+  font-size: 15px;
+  line-height: 32px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform 90ms ease-out, box-shadow 110ms ease-out, background-color 110ms ease-out;
+}
+
+.op-damage-options-dialog .op-damage-die.op-damage-die-btn.is-selected,
+.op-damage-options-dialog .op-damage-die.op-damage-die-btn[aria-pressed="true"] {
+  background-color: rgba(139, 28, 21, 0.2);
+  box-shadow: 0 0 0 2px #8b1c15, 0 0 0 3.5px #d49d35;
+}
+
+.op-damage-options-dialog .op-dmg-opt-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.op-damage-options-dialog .op-dmg-opt-add-row input[data-op-add-count] {
+  width: 58px;
+  text-align: center;
+}
+
+.op-damage-options-dialog .op-dmg-opt-add-row select {
+  flex: 1 1 88px;
+}
+
+.op-damage-options-dialog .op-dmg-opt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid #8a6434;
+  font: 700 11.5px/1.2 OPRoboto, Arial, sans-serif;
+  cursor: pointer;
+}
+
+.op-damage-options-dialog .op-dmg-opt-btn.is-primary:not(:disabled) {
+  border-color: #410a09;
+  background: linear-gradient(180deg, #7a1c17 0%, #520d0c 100%);
+  color: #f9edd4;
+}
+
+.op-damage-options-dialog .op-dmg-opt-btn.is-secondary {
+  width: 100%;
+}
+
+.op-damage-options-dialog .op-dmg-opt-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.op-nautical-card button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+
+.op-nautical-card button:active:enabled {
+  transform: scale(0.98);
+}
+
+.op-nautical-card button:focus-visible,
+.op-nautical-card select:focus-visible,
+.op-nautical-card input:focus-visible,
+.op-nautical-card summary:focus-visible,
+.op-damage-options-dialog button:focus-visible,
+.op-damage-options-dialog select:focus-visible,
+.op-damage-options-dialog input:focus-visible {
+  outline: 2px solid #1b5c7a;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .op-nautical-action-btn:hover:enabled {
+    filter: brightness(1.1);
+  }
+  .op-damage-options-dialog .op-damage-die.op-damage-die-btn:hover:enabled {
+    transform: translateY(-1px);
+  }
+  .op-damage-options-dialog .op-dmg-opt-btn:hover:enabled {
+    filter: brightness(1.06);
+  }
+  .op-nautical-card .op-nautical-mode-label select[data-op-chat-mode]:hover:enabled {
+    border-color: #5e3820;
+    background: #fffaf0;
+  }
+  .op-nautical-card .op-nautical-mode-label select[data-op-chat-mode]:has(option[value="advantage"]:checked):hover:enabled {
+    border-color: #134a27;
+    background: #e4f5e8;
+  }
+  .op-nautical-card .op-nautical-mode-label select[data-op-chat-mode]:has(option[value="disadvantage"]:checked):hover:enabled {
+    border-color: #6b1010;
+    background: #fae5e3;
+  }
+  .op-nautical-card details.op-chat-drawer > summary:hover {
+    filter: brightness(1.08);
+  }
+  .op-nautical-card .op-chat-tools button:hover:enabled {
+    filter: brightness(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .op-nautical-medallion.is-critical::after {
+    animation: none;
+    opacity: 0.18;
+  }
+  .op-nautical-medallion,
+  .op-nautical-card details.op-chat-drawer > summary::after,
+  .op-nautical-action-btn,
+  .op-damage-options-dialog .op-damage-die.op-damage-die-btn,
+  .op-nautical-card button,
+  .op-nautical-card .op-nautical-mode-label select[data-op-chat-mode] {
+    transition: none;
+  }
+  .op-nautical-card button:active:enabled {
+    transform: none;
+  }
+}

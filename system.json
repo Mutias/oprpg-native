@@ -1,0 +1,67 @@
+{
+  "id": "oprpg-native",
+  "title": "OP RPG Nativo — Experimental",
+  "description": "OP RPG nativo: ficha clássica, árvore de Haki, raças e estilos oficiais, descrições das regras e imagens de conteúdo.",
+  "version": "0.8.0-alpha.23",
+  "url": "https://github.com/Mutias/oprpg-native",
+  "manifest": "https://github.com/Mutias/oprpg-native/releases/latest/download/system.json",
+  "download": "https://github.com/Mutias/oprpg-native/releases/latest/download/oprpg-native.zip",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.367",
+    "maximum": "14"
+  },
+  "esmodules": [
+    "scripts/main.mjs"
+  ],
+  "styles": [
+    "styles/system.css",
+    "styles/classic.css",
+    "styles/legacy-clean.css",
+    "styles/native-foundation.css",
+    "styles/native-ornaments.css",
+    "styles/reference-sheet.css",
+    "styles/professions.css",
+    "styles/weapon-details.css",
+    "styles/combat-hud.css"
+  ],
+  "languages": [
+    {
+      "lang": "pt-BR",
+      "name": "Português (Brasil)",
+      "path": "lang/pt-BR.json"
+    }
+  ],
+  "documentTypes": {
+    "Actor": {
+      "character": {},
+      "npc": {},
+      "ship": {}
+    },
+    "Item": {
+      "species": {},
+      "style": {},
+      "profession": {},
+      "training": {},
+      "hakiTalent": {},
+      "fruit": {},
+      "personalization": {},
+      "weapon": {},
+      "feature": {},
+      "technique": {},
+      "auxiliary": {},
+      "legendary": {},
+      "equipment": {},
+      "background": {}
+    }
+  },
+  "primaryTokenAttribute": "vitality",
+  "secondaryTokenAttribute": "power",
+  "grid": {
+    "distance": 1.5,
+    "units": "m"
+  },
+  "socket": false,
+  "initiative": "1d20 + @initiative",
+  "packs": []
+}

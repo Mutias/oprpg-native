@@ -1,0 +1,59 @@
+<div class="op-haki-body" data-haki-tree data-haki-focus="{{focus}}">
+  <nav class="op-haki-tabs" aria-label="Tipo de Haki">
+    {{#each focuses}}<button type="button" data-action="hakiFocus" data-focus="{{id}}" aria-pressed="{{active}}"><strong>{{label}}</strong><small>{{spent}} PA distribuídos</small></button>{{/each}}
+  </nav>
+  <header class="op-haki-overview">
+    <div><h2>{{focusLabel}}</h2><p>{{stage}} · {{spent}} PA distribuídos no total</p></div>
+    <div class="op-haki-balance"><i class="fa-solid fa-gem" aria-hidden="true"></i><b>{{remaining}}</b><span>PA disponíveis</span></div>
+  </header>
+  {{#unless awakened}}<p class="op-haki-guide">O despertar precisa da autorização do Narrador antes de distribuir PA.</p>{{/unless}}
+  {{#if kingLocked}}<p class="op-haki-guide">Haki do Rei sem autorização do Narrador. Consulte os talentos abaixo.</p>{{/if}}
+  {{#if restrictedMastery}}<p class="op-haki-guide">{{restrictedMastery}} PA de Maestria disponíveis exclusivamente para este Haki.</p>{{/if}}
+  {{#if restrictedKing}}<p class="op-haki-guide">{{restrictedKing}} PA da Aura do Rei disponíveis somente para este Haki.</p>{{/if}}
+  {{#if restrictedObservation}}<p class="op-haki-guide">{{restrictedObservation}} PA da Herança Cultural disponíveis somente para Observação.</p>{{/if}}
+  <div class="op-haki-tools"><button type="button" data-action="openHakiControls"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Usar Haki</button>
+    <button type="button" data-action="hakiAdditional"><i class="fa-solid fa-gem" aria-hidden="true"></i> PA adicional{{#if additionalRemaining}} · {{additionalRemaining}}{{/if}}</button>
+    <label class="op-haki-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="sr-only">Buscar talento</span><input id="{{treeId}}-search" type="search" data-op-list-control data-haki-search placeholder="Buscar talento…"></label>
+    <span data-haki-search-status role="status" aria-live="polite"></span>
+    <div class="op-haki-zoom-tools">
+      <button type="button" data-action="hakiZoom" data-step="-0.1" aria-label="Diminuir árvore"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+      <output data-haki-zoom-label aria-live="polite">100%</output>
+      <button type="button" data-action="hakiZoom" data-step="0.1" aria-label="Ampliar árvore"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+      <button type="button" data-action="hakiFit"><i class="fa-solid fa-expand" aria-hidden="true"></i> Enquadrar</button>
+    </div>
+    {{#if selectedNode}}<button type="button" data-action="hakiInspect">Detalhes</button>{{/if}}
+    {{#if canManage}}<button type="button" data-action="hakiManage" title="Despertar, autorização do Rei e Pontos de Ambição"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Narrador</button>{{/if}}
+  </div>
+  <div class="op-haki-layout {{#if selectedNode}}has-selection{{/if}}">
+    <div class="op-haki-viewport" tabindex="0" aria-label="Árvore de Haki. Arraste o espaço vazio para mover; use as setas entre os talentos.">
+      <div class="op-haki-canvas" style="width:{{width}}px;height:{{height}}px">
+        {{#each branches}}<strong class="op-haki-branch" style="left:{{x}}px">{{ramo}}</strong>{{/each}}
+        <svg class="op-haki-links" width="{{width}}" height="{{height}}" aria-hidden="true">{{#each links}}<path d="{{path}}" class="{{#if learned}}learned{{/if}} {{#if related}}related{{/if}}"/>{{/each}}</svg>
+        {{#each nodes}}
+        <button type="button" id="{{../treeId}}-node-{{id}}" class="op-haki-node {{state}} {{#if learned}}learned{{/if}} {{#if selected}}selected{{/if}}" style="left:{{x}}px;top:{{y}}px" data-action="hakiNode" data-node="{{id}}" data-search="{{search}}" aria-pressed="{{selected}}" aria-label="{{name}} · {{rank}} de {{maxRank}} formas · {{cost}} PA · {{stateLabel}}" title="{{stateLabel}}{{#if reason}} · {{reason}}{{/if}}">
+          <span class="op-haki-sigil" aria-hidden="true"><i class="fa-solid {{#if complete}}fa-check{{else}}{{#if accessible}}fa-gem{{else}}fa-lock{{/if}}{{/if}}"></i></span>
+          <strong>{{name}}</strong>
+          <span class="op-haki-node-meta"><span class="op-haki-forms" aria-hidden="true">{{#each stars}}<span class="op-haki-form {{#if filled}}filled{{/if}}"></span>{{/each}}</span><span>{{cost}} PA</span></span>
+          <span class="op-haki-node-state" aria-hidden="true">{{#if learned}}<i class="fa-solid fa-check"></i>{{/if}} {{stateLabel}}</span>
+        </button>
+        {{/each}}
+      </div>
+    </div>
+    {{#if selectedNode}}
+    <aside id="{{treeId}}-inspector" class="op-haki-inspector" tabindex="-1" aria-label="Consulta do talento">
+      <div class="op-haki-inspector-heading"><h2>{{selectedNode.name}}</h2><button type="button" data-action="hakiClose" aria-label="Fechar detalhes"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      {{#with selectedNode}}
+      <div class="op-haki-facts"><span>{{cost}} PA<small>por forma</small></span><span>{{rank}}/{{maxRank}}<small>formas aprendidas</small></span><span>{{#if complete}}Completo{{else}}{{requiredStage}}{{/if}}<small>estágio exigido</small></span></div>
+      <h3>Talentos anteriores</h3>
+      <div class="op-haki-requirements">{{#each prerequisites}}<button type="button" data-action="hakiNode" data-node="{{id}}">{{name}}</button>{{else}}<p>Nenhum talento anterior.</p>{{/each}}</div>
+      {{#if canBuy}}<div class="op-haki-purchase"><button type="button" data-action="hakiBuy"><i class="fa-solid fa-plus" aria-hidden="true"></i> Aprender forma {{nextForm}}</button><p>Saldo depois: <b>{{nextRemaining}} PA</b></p></div>{{else}}<p class="op-haki-reason" role="status">{{#if reason}}{{reason}}{{else}}Todas as formas aprendidas.{{/if}}</p>{{/if}}
+      {{#if learned}}<div class="op-haki-purchase"><button type="button" data-action="hakiRemove" {{#unless canRemove}}disabled{{/unless}} title="{{removeReason}}"><i class="fa-solid fa-minus" aria-hidden="true"></i> Remover última forma{{#if canRemove}} · devolver {{refund}} PA{{/if}}</button>{{#if removeReason}}<p>{{removeReason}}</p>{{/if}}</div>{{/if}}
+      <div class="op-haki-rule">{{{description}}}</div>
+      <p class="op-haki-source">{{source}}</p>
+      {{/with}}
+    </aside>
+    {{/if}}
+  </div>
+  <div class="op-haki-footer"><div class="op-haki-legend"><span><i class="op-haki-dot learned"></i> Aprendido</span><span><i class="op-haki-dot"></i> Disponível</span><span><i class="fa-solid fa-lock" aria-hidden="true"></i> Bloqueado</span></div><span>Arraste para mover · Enquadrar mostra a árvore inteira.</span></div>
+  <p class="op-haki-guide" data-haki-empty hidden>Nenhum talento encontrado. Limpe a busca para consultar a árvore inteira.</p>
+</div>

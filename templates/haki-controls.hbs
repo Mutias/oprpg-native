@@ -1,0 +1,21 @@
+<section class="op-haki-quick" data-focus="{{focus}}">
+ <header class="op-haki-quick-resources"><span><strong>{{pp}}</strong> PP</span>{{#if shieldMax}}<span><strong>{{shield}} / {{shieldMax}}</strong> Escudo</span>{{/if}}<button type="button" data-action="tree" title="Abrir árvore de Haki" aria-label="Abrir árvore de Haki"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i></button></header>
+ <nav class="op-haki-quick-tabs" aria-label="Tipo de Haki">{{#each focuses}}<button type="button" data-action="focus" data-focus="{{id}}" aria-pressed="{{active}}">{{label}}</button>{{/each}}</nav>
+ <label class="op-haki-quick-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" data-haki-search placeholder="Buscar talento aprendido…" aria-label="Buscar talento aprendido"></label>
+ <div class="op-haki-quick-list">{{#each rows}}<article class="op-haki-quick-row" data-haki-row data-search="{{search}}">
+  <div class="op-haki-quick-line"><button type="button" class="op-haki-quick-name" data-action="operate" data-item-id="{{id}}" data-key="{{key}}" {{#if disabled}}disabled{{/if}} title="{{detail}}"><span>{{label}}</span><small>{{form}}{{#if action}} · {{action}}{{/if}}</small></button><button type="button" class="op-haki-quick-book" data-action="consult" data-item-id="{{id}}" aria-label="Ler {{label}}"><i class="fa-solid fa-book-open" aria-hidden="true"></i></button></div>
+  <div class="op-haki-quick-meta"><span class="{{#if active}}op-haki-active-label{{/if}}">{{#if uses}}<span class="op-haki-charge-dots" aria-hidden="true">{{#each dots}}<i class="{{#if available}}available{{/if}}"></i>{{/each}}</span> {{remaining}}/{{uses}} usos{{else}}{{status}}{{/if}}</span>{{#if pp}}<strong>{{pp}} PP</strong>{{/if}}</div>
+  {{#if pending}}<section class="op-haki-quick-confirm" data-haki-confirm aria-label="Confirmar {{label}}"><p>{{detail}}</p><p>{{#if action}}{{action}}{{/if}}{{#if pp}} · {{pp}} PP{{/if}}{{#if uses}} · 1 uso{{/if}}{{#if consumesDice}} · 1 dado extraordinário{{/if}}</p>
+   {{#if actionChoice}}<label>Usar como<select name="activation">{{#each actions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
+   {{#if recover}}<label>Recuperar um uso<select name="resource">{{#each @root.reserves}}<option value="{{id}}">{{name}} · {{value}}/{{max}}</option>{{/each}}</select></label>{{/if}}
+   {{#if target}}<label>Alvo marcado<select name="target">{{#each @root.targets}}<option value="{{uuid}}">{{name}}</option>{{/each}}</select></label>{{/if}}
+   {{#if royalChoice}}<label>Efeito nos alvos marcados<select name="outcome"><option value="frightened">Amedrontar</option><option value="unconscious">Desmaiar</option></select></label>{{/if}}
+   {{#if repelChoice}}<label>Modo defensivo<select name="defensiveMode"><option value="barrier">Barreira (cone 6 m)</option><option value="repel">Repelir ataque corpo a corpo (encerra turno)</option></select></label>{{/if}}
+   {{#if authority}}<label>Desvantagem em caso de sucesso<select name="penalty"><option value="attack">Ataques</option><option value="attribute">Testes de atributo</option><option value="save">Salvaguardas</option></select></label>{{/if}}
+   {{#if fruitEffect}}<label>Efeito de fruta a desfazer<select name="fruit-effect"><option value="">Somente rolar a salvaguarda</option>{{#each @root.fruitEffects}}<option value="{{id}}">{{name}}</option>{{/each}}</select></label>{{/if}}
+   {{#if challenge}}<label>ND do alvo<input type="number" name="challenge" min="0" max="40" step="1" value="1"></label>{{/if}}
+   <div><button type="button" data-action="cancel">Cancelar</button><button type="button" data-action="confirm" data-item-id="{{id}}" data-key="{{key}}">Ativar e enviar</button></div>
+  </section>{{/if}}
+ </article>{{else}}<p class="op-haki-quick-empty">Nenhum talento aprendido. Abra a árvore para evoluir seu Haki.</p>{{/each}}</div>
+ <footer class="op-haki-quick-footer">{{#if shieldMax}}<button type="button" data-action="renew" {{#unless owner}}disabled{{/unless}}>Renovar escudo</button>{{/if}}<span>{{#if extraordinary}}{{extraordinary}} dados extraordinários{{/if}}{{#if stored}} · d20: {{stored}}{{/if}}</span></footer>
+</section>

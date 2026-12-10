@@ -1,0 +1,59 @@
+<section class="op-training" data-training-catalog>
+ <nav class="op-refsheet-subnav"><button type="button" data-action="selectTab" data-tab="features"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar para Características</button><button type="button" data-action="openProgression">PT culturais e histórico</button></nav>
+ <nav class="op-training-subtabs" aria-label="Seções de Treinamentos">
+  <button type="button" data-action="trainingSubtab" data-subtab="catalog" aria-pressed="{{#unless trainingCatalog.isExtraTab}}true{{else}}false{{/unless}}"><strong>Catálogo de Treinamentos</strong><small>{{trainingCatalog.total}} disponíveis · {{trainingCatalog.learned}} aprendidos</small></button>
+  <button type="button" data-action="trainingSubtab" data-subtab="extra" aria-pressed="{{#if trainingCatalog.isExtraTab}}true{{else}}false{{/if}}"><strong>Pontos Extras (PT adicional)</strong><small>{{trainingCatalog.additionalRemaining}} PT extras disponíveis</small></button>
+ </nav>
+ <header class="op-training-heading"><div><h2>{{#if trainingCatalog.isExtraTab}}Pontos Extras de Treinamento{{else}}Treinamentos{{/if}}</h2><p>{{#if trainingCatalog.isExtraTab}}Registre concessões especiais do Narrador e acompanhe os PT adicionais.{{else}}Escolha o que aprender e acompanhe seu progresso.{{/if}}</p></div><div class="op-training-points"><span title="PT comuns: {{trainingCatalog.commonPoints}} · PT adicionais disponíveis: {{trainingCatalog.additionalRemaining}}">Disponíveis <strong>{{trainingCatalog.points}}</strong> PT</span><span title="PT investidos nos treinamentos atualmente registrados">Investidos <b>{{trainingCatalog.spent}}</b></span></div></header>
+ {{#if trainingCatalog.isExtraTab}}
+ <div class="op-training-extra">
+  <section class="op-pa-origin-list op-training-extra-list" aria-label="PT adicionais por origem">
+   {{#each trainingCatalog.additionalRows}}
+   <article>
+    <header>
+     <strong>{{name}}</strong>
+     <div class="op-training-extra-row-actions">
+      <b>{{granted}} PT</b>
+      {{#if removable}}<button type="button" data-action="removeAdditionalTraining" data-source-id="{{id}}" title="Remover concessão de PT adicionais">Remover</button>{{/if}}
+     </div>
+    </header>
+    <p>{{restriction}}{{#if note}} · {{note}}{{/if}}{{#if blockedRemoveReason}} · {{blockedRemoveReason}}{{/if}}</p>
+    {{#if historical}}<p class="op-hint">{{legacy}} PT registrados anteriormente; preservados no saldo sem crédito duplicado.</p>{{/if}}
+   </article>
+   {{else}}
+   <p class="op-training-extra-empty">Nenhum PT adicional registrado.</p>
+   {{/each}}
+  </section>
+  <dl class="op-rule-facts op-training-extra-facts">
+   <div><dt>Adicionais livres disponíveis</dt><dd>{{trainingCatalog.additionalRemaining}} PT</dd></div>
+   <div><dt>Investidos da reserva adicional</dt><dd>{{trainingCatalog.additionalSpent}} PT</dd></div>
+   <div><dt>PT comuns disponíveis</dt><dd>{{trainingCatalog.commonPoints}} PT</dd></div>
+   <div><dt>Saldo total disponível para treinar</dt><dd>{{trainingCatalog.points}} PT</dd></div>
+  </dl>
+  <p class="op-hint">PT adicionais somam ao saldo disponível nos Treinamentos e são consumidos automaticamente depois dos PT comuns (e estornados na mesma proporção se um treinamento for cancelado ou removido).</p>
+  {{#if trainingCatalog.canAwardExtra}}
+  <fieldset class="op-training-extra-form">
+   <legend>Registrar ganho manual</legend>
+   <div class="op-training-extra-fields">
+    <label>Origem<input type="text" data-op-list-control data-training-extra-origin maxlength="120" placeholder="Ex.: recompensa do mestre"></label>
+    <label>PT ganhos<input type="number" data-op-list-control data-training-extra-amount min="1" step="1" value="1"></label>
+    <label class="op-training-extra-note">Observação<textarea data-op-list-control data-training-extra-note rows="2" maxlength="1000" placeholder="Ex.: mentoria especial entre arcos"></textarea></label>
+   </div>
+   <div class="op-training-extra-submit">
+    <button type="button" class="op-training-start" data-action="addAdditionalTraining"><i class="fa-solid fa-plus" aria-hidden="true"></i> Adicionar PT</button>
+   </div>
+  </fieldset>
+  {{/if}}
+ </div>
+ {{else}}
+ <div class="op-training-filters"><label class="op-training-search">Buscar treinamento<input type="search" data-op-list-control data-training-filter="search" placeholder="Nome do treinamento…"></label><label>Categoria<select data-op-list-control data-training-filter="category"><option value="all">Todas</option><option value="special">Aprendizado especial</option><option value="general">Gerais</option><option value="weapon">Com armas</option><option value="species">De espécie (todas)</option><option value="species:anoes">Espécie · Anões</option><option value="species:celestiais">Espécie · Celestiais</option><option value="species:gigantes">Espécie · Gigantes</option><option value="species:humanos">Espécie · Humanos</option><option value="species:lunarianos">Espécie · Lunarianos</option><option value="species:minks">Espécie · Minks</option><option value="species:povo-do-mar">Espécie · Povo do Mar</option><option value="custom">Outros</option></select></label><label>Complexidade<select data-op-list-control data-training-filter="complexity"><option value="all">Todas</option><option value="1">Simples · 1 PT</option><option value="3">Intermediários · 3 PT</option><option value="5">Complexos · 5 PT</option><option value="custom">Personalizados</option></select></label><label>Mostrar<select data-op-list-control data-training-filter="status"><option value="all">Todos</option><option value="available">Disponíveis</option><option value="progress">Em andamento</option><option value="learned">Aprendidos</option></select></label><button type="button" data-training-clear>Limpar filtros</button></div>
+ <div class="op-training-meta"><span data-training-count aria-live="polite"></span><span>{{trainingCatalog.inProgress}} em andamento · {{trainingCatalog.learned}} aprendidos</span></div>
+ {{#each trainingCatalog.groups}}<section data-training-group><h3 class="op-training-group-title">{{label}} <small>{{rows.length}}</small></h3><div class="op-training-grid">{{#each rows}}{{#if complexityHeading}}<h4 class="op-training-complexity">{{complexityHeading}}</h4>{{/if}}<article class="op-training-card {{status}}" data-training-row data-training-reference="{{reference}}" data-name="{{name}}" data-category="{{category}}" data-complexity="{{complexity}}" data-status="{{status}}">
+  <header><h4>{{name}}</h4><span class="op-training-price">{{cost}} PT</span></header><div class="op-training-badges"><span>{{requirements}}</span><span><i class="fa-regular fa-clock" aria-hidden="true"></i> {{days}} dias</span>{{#if tutorRequired}}<span>Tutor</span>{{/if}}{{#if repeatable}}<span>Repetível</span>{{/if}}</div>
+  <details data-sync="training-{{reference}}"><summary>Ver benefício e descrição</summary><div class="op-training-description">{{{descriptionHTML}}}</div><p class="op-training-source">{{source}}</p></details>
+  {{#if learned}}<button type="button" class="op-training-learned" data-action="removeCatalogTraining" data-training-reference="{{reference}}" {{#unless @root.canUse}}disabled{{/unless}}><i class="fa-solid fa-check" aria-hidden="true"></i> Aprendido · desmarcar</button>{{else}}{{#if inProgress}}<div class="op-training-progress"><progress value="{{completedDays}}" max="{{requiredDays}}" aria-label="Dias de treinamento"></progress><span>{{completedDays}}/{{requiredDays}} dias</span></div><button type="button" data-action="recordTrainingDay" data-item-id="{{itemId}}" {{#unless @root.canUse}}disabled{{/unless}} {{#if recordedToday}}disabled{{/if}}>{{#if recordedToday}}Dia de hoje registrado{{else}}Registrar dia{{/if}}</button>{{else}}<div class="op-training-controls"><label>Assistência<select data-op-list-control data-training-assistance data-training-reference="{{reference}}" {{#unless @root.canUse}}disabled{{/unless}}>{{#each assistanceChoices}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{#if isGenialidade}}<label>O que aprender<select data-op-list-control data-training-genialidade-kind data-training-reference="{{reference}}" {{#unless @root.canUse}}disabled{{/unless}}>{{#each genialidadeKindChoices}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label><label>Nível / Grau<select data-op-list-control data-training-genialidade-grade data-training-reference="{{reference}}" {{#unless @root.canUse}}disabled{{/unless}}>{{#each genialidadeGradeChoices}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}{{#each choices}}<label>{{label}}<select data-op-list-control data-training-choice="{{id}}" data-training-reference="{{../reference}}" {{#unless @root.canUse}}disabled{{/unless}}>{{#each options}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}} · {{value}}</option>{{/each}}</select></label>{{/each}}</div>{{#if reason}}<p class="op-training-reason">{{reason}}</p>{{/if}}<button type="button" class="op-training-start" data-action="startCatalogTraining" data-training-reference="{{reference}}" {{#unless available}}disabled{{/unless}} {{#unless @root.canUse}}disabled{{/unless}}><i class="fa-solid fa-plus" aria-hidden="true"></i> {{#if advanced}}Escolher benefícios{{else}}{{#if learnedCount}}Treinar novamente{{else}}Iniciar treino{{/if}}{{/if}} · {{cost}} PT</button>{{/if}}{{/if}}
+ {{#if inProgress}}<button type="button" data-action="removeCatalogTraining" data-training-reference="{{reference}}" {{#unless @root.canUse}}disabled{{/unless}}>Cancelar treino e devolver PT</button>{{/if}}{{#unless learned}}{{#if learnedCount}}<button type="button" data-action="removeCatalogTraining" data-training-reference="{{reference}}" {{#unless @root.canUse}}disabled{{/unless}}>Remover uma ocorrência · {{learnedCount}} aprendida(s)</button>{{/if}}{{/unless}}</article>{{/each}}</div></section>{{/each}}<p data-training-empty hidden>Nenhum treinamento com estes filtros. <button type="button" data-training-clear>Limpar filtros</button></p>
+ <details class="op-training-owned" data-sync="training-owned"><summary>Treinamentos registrados e configurações</summary>{{> "systems/oprpg-native/templates/groups.hbs" groups=trainingGroups}}</details>
+<details class="op-training-owned" data-sync="training-resources"><summary>Recursos personalizados</summary><article class="op-card"><h3>Recursos de características</h3><button type="button" data-action="addResource">Adicionar recurso</button>{{#each system.resources}}<input type="hidden" name="system.resources.{{@index}}.id" value="{{id}}"><div class="op-resource-row"><label>Nome<input name="system.resources.{{@index}}.name" value="{{name}}"></label><label>Atual<input type="number" min="0" max="{{max}}" step="1" name="system.resources.{{@index}}.value" value="{{value}}"></label><label>Máximo<input type="number" min="0" name="system.resources.{{@index}}.max" value="{{max}}"></label><input type="hidden" name="system.resources.{{@index}}.recovery" value="{{recovery}}"><input type="hidden" name="system.resources.{{@index}}.source" value="{{source}}">{{#if @root.editable}}<button type="button" data-action="removeResource" data-resource-id="{{id}}" aria-label="Remover recurso {{name}}">Remover</button>{{/if}}</div>{{/each}}</article></details>
+ {{/if}}
+</section>

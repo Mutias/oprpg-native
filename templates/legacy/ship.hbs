@@ -1,0 +1,480 @@
+<div class="op-refsheet-character op-entity-shell op-ship-original op-ship-layout">
+  <header class="op-ship-top sheet-header">
+    <div class="op-ship-portrait">
+      <img class="document-image" src="{{actor.img}}" alt="{{actor.name}}" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
+    </div>
+    <div class="op-entity-title-block">
+      <div class="op-entity-name-row">
+        <label class="sr-only" for="ship-name-{{actor.id}}">Nome da Embarcação</label>
+        <input id="ship-name-{{actor.id}}" class="document-name" name="name" value="{{actor.name}}" {{#unless editable}}disabled{{/unless}}>
+      </div>
+      <div class="op-entity-badges">
+        {{#if navalSummary.isSubmarine}}<span class="op-status-pill is-accent">{{navalSummary.vesselTypeLabel}}</span>{{/if}}
+        <span class="op-status-pill is-accent">{{navalSummary.sizeLabel}}</span>
+        <span class="op-status-pill">Madeira: {{navalSummary.woodLabel}}</span>
+        <span class="op-status-pill">Fortificação: {{navalSummary.fortificationLabel}}</span>
+        {{#if system.naval.kairoseki}}<span class="op-status-pill is-good">Casco de Kairoseki</span>{{/if}}
+        {{#if system.naval.klabautermann}}<span class="op-status-pill is-good">Klabautermann</span>{{/if}}
+        <span class="op-status-pill {{navalSummary.conditionClass}}">{{navalSummary.condition.label}}</span>
+        <button type="button" class="op-status-pill {{#if system.naval.anchorDown}}is-anchor-down{{/if}}" data-action="shipToggleAnchor" {{#unless canUse}}disabled{{/unless}}>
+          <i class="fa-solid fa-anchor" aria-hidden="true"></i>
+          {{#if system.naval.anchorDown}}Âncora Baixada{{else}}Âncora Recolhida{{/if}}
+        </button>
+      </div>
+    </div>
+    <div class="op-entity-top-actions">
+      <div class="op-quick-toolbar">
+        <button type="button" data-action="openRulesPanel" data-operation="initiative" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-bolt" aria-hidden="true"></i> Iniciativa Naval</button>
+        <button type="button" data-action="openRulesPanel" data-operation="build" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-hammer" aria-hidden="true"></i> Orçamento / Construção</button>
+        <button type="button" data-action="openRulesPanel" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-compass" aria-hidden="true"></i> Operações</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="op-ship-nav" aria-label="Seções da embarcação">
+    {{#each tabs}}
+      <button type="button" data-action="selectTab" data-tab="{{id}}" aria-pressed="{{active}}" class="unbutton">{{label}}</button>
+    {{/each}}
+  </nav>
+
+  <div class="op-ship-vitals-band">
+    <div class="op-refsheet-pool op-refsheet-health" role="group" aria-label="Pontos de Vida do Casco">
+      <span><i class="fa-solid fa-ship" aria-hidden="true"></i> Casco</span>
+      <div class="op-refsheet-pool-value">
+        <input type="number" name="system.vitality.value" min="0" value="{{system.vitality.value}}" aria-label="PV atuais do casco" {{#unless canUse}}disabled{{/unless}}>
+        <span>/ {{system.vitality.max}} PV</span>
+      </div>
+      <div class="op-refsheet-health-sub">
+        <label class="op-refsheet-shield-value" title="PV Paralelos (Carpinteiro)">
+          <small>PV Paralelos</small>
+          <input type="number" name="system.naval.parallelHP" min="0" step="1" value="{{system.naval.parallelHP}}" aria-label="PV Paralelos" {{#unless canUse}}disabled{{/unless}}>
+        </label>
+      </div>
+      <span class="op-refsheet-bar" aria-hidden="true">
+        <span class="op-refsheet-health-fill" style="width:{{navalSummary.hullPercent}}%"></span>
+        {{#if navalSummary.hasParallelHP}}<span class="op-ship-parallel-overlay" style="width:{{navalSummary.parallelPercent}}%" title="PV Paralelos: {{system.naval.parallelHP}}"></span>{{/if}}
+      </span>
+      <div class="op-ship-hull-actions" style="grid-column:1/-1;">
+        <button type="button" data-action="shipQuickDamage" {{#unless canUse}}disabled{{/unless}}>Aplicar Dano</button>
+        <button type="button" data-action="shipQuickRepair" {{#unless canUse}}disabled{{/unless}}>Reparar Casco</button>
+      </div>
+    </div>
+
+    <div class="op-ship-metric-card">
+      <header><span>CLASSE DE RESISTÊNCIA</span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></header>
+      <strong>{{system.defense.rating}}</strong>
+      <small>Resist. madeira: {{navalSummary.woodResistance}}</small>
+    </div>
+
+    <div class="op-ship-metric-card">
+      <header><span>VELOCIDADE & PROA</span><i class="fa-solid fa-wind" aria-hidden="true"></i></header>
+      <div class="op-ship-stepper" title="{{navalSummary.speedTooltip}}">
+        <button type="button" data-action="shipAdjustKnots" data-delta="-2" {{#unless canUse}}disabled{{/unless}}>-2</button>
+        <strong>{{system.naval.currentKnots}} / {{navalSummary.maximum}}</strong>
+        <button type="button" data-action="shipAdjustKnots" data-delta="2" {{#unless canUse}}disabled{{/unless}}>+2</button>
+      </div>
+      <small>{{navalSummary.meters}} m/turno · Proa {{system.naval.headingDegrees}}°</small>
+      <details class="op-ship-speed-details">
+        <summary><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Cálculo da velocidade</summary>
+        <div class="op-ship-speed-popover">
+          <div class="op-speed-row">
+            <span>Velocidade Base</span>
+            <strong>{{navalSummary.grossMaximum}} nós</strong>
+          </div>
+          {{#if navalSummary.speedPartsFormatted.length}}
+          <ul class="op-speed-parts">
+            {{#each navalSummary.speedPartsFormatted}}
+              <li><span>{{label}}</span><span>{{valueLabel}}</span></li>
+            {{/each}}
+          </ul>
+          {{/if}}
+          <div class="op-speed-row is-penalty">
+            <span>Desaceleração por Peso ({{navalSummary.weightLabel}})</span>
+            <strong>−{{navalSummary.weightDeceleration}} nós</strong>
+          </div>
+          {{#if navalSummary.hasDamageSpeedLoss}}
+          <div class="op-speed-row">
+            <span>Redução por Dano ({{navalSummary.condition.label}})</span>
+            <strong>{{#if navalSummary.ignoreLoss}}Ignorada (Timoneiro){{else}}−{{navalSummary.condition.loss}} nós{{/if}}</strong>
+          </div>
+          {{/if}}
+          <div class="op-speed-row is-total">
+            <span>Velocidade Máxima Final</span>
+            <strong>{{navalSummary.maximum}} nós</strong>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="op-ship-metric-card">
+      <header><span>TRIPULAÇÃO</span><i class="fa-solid fa-users" aria-hidden="true"></i></header>
+      <strong>{{crewSummary.totalAboard}} / {{crewSummary.navMin}}</strong>
+      <small>Cap.: {{crewSummary.maxCrewCapacity}} · {{crewSummary.overallLabel}}</small>
+    </div>
+
+    <div class="op-ship-metric-card">
+      <header><span>ARTILHARIA & TURNO</span><i class="fa-solid fa-crosshairs" aria-hidden="true"></i></header>
+      <strong>{{navalSummary.readyCannons}} / {{navalSummary.totalCannons}}</strong>
+      <small>Manobras: {{navalSummary.manoeuvresUsed}}/{{navalSummary.maxManoeuvres}} · Disparos: {{navalSummary.cannonsFiredCount}}</small>
+    </div>
+  </div>
+
+  <div class="op-ship-body op-body">
+    <section data-op-tab="details" {{#unless active.details}}hidden{{/unless}}>
+      <div class="op-ship-ops-bar">
+        <button type="button" data-action="openRulesPanel" data-operation="naval" {{#unless canUse}}disabled{{/unless}}>Manobras Navais</button>
+        <button type="button" data-action="openRulesPanel" data-operation="cannon" {{#unless canUse}}disabled{{/unless}}>Disparo / Ritmo de Combate</button>
+        <button type="button" data-action="openRulesPanel" data-operation="shipDamage" {{#unless canUse}}disabled{{/unless}}>Dano / Dados de Manobra / Reparo</button>
+        <button type="button" data-action="openRulesPanel" data-operation="collision" {{#unless canUse}}disabled{{/unless}}>Colisão / Investida</button>
+        <button type="button" data-action="openRulesPanel" data-operation="navalNavigation" {{#unless canUse}}disabled{{/unless}}>Navegação / Desastre</button>
+        <button type="button" data-action="openRulesPanel" data-operation="protect" {{#unless canUse}}disabled{{/unless}}>Proteger Navio</button>
+        <button type="button" data-action="openRulesPanel" data-operation="shipConfig" {{#unless canUse}}disabled{{/unless}}>Armamento e Casco</button>
+      </div>
+
+      <div class="op-entity-grid">
+        <section class="op-refsheet-paper op-span-all">
+          <h3><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> Convés de Canhões ({{navalSummary.totalCannons}})</h3>
+          <ul class="op-cannon-grid">
+            {{#each navalSummary.cannons}}
+            <li class="op-cannon-card {{#if destroyed}}is-destroyed{{/if}}">
+              <header>
+                <strong>#{{number}} · {{name}}</strong>
+                <span class="op-status-pill {{#if destroyed}}is-danger{{else}}{{#if firedThisTurn}}is-warn{{else}}is-good{{/if}}{{/if}}">{{statusLabel}}</span>
+              </header>
+              <div class="op-cannon-meta">
+                <span>Acerto: {{bonusLabel}} · Alcance: {{rangeLabel}} · Dano: {{damageLabel}} · PV {{hp}}</span>
+              </div>
+              <div class="op-cannon-actions">
+                <button type="button" class="is-primary" data-action="shipFireCannon" data-cannon-index="{{index}}" {{#if destroyed}}disabled{{else}}{{#unless @root.canUse}}disabled{{/unless}}{{/if}}>Disparar</button>
+                <button type="button" data-action="shipReloadCannon" data-cannon-index="{{index}}" {{#unless @root.canUse}}disabled{{/unless}}>{{#if destroyed}}Reparar{{else}}{{#if firedThisTurn}}Recarregar{{else}}Avariar{{/if}}{{/if}}</button>
+                <button type="button" data-action="shipRemoveCannon" data-cannon-index="{{index}}" {{#unless @root.editable}}disabled{{/unless}}>Remover</button>
+              </div>
+            </li>
+            {{else}}
+            <li class="op-refsheet-empty">Nenhum canhão instalado nesta embarcação. Use o seletor abaixo para adicionar artilharia.</li>
+            {{/each}}
+          </ul>
+          <div class="op-cannon-install-bar">
+            <select data-ship-new-cannon aria-label="Modelo de canhão para instalar" {{#unless canUse}}disabled{{/unless}}>
+              {{#each navalSummary.cannonModelOptions}}<option value="{{id}}">{{name}}</option>{{/each}}
+            </select>
+            <button type="button" data-action="shipAddCannon" {{#unless canUse}}disabled{{/unless}}>+ Instalar Canhão</button>
+          </div>
+        </section>
+
+        <section class="op-refsheet-paper">
+          <h3><i class="fa-solid fa-anchor" aria-hidden="true"></i> Estrutura e Navegação</h3>
+          <div class="op-compact-form-grid">
+            <label>Tipo de Embarcação<select name="system.naval.vesselType">{{#each navalSummary.vesselTypeOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+            <label>Porte<select name="system.naval.size">{{#each navalSummary.sizeOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+            <label>Madeira<select name="system.naval.wood">{{#each navalSummary.woodOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+            <label>Fortificação<select name="system.naval.fortification">{{#each navalSummary.fortificationOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+            <label>Mastro<select name="system.naval.mast">{{#each navalSummary.mastOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+            <label>Qtd. de Mastros<input type="number" min="0" max="{{navalSummary.maxMastsForSize}}" step="1" name="system.naval.mastCount" value="{{system.naval.mastCount}}"></label>
+            <label>Motor<select name="system.naval.engine">{{#each navalSummary.engineOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+            <label title="Opcional: deixe vazio para calcular automaticamente por mastros, motor e especialistas; preencha (ex.: 44) para definir a velocidade base bruta manualmente antes da desaceleração por peso.">Velocidade base (nós)<input type="number" min="0" step="any" name="system.naval.baseMaximumKnots" value="{{navalSummary.baseMaximumKnotsInput}}" placeholder="Auto ({{navalSummary.autoGrossMaximum}})"></label>
+            <label>Bônus extra vel. (nós)<input type="number" step="any" name="system.naval.speedBonus" value="{{system.naval.speedBonus}}"></label>
+            <label>Velocidade atual (nós)<input type="number" min="0" step="any" name="system.naval.currentKnots" value="{{system.naval.currentKnots}}"></label>
+            <label>Corrente (+/− nós)<input type="number" step="any" name="system.naval.currentBonusKnots" value="{{system.naval.currentBonusKnots}}"></label>
+            <label>Proa (0–359°)<input type="number" min="0" max="359" name="system.naval.headingDegrees" value="{{system.naval.headingDegrees}}"></label>
+            <label>PV máximos<input type="number" min="0" name="system.vitality.max" value="{{system.vitality.max}}"></label>
+            <label>CR do Casco<input type="number" name="system.defense.rating" value="{{system.defense.rating}}"></label>
+            <label>Conveses<input type="number" min="0" name="system.structure.decks" value="{{system.structure.decks}}"></label>
+            <label>Limite de cômodos<input type="number" min="0" name="system.structure.rooms" value="{{system.structure.rooms}}"></label>
+            <label>Carga<input type="number" min="0" step="any" name="system.structure.cargo" value="{{system.structure.cargo}}"></label>
+            <label>Rumo<input name="system.navigation.heading" value="{{system.navigation.heading}}" placeholder="Ex.: Grand Line / NNE"></label>
+            <label style="grid-column:1 / -1;">Clima<input name="system.navigation.weather" value="{{system.navigation.weather}}" placeholder="Ex.: Vento favorável"></label>
+            <label class="op-checkbox" {{#unless navalSummary.isSubmarine}}hidden{{/unless}}><input type="checkbox" name="system.naval.submerged" {{#if system.naval.submerged}}checked{{/if}}> Submerso (desaceleração −2 nós; velas não somam)</label>
+            <label class="op-checkbox"><input type="checkbox" name="system.naval.carpenterBuilt" {{#if system.naval.carpenterBuilt}}checked{{/if}}> Construído por Carpinteiro (+12 nós e +3 CR)</label>
+            <label class="op-checkbox"><input type="checkbox" name="system.naval.submarineEngineer" {{#if system.naval.submarineEngineer}}checked{{/if}}> Engenheiro Submarino (+6 nós)</label>
+            <label class="op-checkbox"><input type="checkbox" name="system.naval.kairoseki" {{#if system.naval.kairoseki}}checked{{/if}}> Revestido com Kairoseki (+1 CR)</label>
+            <label class="op-checkbox"><input type="checkbox" name="system.naval.klabautermann" {{#if system.naval.klabautermann}}checked{{/if}}> Espírito Klabautermann manifesto no navio</label>
+          </div>
+          <div class="op-ship-speed-summary-bar" title="{{navalSummary.speedTooltip}}">
+            <div>
+              <strong>Velocidade Máxima Final: {{navalSummary.maximum}} nós</strong>
+              <small>Base {{navalSummary.grossMaximum}} nós − Desaceleração por peso {{navalSummary.weightDeceleration}} nós ({{navalSummary.weightLabel}}){{#if navalSummary.hasDamageSpeedLoss}} · Dano {{#if navalSummary.ignoreLoss}}0 (Timoneiro){{else}}−{{navalSummary.condition.loss}}{{/if}}{{/if}}</small>
+            </div>
+            <span class="op-status-pill is-accent">{{navalSummary.maximum}} nós</span>
+          </div>
+          <label class="op-ship-field-label" style="margin-top:8px;">Diário de Bordo / Navegação<textarea name="system.navigation.notes" placeholder="Registre rota, clima, paradas e ocorrências...">{{system.navigation.notes}}</textarea></label>
+          <label class="op-ship-field-label" style="margin-top:6px;">Descrição<textarea name="system.description" placeholder="Características gerais da embarcação...">{{system.description}}</textarea></label>
+        </section>
+
+        <section class="op-refsheet-paper">
+          <h3><i class="fa-solid fa-compass-drafting" aria-hidden="true"></i> Resumo Operacional</h3>
+          <div style="display:grid;gap:8px;">
+            <div class="op-details-nav-callout">
+              <div>
+                <strong>Tripulação: {{crewSummary.overallLabel}}</strong>
+                <div class="op-cannon-meta">{{crewSummary.totalAboard}}/{{crewSummary.maxCrewCapacity}} a bordo · Combatentes: {{crewSummary.combatantCount}}{{#if crewSummary.hasHelmsmanTimoneiro}} · Timoneiro (−10){{/if}}</div>
+              </div>
+              <button type="button" data-action="selectTab" data-tab="crew">Gerenciar Tripulação</button>
+            </div>
+            <div class="op-details-nav-callout">
+              <div>
+                <strong>Cômodos: {{roomsSummary.usedSlots}}/{{roomsSummary.maxSlots}} espaços</strong>
+                <div class="op-cannon-meta">{{roomsSummary.totalCount}} instalado(s) · Despesas semanais: {{roomsSummary.totalWeeklyUpkeepFormatted}} ฿</div>
+              </div>
+              <button type="button" data-action="selectTab" data-tab="rooms">Gerenciar Cômodos</button>
+            </div>
+            {{#if navalSummary.hasHelmsman}}
+              <p class="op-helmsman-banner" style="margin:0;">Timoneiro ativo: até 6 manobras/turno, sem perda de velocidade por dano, −10 tripulantes mínimos e metade do dano de colisão{{#if navalSummary.maneuverReserve}} · Dados de Manobra: {{navalSummary.maneuverReserve.value}}/{{navalSummary.maneuverReserve.max}}{{/if}}.</p>
+            {{/if}}
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section data-op-tab="crew" {{#unless active.crew}}hidden{{/unless}}>
+      <div class="op-crew-status-banner">
+        <div class="op-crew-status-metrics">
+          <span class="op-status-pill {{crewSummary.statusClass}}">{{crewSummary.overallLabel}}</span>
+          <span>A bordo: <strong>{{crewSummary.totalAboard}} / {{crewSummary.maxCrewCapacity}}</strong>{{#if crewSummary.roomsSummary.hasCozinha}} <small>(+5 Cozinha)</small>{{/if}}</span>
+          <span>Combatentes (auto &lt; 3 funções): <strong>{{crewSummary.combatantCount}}</strong></span>
+          <span>Capitão: <strong>{{#if crewSummary.captainName}}{{crewSummary.captainName}}{{else}}Não definido{{/if}}</strong></span>
+        </div>
+        <button type="button" class="unbutton" style="border:1px solid #8e693b;padding:4px 10px;border-radius:3px;color:#fff2dc;background:#2f251c;" data-action="openRulesPanel" data-operation="navalNavigation" {{#unless canUse}}disabled{{/unless}}>Teste de Navegação</button>
+      </div>
+
+      {{#if crewSummary.alerts.length}}
+      <div class="op-crew-alerts">
+        {{#each crewSummary.alerts}}
+          <div class="op-crew-alert {{#if isWarn}}is-warn{{/if}}">
+            <i class="fa-solid {{#if isWarn}}fa-triangle-exclamation{{else}}fa-circle-exclamation{{/if}}" aria-hidden="true" style="margin-top:2px;"></i>
+            <span>{{text}}</span>
+          </div>
+        {{/each}}
+      </div>
+      {{/if}}
+
+      <div class="op-entity-grid">
+        <section class="op-refsheet-paper op-span-all">
+          <h3><i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Efetivo por Setor (Capítulo 13)</h3>
+          <div class="op-crew-sector-grid">
+            {{#each crewSummary.sectors}}
+            <article class="op-crew-sector-card">
+              <header>
+                <strong>{{label}}</strong>
+                <span class="op-status-pill {{statusClass}}">{{statusLabel}}</span>
+              </header>
+              <div class="op-crew-sector-nums">
+                <strong>{{current}}</strong>
+                <span>Mín.: {{min}} · Nec.: {{nec}}</span>
+              </div>
+              {{#if extra}}<div class="op-crew-sector-note">{{extra}}</div>{{/if}}
+              {{#each exceptions}}<div class="op-crew-sector-note"><strong>Exceção:</strong> {{this}}</div>{{/each}}
+              {{#if activePenalty}}<div class="op-crew-member-warn">{{activePenalty}}</div>{{/if}}
+            </article>
+            {{/each}}
+          </div>
+        </section>
+
+        <section class="op-refsheet-paper op-span-all">
+          <h3><i class="fa-solid fa-sparkles" aria-hidden="true"></i> Exceções e Regras Especiais</h3>
+          <div class="op-crew-exceptions">
+            {{#each crewSummary.exceptions}}
+            <div class="op-exception-chip {{#if active}}is-active{{/if}}">
+              <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
+                <strong>{{label}}</strong>
+                <span class="op-status-pill {{#if active}}is-good{{else}}is-warn{{/if}}" style="min-height:20px;padding:1px 6px;font-size:11px;">{{#if active}}Ativa{{else}}Inativa{{/if}}</span>
+              </div>
+              <span>{{effect}}</span>
+            </div>
+            {{/each}}
+          </div>
+        </section>
+
+        <section class="op-refsheet-paper op-span-all">
+          <h3><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Alocar Tripulação e Postos</h3>
+          <div class="op-crew-add-bar">
+            <label>Personagem / PdN do Mundo
+              <select data-crew-add-actor aria-label="Selecionar personagem ou PdN para tripulação" {{#unless editable}}disabled{{/unless}}>
+                <option value="">— Escolher personagem —</option>
+                {{#each crewSummary.actorCandidates}}
+                  <option value="{{uuid}}">{{name}}{{#if professionLabel}} ({{professionLabel}}){{/if}}</option>
+                {{/each}}
+              </select>
+            </label>
+            <label>Função inicial
+              <select data-crew-add-role aria-label="Função inicial do tripulante" {{#unless editable}}disabled{{/unless}}>
+                <option value="">— Somente embarcar (Combatente auto) —</option>
+                {{#each crewSummary.roleOptions}}<option value="{{id}}">{{name}} ({{groupLabel}})</option>{{/each}}
+              </select>
+            </label>
+            <button type="button" class="is-primary" data-action="shipAddActorCrew" {{#unless editable}}disabled{{/unless}}>+ Vincular Personagem</button>
+            <button type="button" data-action="shipAddGenericCrew" {{#unless editable}}disabled{{/unless}}>+ Tripulação Genérica (PdN)</button>
+          </div>
+          <p class="op-cannon-meta" style="margin:0 0 8px;">Arraste qualquer Ator (Personagem ou PdN) direto sobre um posto abaixo para alocá-lo instantaneamente. Limites: máx. 3 funções (5 com Tempo Livre) e 1 de Comando; ≥ 2 funções bloqueia treino em viagem (salvo Tempo Livre); ≥ 3 bloqueia profissão.</p>
+
+          <ul class="op-crew-roster-list">
+            {{#each crewSummary.members}}
+            <li class="op-crew-member-row">
+              <div>
+                <div class="op-crew-member-head">
+                  <strong>{{name}}</strong>
+                  <span class="op-status-pill">{{#if isActor}}Personagem Vinculado{{else}}PdN ×{{count}}{{/if}}</span>
+                  {{#if professionLabel}}<span class="op-status-pill is-accent">{{professionLabel}}</span>{{/if}}
+                  {{#if hasFreeTime}}<span class="op-status-pill is-good">Tempo Livre (até 5 funções)</span>{{/if}}
+                  {{#if dedicatedToEngine}}<span class="op-status-pill is-warn">Dedicado ao Motor</span>{{/if}}
+                  <span class="op-cannon-meta">{{validation.roleCount}}/{{validation.maxRoles}} funções</span>
+                </div>
+                <div class="op-crew-role-tags">
+                  {{#each roleLabels}}<span class="op-role-tag">{{this}}</span>{{else}}<span class="op-cannon-meta">Sem posto específico (Combatente automático)</span>{{/each}}
+                </div>
+                {{#if validation.blocksTraining}}<div class="op-crew-member-warn">≥ 2 funções: impedido de realizar treinamentos durante a viagem.</div>{{/if}}
+                {{#if validation.blocksProfession}}<div class="op-crew-member-warn">≥ 3 funções: impedido de exercer sua profissão durante a viagem.</div>{{/if}}
+                {{#each validation.warnings}}<div class="op-crew-member-warn">{{this}}</div>{{/each}}
+                {{#if notes}}<div class="op-cannon-meta" style="margin-top:3px;">{{notes}}</div>{{/if}}
+              </div>
+              <div class="op-crew-member-actions">
+                <button type="button" data-action="shipEditCrewMember" data-member-id="{{id}}" {{#unless @root.editable}}disabled{{/unless}}>Editar Funções</button>
+                <button type="button" data-action="shipRemoveCrewMember" data-member-id="{{id}}" {{#unless @root.editable}}disabled{{/unless}}>Remover</button>
+              </div>
+            </li>
+            {{else}}
+            <li class="op-refsheet-empty">Nenhum tripulante alocado na matriz de postos ainda. Vincule personagens ou adicione tripulação genérica acima.</li>
+            {{/each}}
+          </ul>
+        </section>
+
+        <section class="op-refsheet-paper op-span-all">
+          <h3><i class="fa-solid fa-sitemap" aria-hidden="true"></i> Posições e Postos a Bordo</h3>
+          <div class="op-crew-role-groups">
+            {{#each crewSummary.roleGroups}}
+            <div>
+              <h4 style="margin:0 0 6px;font:700 13.5px/1.25 Georgia,serif;color:#5a2219;"><i class="{{icon}}" aria-hidden="true"></i> {{label}} <small style="font-weight:400;color:#4f3926;">— {{summary}}</small></h4>
+              <div class="op-crew-role-grid">
+                {{#each roles}}
+                <div class="op-crew-role-card" data-crew-role="{{id}}">
+                  <header>
+                    <strong>{{name}}</strong>
+                    <span class="op-status-pill" style="min-height:20px;padding:1px 7px;">{{headcount}}</span>
+                  </header>
+                  <div class="op-crew-role-assigned">{{assignedText}}</div>
+                  <small>{{summary}}</small>
+                </div>
+                {{/each}}
+              </div>
+            </div>
+            {{/each}}
+          </div>
+        </section>
+
+        <section class="op-refsheet-paper op-span-all">
+          <h3><i class="fa-solid fa-users-gear" aria-hidden="true"></i> Especialistas Navais e Contagem Manual</h3>
+          <div class="op-compact-form-grid">
+            <label>A bordo<input type="number" min="0" name="system.crew.current" value="{{system.crew.current}}"></label>
+            <label>Necessária (base)<input type="number" min="0" name="system.crew.required" value="{{system.crew.required}}"></label>
+            <label>Capacidade<input type="number" min="0" name="system.crew.capacity" value="{{system.crew.capacity}}"></label>
+            <label>Capitão<select name="system.naval.captainUUID"><option value="">— Nenhum —</option>{{#each navalSummary.crewOptions.captain}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+            <label>Timoneiro<select name="system.naval.helmsmanUUID"><option value="">— Nenhum —</option>{{#each navalSummary.crewOptions.helmsman}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+            <label>Carpinteiro<select name="system.naval.carpenterUUID"><option value="">— Nenhum —</option>{{#each navalSummary.crewOptions.carpenter}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+            <label>Engenheiro<select name="system.naval.engineerUUID"><option value="">— Nenhum —</option>{{#each navalSummary.crewOptions.engineer}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+            <label>Navegador<select name="system.naval.navigatorUUID"><option value="">— Nenhum —</option>{{#each navalSummary.crewOptions.navigator}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+            <label class="op-checkbox"><input type="checkbox" name="system.naval.helmsmanActive" {{#if system.naval.helmsmanActive}}checked{{/if}}> Timoneiro ativo no comando (substituição manual)</label>
+          </div>
+          <label class="op-ship-field-label" style="margin-top:8px;">Funções e anotações<textarea name="system.crew.notes" placeholder="Escala de turnos, avisos ao Narrador em Skeleton Crew...">{{system.crew.notes}}</textarea></label>
+        </section>
+      </div>
+    </section>
+
+    <section data-op-tab="rooms" {{#unless active.rooms}}hidden{{/unless}}>
+      <div class="op-rooms-summary-bar">
+        <div class="op-crew-status-metrics">
+          <span class="op-status-pill {{#if roomsSummary.overLimit}}is-danger{{else}}is-good{{/if}}">Espaços: {{roomsSummary.usedSlots}} / {{roomsSummary.maxSlots}}</span>
+          <span>Cômodos instalados: <strong>{{roomsSummary.totalCount}}</strong></span>
+          <span>Despesas semanais totais: <strong>{{roomsSummary.totalWeeklyUpkeepFormatted}} ฿</strong></span>
+        </div>
+        <span style="font-size:12px;color:#d6be9c;">Quarto de Vigilância = 0 do limite de espaços</span>
+      </div>
+
+      {{#if roomsSummary.warnings.length}}
+      <div class="op-crew-alerts">
+        {{#each roomsSummary.warnings}}
+          <div class="op-crew-alert is-warn">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true" style="margin-top:2px;"></i>
+            <span>{{this}}</span>
+          </div>
+        {{/each}}
+      </div>
+      {{/if}}
+
+      <div class="op-rooms-toolbar">
+        <label>Catálogo oficial de cômodos (Capítulo 14)
+          <select data-room-official-select aria-label="Selecionar cômodo oficial para instalar" {{#unless editable}}disabled{{/unless}}>
+            {{#each roomsSummary.officialOptions}}
+              <option value="{{identifier}}">{{label}}</option>
+            {{/each}}
+          </select>
+        </label>
+        <button type="button" class="is-primary" data-action="shipAddOfficialRoom" {{#unless editable}}disabled{{/unless}}>+ Instalar Cômodo Oficial</button>
+        <button type="button" data-action="shipCreateCustomRoom" {{#unless editable}}disabled{{/unless}}>+ Novo Cômodo Personalizado</button>
+      </div>
+
+      <div class="op-rooms-grid">
+        {{#each roomsSummary.rooms}}
+        <article class="op-room-card {{#unless active}}is-suspended{{/unless}}">
+          <header>
+            <h4>{{name}}{{#if hasMultiple}} <small>(×{{quantity}})</small>{{/if}}</h4>
+            <div class="op-room-badges">
+              <span class="op-status-pill">{{#if official}}Oficial{{else}}Personalizado{{/if}}</span>
+              <span class="op-status-pill is-accent">{{category}}</span>
+              <span class="op-status-pill">{{slotsLabel}}</span>
+              <span class="op-status-pill {{#if active}}is-good{{else}}is-warn{{/if}}">{{statusLabel}}</span>
+            </div>
+          </header>
+          <div class="op-room-meta">
+            <span><strong>Construção:</strong> {{costFormatted}} ฿ ({{buildDays}} dia(s))</span>
+            <span><strong>Despesas/sem:</strong> {{totalWeeklyUpkeepFormatted}} ฿</span>
+          </div>
+          <div class="op-room-copy">
+            {{#if description}}<p style="margin:0 0 4px;"><strong>Descrição:</strong> {{description}}</p>{{/if}}
+            {{#if benefit}}<p style="margin:0 0 4px;"><strong>Benefício:</strong> {{benefit}}</p>{{/if}}
+            {{#unless active}}<p class="op-crew-member-warn" style="margin:4px 0;">Despesas semanais não pagas: benefícios suspensos (p.312).</p>{{/unless}}
+            {{#if notes}}<p style="margin:4px 0 0;color:#4f3926;"><strong>Notas:</strong> {{notes}}</p>{{/if}}
+          </div>
+          <div class="op-room-actions">
+            <button type="button" class="{{#if active}}is-paid{{else}}is-unpaid{{/if}}" data-action="shipToggleRoomUpkeep" data-room-id="{{id}}" {{#unless @root.canUse}}disabled{{/unless}}>
+              {{#if active}}Despesas Pagas{{else}}Pagar Despesas{{/if}}
+            </button>
+            <button type="button" data-action="shipEditRoom" data-room-id="{{id}}" {{#unless @root.editable}}disabled{{/unless}}>Editar</button>
+            <button type="button" data-action="shipRemoveRoom" data-room-id="{{id}}" {{#unless @root.editable}}disabled{{/unless}}>Remover</button>
+          </div>
+        </article>
+        {{else}}
+        <div class="op-refsheet-empty" style="grid-column:1/-1;">Nenhum cômodo instalado nesta embarcação. Instale cômodos oficiais do Capítulo 14 ou crie um cômodo personalizado acima.</div>
+        {{/each}}
+      </div>
+    </section>
+
+    <section data-op-tab="inventory" {{#unless active.inventory}}hidden{{/unless}}>
+      <div class="op-pip-actions" style="margin-bottom:8px;">
+        <button type="button" data-action="browseInventory" {{#unless canUse}}disabled{{/unless}}>Adicionar munição ou equipamento</button>
+      </div>
+      {{> "systems/oprpg-native/templates/groups.hbs" groups=inventoryGroups}}
+    </section>
+
+    <section data-op-tab="effects" {{#unless active.effects}}hidden{{/unless}}>
+      <article class="op-card">
+        <h3>Efeitos da embarcação</h3>
+        {{#if canUse}}<button type="button" data-action="createEffect" style="margin-bottom:8px;">Adicionar efeito naval</button>{{/if}}
+        <ul class="op-effects">
+          {{#each effects}}
+          <li>
+            <img src="{{img}}" alt="">
+            <span><strong>{{name}}</strong> · {{#if disabled}}desativado{{else}}ativo{{/if}}</span>
+            {{#if editable}}
+              <button type="button" data-action="editEffect" data-effect-id="{{id}}" data-effect-uuid="{{uuid}}">Editar</button>
+              <button type="button" data-action="toggleEffect" data-effect-id="{{id}}" data-effect-uuid="{{uuid}}">Alternar</button>
+              <button type="button" data-action="deleteEffect" data-effect-id="{{id}}" data-effect-uuid="{{uuid}}" aria-label="Remover efeito {{name}}">Remover</button>
+            {{/if}}
+          </li>
+          {{else}}
+          <li class="op-hint">Nenhum efeito registrado.</li>
+          {{/each}}
+        </ul>
+      </article>
+    </section>
+  </div>
+</div>

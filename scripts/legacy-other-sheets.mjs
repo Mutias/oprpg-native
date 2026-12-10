@@ -1,0 +1,605 @@
+import {openRulePanel} from './rule-panel.mjs';
+import {issueSheetDialogSession,issueSheetRollToken} from './chat-auth.mjs';
+import {shipSpeed,shipHasHelmsman,shipDamage,navalAttack,resolveShipCrew,hasProfession,WOODS,SHIP_SIZES,CANNONS} from './naval.mjs';
+import {ENGINES,MAST_OPTIONS} from './ship-building.mjs';
+import {
+  SHIP_STRUCTURE_LIMITS,
+  CREW_ROLE_GROUPS,
+  CREW_ROLES,
+  OFFICIAL_SHIP_ROOMS,
+  evaluateShipRooms,
+  evaluateShipCrew,
+  assignCrewMember,
+  updateCrewMemberRoles,
+  removeCrewMember as removeCrewEntry,
+  addOfficialRoom,
+  addCustomRoom,
+  updateShipRoom,
+  removeShipRoom as removeRoomEntry
+} from './ship-crew-rooms.mjs';
+import {professionReserveView} from './profession-services.mjs';
+import {OriginalLayoutActorSheet} from './legacy-layout.mjs';
+import {OPRPGActorSheet} from './sheets.mjs';
+import {combatContext} from './combat-rules.mjs';
+import {activityFor,grantTemporary} from './services.mjs';
+import {damagePreview} from './presentation/damage-preview.mjs';
+import {techniqueRollPreview} from './presentation/technique-list.mjs';
+import {DAMAGE_TYPES} from './engine.mjs';
+
+const esc=value=>foundry.utils.escapeHTML(String(value??''));
+const MEDALLIONS={strength:'fa-hand-fist',dexterity:'fa-person-running',constitution:'fa-shield-heart',wisdom:'fa-eye',will:'fa-fire-flame-curved',presence:'fa-crown'};
+const FORTIFICATIONS={none:'Nenhuma',steel:'Aço',tempered:'Aço temperado'};
+const fmtBerries=value=>Number(value||0).toLocaleString('pt-BR');
+const resolveActorSync=uuid=>{
+  if(!uuid)return null;
+  const id=String(uuid).replace(/^Actor\./,'');
+  return (typeof fromUuidSync==='function'?fromUuidSync(uuid):null)??globalThis.game?.actors?.get?.(uuid)??globalThis.game?.actors?.get?.(id)??null;
+};
+
+function syncShipCrewUpdates(ship,roster,totalAboard,{removedActorUuid='',forceCaptainSync=false}={}){
+  const updates={'system.crew.roster':roster,'system.crew.current':totalAboard};
+  const findFirstActorByRole=role=>roster.find(m=>m.actorUuid&&m.roles.includes(role));
+  const findFirstActorByProf=prof=>roster.find(m=>m.actorUuid&&hasProfession(resolveActorSync(m.actorUuid),prof));
+  const captain=findFirstActorByRole('captain');
+  if(captain)updates['system.naval.captainUUID']=captain.actorUuid;
+  else if(forceCaptainSync||(removedActorUuid&&ship.system.naval?.captainUUID===removedActorUuid))updates['system.naval.captainUUID']='';
+
+  const helmsman=findFirstActorByRole('navigation')&&roster.find(m=>m.actorUuid&&m.roles.includes('navigation')&&hasProfession(resolveActorSync(m.actorUuid),'timoneiro'))||findFirstActorByProf('timoneiro');
+  if(helmsman&&(!ship.system.naval?.helmsmanUUID||ship.system.naval?.helmsmanUUID===removedActorUuid))updates['system.naval.helmsmanUUID']=helmsman.actorUuid;
+  else if(removedActorUuid&&ship.system.naval?.helmsmanUUID===removedActorUuid)updates['system.naval.helmsmanUUID']='';
+
+  const nav=findFirstActorByProf('navegador');
+  if(nav&&(!ship.system.naval?.navigatorUUID||ship.system.naval?.navigatorUUID===removedActorUuid))updates['system.naval.navigatorUUID']=nav.actorUuid;
+  else if(removedActorUuid&&ship.system.naval?.navigatorUUID===removedActorUuid)updates['system.naval.navigatorUUID']='';
+
+  const carp=findFirstActorByProf('carpinteiro');
+  if(carp&&(!ship.system.naval?.carpenterUUID||ship.system.naval?.carpenterUUID===removedActorUuid))updates['system.naval.carpenterUUID']=carp.actorUuid;
+  else if(removedActorUuid&&ship.system.naval?.carpenterUUID===removedActorUuid)updates['system.naval.carpenterUUID']='';
+
+  const eng=findFirstActorByProf('engenheiro');
+  if(eng&&(!ship.system.naval?.engineerUUID||ship.system.naval?.engineerUUID===removedActorUuid))updates['system.naval.engineerUUID']=eng.actorUuid;
+  else if(removedActorUuid&&ship.system.naval?.engineerUUID===removedActorUuid)updates['system.naval.engineerUUID']='';
+  return updates;
+}
+
+export async function assignShipActorCrew(ship,actorUuid,roles=[]){
+  if(!ship?.isOwner)throw new Error('Sem permissão.');
+  const linked=actorUuid?(await fromUuid(actorUuid).catch(()=>null))??resolveActorSync(actorUuid):null;
+  if(!linked||linked.type==='ship')throw new Error('Selecione um personagem ou PdN válido.');
+  const next=assignCrewMember(ship.system,{kind:'actor',actorUuid:linked.uuid,name:linked.name,roles},linked);
+  const updates=syncShipCrewUpdates(ship,next.roster,next.totalAboard);
+  await ship.update(updates);
+  return next;
+}
+
+export async function addShipGenericCrew(ship,memberData){
+  if(!ship?.isOwner)throw new Error('Sem permissão.');
+  const next=assignCrewMember(ship.system,{kind:'generic',...memberData},null);
+  const updates=syncShipCrewUpdates(ship,next.roster,next.totalAboard);
+  await ship.update(updates);
+  return next;
+}
+
+export async function editShipCrewMember(ship,memberId,patch){
+  if(!ship?.isOwner)throw new Error('Sem permissão.');
+  const current=(ship.system.crew?.roster??[]).find(m=>m.id===memberId);
+  const linked=current?.actorUuid?resolveActorSync(current.actorUuid):null;
+  const next=updateCrewMemberRoles(ship.system,memberId,patch,linked);
+  const updates=syncShipCrewUpdates(ship,next.roster,next.totalAboard,{forceCaptainSync:Boolean(current?.actorUuid)});
+  await ship.update(updates);
+  return next;
+}
+
+export async function removeShipCrewMember(ship,memberId){
+  if(!ship?.isOwner)throw new Error('Sem permissão.');
+  const current=(ship.system.crew?.roster??[]).find(m=>m.id===memberId);
+  const next=removeCrewEntry(ship.system,memberId);
+  const updates=syncShipCrewUpdates(ship,next.roster,next.totalAboard,{removedActorUuid:current?.actorUuid||''});
+  await ship.update(updates);
+  return next;
+}
+
+function roomCapacityUpdate(ship,roomList){
+  const sizeKey=SHIP_STRUCTURE_LIMITS[ship.system.naval?.size]?ship.system.naval.size:'small';
+  const limits=SHIP_STRUCTURE_LIMITS[sizeKey];
+  const roomsSum=evaluateShipRooms({...ship.system,structure:{...(ship.system.structure||{}),roomList}});
+  return {'system.structure.roomList':roomList,'system.crew.capacity':limits.baseMaxCrew+(roomsSum.hasCozinha?5:0)};
+}
+
+export async function addShipOfficialRoom(ship,identifier,overrides={}){
+  if(!ship?.isOwner)throw new Error('Sem permissão.');
+  const roomList=addOfficialRoom(ship.system,identifier,overrides);
+  await ship.update(roomCapacityUpdate(ship,roomList));
+  return roomList;
+}
+
+export async function addShipCustomRoom(ship,customData){
+  if(!ship?.isOwner)throw new Error('Sem permissão.');
+  const roomList=addCustomRoom(ship.system,customData);
+  await ship.update(roomCapacityUpdate(ship,roomList));
+  return roomList;
+}
+
+export async function editShipRoom(ship,roomId,patch){
+  if(!ship?.isOwner)throw new Error('Sem permissão.');
+  const roomList=updateShipRoom(ship.system,roomId,patch);
+  await ship.update(roomCapacityUpdate(ship,roomList));
+  return roomList;
+}
+
+export async function toggleShipRoomUpkeep(ship,roomId){
+  if(!ship?.isOwner)throw new Error('Sem permissão.');
+  const target=(ship.system.structure?.roomList??[]).find(r=>r.id===roomId);
+  if(!target)throw new Error('Cômodo não encontrado.');
+  const roomList=updateShipRoom(ship.system,roomId,{upkeepPaid:target.upkeepPaid===false});
+  await ship.update(roomCapacityUpdate(ship,roomList));
+  return roomList;
+}
+
+export async function removeShipRoom(ship,roomId){
+  if(!ship?.isOwner)throw new Error('Sem permissão.');
+  const roomList=removeRoomEntry(ship.system,roomId);
+  await ship.update(roomCapacityUpdate(ship,roomList));
+  return roomList;
+}
+
+export async function spendNpcLegendaryAction(actor,cost=1){
+  if(!actor?.isOwner)throw new Error('Sem permissão.');
+  const current=Number(actor.system.legendaryActions?.value??0);
+  if(current<cost)throw new Error('Sem usos de Ação Lendária restantes nesta rodada.');
+  await actor.update({'system.legendaryActions.value':current-cost});
+  return current-cost;
+}
+
+export async function rechargeNpcLegendaryActions(actor){
+  if(!actor?.isOwner)throw new Error('Sem permissão.');
+  const max=Math.max(0,Number(actor.system.legendaryActions?.max??0));
+  await actor.update({'system.legendaryActions.value':max});
+  return max;
+}
+
+export async function spendNpcLegendaryResistance(actor){
+  if(!actor?.isOwner)throw new Error('Sem permissão.');
+  const current=Number(actor.system.npcFeatures?.legendaryResistance?.value??0);
+  if(current<1)throw new Error('Sem Resistências Lendárias restantes.');
+  await actor.update({'system.npcFeatures.legendaryResistance.value':current-1});
+  return current-1;
+}
+
+export async function restoreNpcLegendaryResistance(actor){
+  if(!actor?.isOwner)throw new Error('Sem permissão.');
+  const max=Math.max(0,Number(actor.system.npcFeatures?.legendaryResistance?.max??0));
+  await actor.update({'system.npcFeatures.legendaryResistance.value':max});
+  return max;
+}
+
+export async function toggleNpcReactionState(actor){
+  if(!actor?.isOwner)throw new Error('Sem permissão.');
+  const used=Boolean(actor.system.combat?.state?.reactionUsed);
+  await actor.update({'system.combat.state.reactionUsed':!used});
+  return !used;
+}
+
+export function buildNpcSummary(actor,context={}){
+  const system=actor.system,items=[...(actor.items??[])];
+  const legendaryValue=Math.max(0,Number(system.legendaryActions?.value??0));
+  const legendaryMax=Math.max(0,Number(system.legendaryActions?.max??0));
+  const resistanceValue=Math.max(0,Number(system.npcFeatures?.legendaryResistance?.value??0));
+  const resistanceMax=Math.max(0,Number(system.npcFeatures?.legendaryResistance?.max??0));
+  let ctx=null;
+  try{ctx=combatContext(globalThis.game?.combat,actor);}catch{}
+  const combatState=system.combat?.state??{};
+  const reactive=Boolean(system.npcFeatures?.reactive);
+  const reactionAvailable=reactive&&ctx?combatState.reactionEpoch!==ctx.globalEpoch||!combatState.reactionUsed:!combatState.reactionUsed;
+  const formatItem=item=>{
+    const selected=item.system?.activity?activityFor(item):{activity:null,resolution:null};
+    const preview=damagePreview(item);
+    const roll=selected.activity?techniqueRollPreview(system,actor.type,selected):'';
+    const range=selected.activity?.range||'—';
+    const meta=[roll,preview.hasDamage?preview.damage:'',range!=='—'?range:''].filter(Boolean).join(' · ')||(selected.activity?.activation==='legendary'?'Ação Lendária':selected.activity?.activation==='reaction'?'Reação':'Ativação');
+    return {id:item.id,name:item.name,meta,cost:selected.activity?.powerCost||0,canUse:Boolean(item.system?.activity)&&item.system.activity.activation!=='passive'};
+  };
+  const legendaryItems=items.filter(item=>item.type==='legendary'||item.system?.activity?.activation==='legendary').map(formatItem);
+  const reactionItems=items.filter(item=>item.system?.activity?.activation==='reaction').map(formatItem);
+  const quickAttacks=items.filter(item=>item.type==='weapon'||(['technique','feature'].includes(item.type)&&item.system?.activity&&item.system.activity.activation!=='passive'&&['attack','save'].includes(item.system.resolution?.kind))).map(formatItem);
+  const mit=system.damageMitigation??{};
+  const fmtTypes=list=>(list??[]).map(key=>DAMAGE_TYPES[key]??key).join(', ');
+  const mitigationParts=[mit.resistances?.length?`Resist.: ${fmtTypes(mit.resistances)}`:'',mit.immunities?.length?`Imun.: ${fmtTypes(mit.immunities)}`:'',mit.vulnerabilities?.length?`Vuln.: ${fmtTypes(mit.vulnerabilities)}`:''].filter(Boolean);
+  return {
+    legendaryValue,
+    legendaryMax,
+    canSpendLegendary:Boolean(context.canUse)&&legendaryValue>0,
+    legendaryPips:Array.from({length:legendaryMax},(_,index)=>({index,number:index+1,filled:index<legendaryValue})),
+    resistanceValue,
+    resistanceMax,
+    canSpendResistance:Boolean(context.canUse)&&resistanceValue>0,
+    resistancePips:Array.from({length:resistanceMax},(_,index)=>({index,number:index+1,filled:index<resistanceValue})),
+    reactive,
+    reactionAvailable,
+    reactionModeLabel:reactive?'Reativo (1/turno)':'1 por rodada',
+    legendaryItems,
+    reactionItems,
+    quickAttacks,
+    mitigationSummary:mitigationParts.join(' · ')
+  };
+}
+
+export async function toggleShipAnchor(actor){
+  if(!actor?.isOwner||actor.type!=='ship')throw new Error('Selecione uma embarcação sob seu controle.');
+  const next=!actor.system.naval?.anchorDown;
+  await actor.update({'system.naval.anchorDown':next,...(next?{'system.naval.currentKnots':0,'system.movement.distance':0}:{})});
+  return next;
+}
+
+export async function adjustShipKnots(actor,delta){
+  if(!actor?.isOwner||actor.type!=='ship'||!Number.isFinite(delta))throw new Error('Ajuste de nós inválido.');
+  if(delta>0&&actor.system.naval?.anchorDown)throw new Error('Recolha a âncora antes de acelerar.');
+  const max=shipSpeed(actor.system).maximum;
+  const next=Math.max(0,Math.min(max,(actor.system.naval?.currentKnots??0)+delta));
+  await actor.update({'system.naval.currentKnots':next,'system.movement.distance':0.75*next});
+  return next;
+}
+
+export async function addShipCannon(actor,model){
+  if(!actor?.isOwner||actor.type!=='ship')throw new Error('Sem permissão.');
+  if(!CANNONS[model])throw new Error('Modelo de canhão desconhecido.');
+  const list=[...(actor.system.naval?.cannons??[])].map(slot=>({...slot}));
+  list.push({model,destroyed:false});
+  await actor.update({'system.naval.cannons':list});
+  return list;
+}
+
+export async function removeShipCannon(actor,index){
+  if(!actor?.isOwner||actor.type!=='ship')throw new Error('Sem permissão.');
+  const list=(actor.system.naval?.cannons??[]).filter((_,idx)=>idx!==index).map(slot=>({...slot}));
+  await actor.update({'system.naval.cannons':list});
+  return list;
+}
+
+export async function reloadShipCannon(actor,index){
+  if(!actor?.isOwner||actor.type!=='ship')throw new Error('Sem permissão.');
+  const list=(actor.system.naval?.cannons??[]).map(slot=>({...slot}));
+  const target=list[index];if(!target)throw new Error('Canhão não encontrado.');
+  const wasDestroyed=Boolean(target.destroyed);
+  target.destroyed=!wasDestroyed;
+  const fired=(actor.system.naval?.state?.cannons??[]).filter(i=>i!==index);
+  await actor.update({'system.naval.cannons':list,...(wasDestroyed?{'system.naval.state.cannons':fired}:{})});
+  return target;
+}
+
+export class OriginalLayoutNPCSheet extends OriginalLayoutActorSheet{
+  static DEFAULT_OPTIONS={
+    classes:['op-reference','op-npc-sheet','npc'],
+    position:{width:1240,height:880},
+    actions:{
+      spendLegendaryAction:async function(){try{return await spendNpcLegendaryAction(this.actor);}catch(error){ui.notifications.error(error.message);}},
+      rechargeLegendaryActions:async function(){try{return await rechargeNpcLegendaryActions(this.actor);}catch(error){ui.notifications.error(error.message);}},
+      spendLegendaryResistance:async function(){try{return await spendNpcLegendaryResistance(this.actor);}catch(error){ui.notifications.error(error.message);}},
+      restoreLegendaryResistance:async function(){try{return await restoreNpcLegendaryResistance(this.actor);}catch(error){ui.notifications.error(error.message);}},
+      toggleNpcReaction:async function(){try{return await toggleNpcReactionState(this.actor);}catch(error){ui.notifications.error(error.message);}}
+    }
+  };
+  static PARTS={body:{...OriginalLayoutActorSheet.PARTS.body,template:'systems/oprpg-native/templates/legacy/npc.hbs',templates:[...OriginalLayoutActorSheet.PARTS.body.templates,'systems/oprpg-native/templates/legacy/npc-header.hbs'],scrollable:['.op-npc-body']}};
+  async _prepareContext(options){
+    const context=await super._prepareContext(options),system=this.actor.system;
+    const hakiShieldMax=Number(system.haki?.shieldMax??0);
+    context.attributes=(context.attributes??[]).map(attribute=>({...attribute,medallion:MEDALLIONS[attribute.id]??'fa-diamond'}));
+    context.skillGroups=(context.skillGroups??[]).map(group=>({...group,skills:group.skills.map(skill=>({...skill,signedTotal:Number.isFinite(skill.total)?(skill.total>=0?'+':'')+skill.total:'—'}))}));
+    context.referenceHakiShield=Boolean(system.haki?.active?.includes('endurecimento-defensivo')||hakiShieldMax>0);
+    context.referenceShieldPercent=Math.max(0,Math.min(100,100*(system.haki?.shield??0)/(hakiShieldMax||1)));
+    context.npcSummary=buildNpcSummary(this.actor,context);
+    return context;
+  }
+  async _onRender(context,options){
+    await super._onRender(context,options);
+    this._npcController?.abort();this._npcController=new AbortController();
+    for(const field of this.element.querySelectorAll('.op-npc-layout input:not([data-op-list-control]),.op-npc-layout select:not([data-op-list-control]),.op-npc-layout textarea'))field.disabled=!context.editable||field.dataset.derived==='true';
+    for(const field of this.element.querySelectorAll('[name="system.vitality.value"],[name="system.power.value"],[name="system.haki.shield"],[data-temporary-hp]'))field.disabled=!context.canUse;
+    for(const button of this.element.querySelectorAll('[data-action="rollInitiative"],[data-action="rollAttribute"],[data-action="rollSkill"],[data-action="useItem"]'))button.disabled=!context.canUse;
+    for(const input of this.element.querySelectorAll('[data-temporary-hp]')){
+      input.addEventListener('change',async event=>{
+        event.stopPropagation();if(!input.reportValidity())return;
+        try{await grantTemporary(this.actor,Number(input.value),'replace');}catch(error){ui.notifications.error(error.message);}
+      },{signal:this._npcController.signal});
+    }
+  }
+}
+
+export class OriginalLayoutShipSheet extends OPRPGActorSheet{
+  static DEFAULT_OPTIONS={
+    classes:['oprpg-native','op-document-sheet','op-reference','op-ship-sheet','sheet','actor','vehicle'],
+    position:{width:1120,height:840},
+    actions:{
+      openRulesPanel:async function(_event,target){try{return await openRulePanel(this.actor,{selectedOperation:target?.dataset?.operation||null,sheetSession:issueSheetDialogSession()});}catch(error){ui.notifications.error(error.message);}},
+      shipToggleAnchor:async function(){try{return await toggleShipAnchor(this.actor);}catch(error){ui.notifications.error(error.message);}},
+      shipAdjustKnots:async function(_event,target){try{return await adjustShipKnots(this.actor,Number(target?.dataset?.delta??0));}catch(error){ui.notifications.error(error.message);}},
+      shipQuickDamage:async function(){
+        try{
+          const choice=await foundry.applications.api.DialogV2.prompt({window:{title:'Aplicar dano naval'},content:'<label>Quantidade de dano<input type="number" name="amount" min="0" step="1" value="0" required></label><label>Dados de Manobra do Timoneiro (opcional)<input type="number" name="maneuverDice" min="0" step="1" value="0"></label>',ok:{label:'Aplicar',callback:(_e,_b,app)=>{const f=app.element.querySelector('form').elements;return {amount:Number(f.amount.value),maneuverDice:Number(f.maneuverDice.value)};}}});
+          if(choice)await shipDamage(this.actor,choice.amount,{maneuverDice:choice.maneuverDice});
+        }catch(error){ui.notifications.error(error.message);}
+      },
+      shipQuickRepair:async function(){
+        try{
+          const amount=await foundry.applications.api.DialogV2.prompt({window:{title:'Reparar casco'},content:'<label>PV a recuperar<input type="number" name="amount" min="1" step="1" value="10" required></label>',ok:{label:'Reparar',callback:(_e,_b,app)=>Number(app.element.querySelector('form').elements.amount.value)}});
+          if(Number.isInteger(amount)&&amount>0)await shipDamage(this.actor,amount,{repair:true});
+        }catch(error){ui.notifications.error(error.message);}
+      },
+      shipAddCannon:async function(){
+        try{
+          const model=this.element.querySelector('[data-ship-new-cannon]')?.value||'common';
+          return await addShipCannon(this.actor,model);
+        }catch(error){ui.notifications.error(error.message);}
+      },
+      shipRemoveCannon:async function(_event,target){
+        try{return await removeShipCannon(this.actor,Number(target.dataset.cannonIndex));}catch(error){ui.notifications.error(error.message);}
+      },
+      shipReloadCannon:async function(_event,target){
+        try{return await reloadShipCannon(this.actor,Number(target.dataset.cannonIndex));}catch(error){ui.notifications.error(error.message);}
+      },
+      shipFireCannon:async function(_event,target){
+        try{
+          const cannonIndex=Number(target.dataset.cannonIndex),slot=this.actor.system.naval?.cannons?.[cannonIndex],profile=CANNONS[slot?.model];
+          if(!profile)throw new Error('Canhão indisponível.');
+          const ships=[...(game.actors??[])].filter(a=>a.type==='ship'&&a!==this.actor&&a.isOwner);
+          const ammos=this.actor.items.filter(item=>item.type==='equipment');
+          if(!ships.length||!ammos.length)return openRulePanel(this.actor,{selectedOperation:'cannon',sheetSession:issueSheetDialogSession()});
+          const choice=await foundry.applications.api.DialogV2.prompt({window:{title:`Disparar #${cannonIndex+1} · ${profile.name}`},content:`<label>Navio alvo<select name="target">${ships.map(s=>`<option value="${esc(s.uuid)}">${esc(s.name)}</option>`).join('')}</select></label><label>Munição / bateria<select name="ammo">${ammos.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${a.system.equipment?.quantity??0})</option>`).join('')}</select></label><label>Distância (m) · máx ${profile.max} m<input type="number" name="distance" min="0" value="${profile.normal}"></label><label>Maior mod. Destreza dos atiradores<input type="number" name="dexterity" step="1" value="0"></label><label>Estratégia<select name="strategy"><option value="attack">Ataque</option><option value="bombardment">Bombardeio</option><option value="test">Tiros de Teste</option></select></label><label class="op-checkbox"><input type="checkbox" name="crew"> Efetivo e apontamento confirmados</label>${profile.batteries?'<label class="op-checkbox"><input type="checkbox" name="energy"> Canhão de energia preparado (10 min)</label>':''}`,ok:{label:'Disparar',callback:(_e,_b,app)=>{const f=app.element.querySelector('form').elements;return {cannonIndex,target:ships.find(s=>s.uuid===f.target.value),ammunitionItem:f.ammo.value,distance:Number(f.distance.value),gunnersDexterity:Number(f.dexterity.value),strategy:f.strategy.value,crewConfirmed:f.crew.checked,preparedEnergy:Boolean(f.energy?.checked)};}}});
+          if(choice){const res=await navalAttack(this.actor,{...choice,sheetToken:issueSheetRollToken()});ui.notifications.info(res.hit?`Impacto no alvo: ${res.amount} de dano!`:'Disparo errou ou foi registrado como tiro de teste.');}
+        }catch(error){ui.notifications.error(error.message);}
+      },
+      shipAddActorCrew:async function(){
+        try{
+          const uuid=this.element.querySelector('[data-crew-add-actor]')?.value||'';
+          const role=this.element.querySelector('[data-crew-add-role]')?.value||'';
+          if(!uuid)throw new Error('Selecione um personagem ou PdN para vincular.');
+          await assignShipActorCrew(this.actor,uuid,role?[role]:[]);
+        }catch(error){ui.notifications.error(error.message);}
+      },
+      shipAddGenericCrew:async function(){
+        try{
+          const roleHtml=CREW_ROLE_GROUPS.map(g=>`<fieldset style="margin:6px 0;padding:6px 8px;border:1px solid rgba(168,131,80,.45);border-radius:4px;"><legend>${esc(g.label)}</legend><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;">${CREW_ROLES.filter(r=>r.group===g.id).map(r=>`<label class="op-checkbox" style="margin:0;"><input type="checkbox" name="role_${esc(r.id)}"> ${esc(r.name)}</label>`).join('')}</div></fieldset>`).join('');
+          const choice=await foundry.applications.api.DialogV2.prompt({
+            window:{title:'Adicionar Tripulação Genérica (PdN)'},
+            content:`<label>Nome / Grupo<input name="name" value="Marujos" required></label><label>Quantidade de tripulantes<input type="number" name="count" min="1" step="1" value="2" required></label>${roleHtml}<label class="op-checkbox"><input type="checkbox" name="hasFreeTime"> Sem Profissão — Tempo Livre (até 5 funções)</label><label class="op-checkbox"><input type="checkbox" name="dedicatedToEngine"> Dedicado exclusivamente ao motor</label><label>Anotações<input name="notes" placeholder="Opcional"></label>`,
+            ok:{label:'Adicionar',callback:(_e,_b,app)=>{
+              const form=app.element.querySelector('form'),f=form.elements;
+              const roles=CREW_ROLES.filter(r=>form.querySelector(`[name="role_${r.id}"]`)?.checked).map(r=>r.id);
+              return {name:f.name.value,count:Number(f.count.value),roles,hasFreeTime:f.hasFreeTime.checked,dedicatedToEngine:f.dedicatedToEngine.checked,notes:f.notes.value};
+            }}
+          });
+          if(choice)await addShipGenericCrew(this.actor,choice);
+        }catch(error){ui.notifications.error(error.message);}
+      },
+      shipEditCrewMember:async function(_event,target){
+        try{
+          const memberId=target.dataset.memberId;
+          const member=(this.actor.system.crew?.roster??[]).find(m=>m.id===memberId);
+          if(!member)throw new Error('Tripulante não encontrado.');
+          const activeSet=new Set(member.roles??[]);
+          const roleHtml=CREW_ROLE_GROUPS.map(g=>`<fieldset style="margin:6px 0;padding:6px 8px;border:1px solid rgba(168,131,80,.45);border-radius:4px;"><legend>${esc(g.label)}</legend><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;">${CREW_ROLES.filter(r=>r.group===g.id).map(r=>`<label class="op-checkbox" style="margin:0;"><input type="checkbox" name="role_${esc(r.id)}" ${activeSet.has(r.id)?'checked':''}> ${esc(r.name)}</label>`).join('')}</div></fieldset>`).join('');
+          const countField=member.kind==='generic'?`<label>Quantidade<input type="number" name="count" min="1" step="1" value="${Number(member.count||1)}" required></label>`:'';
+          const choice=await foundry.applications.api.DialogV2.prompt({
+            window:{title:`Editar Funções · ${member.name}`},
+            content:`<label>Nome<input name="name" value="${esc(member.name)}" required></label>${countField}${roleHtml}<label class="op-checkbox"><input type="checkbox" name="hasFreeTime" ${member.hasFreeTime?'checked':''}> Sem Profissão — Tempo Livre (até 5 funções)</label><label class="op-checkbox"><input type="checkbox" name="dedicatedToEngine" ${member.dedicatedToEngine?'checked':''}> Dedicado exclusivamente ao motor</label><label>Anotações<input name="notes" value="${esc(member.notes)}"></label>`,
+            ok:{label:'Salvar Funções',callback:(_e,_b,app)=>{
+              const form=app.element.querySelector('form'),f=form.elements;
+              const roles=CREW_ROLES.filter(r=>form.querySelector(`[name="role_${r.id}"]`)?.checked).map(r=>r.id);
+              return {name:f.name.value,...(f.count?{count:Number(f.count.value)}:{}),roles,hasFreeTime:f.hasFreeTime.checked,dedicatedToEngine:f.dedicatedToEngine.checked,notes:f.notes.value};
+            }}
+          });
+          if(choice)await editShipCrewMember(this.actor,memberId,choice);
+        }catch(error){ui.notifications.error(error.message);}
+      },
+      shipRemoveCrewMember:async function(_event,target){
+        try{
+          const memberId=target.dataset.memberId;
+          const member=(this.actor.system.crew?.roster??[]).find(m=>m.id===memberId);
+          if(!member)throw new Error('Tripulante não encontrado.');
+          const confirmed=await foundry.applications.api.DialogV2.confirm({window:{title:'Remover tripulante'},content:`<p>Deseja remover <strong>${esc(member.name)}</strong> da matriz da tripulação?</p>`});
+          if(confirmed)await removeShipCrewMember(this.actor,memberId);
+        }catch(error){ui.notifications.error(error.message);}
+      },
+      shipAddOfficialRoom:async function(){
+        try{
+          const identifier=this.element.querySelector('[data-room-official-select]')?.value;
+          if(!identifier)throw new Error('Selecione um cômodo oficial.');
+          await addShipOfficialRoom(this.actor,identifier);
+        }catch(error){ui.notifications.error(error.message);}
+      },
+      shipCreateCustomRoom:async function(){
+        try{
+          const choice=await foundry.applications.api.DialogV2.prompt({
+            window:{title:'Novo Cômodo Personalizado'},
+            content:`<label>Nome do cômodo<input name="name" placeholder="Ex.: Oficina de Popa" required></label><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;"><label>Categoria<input name="category" value="Personalizado"></label><label>Espaços por unidade<input type="number" name="slots" min="1" step="1" value="1"></label><label>Quantidade<input type="number" name="quantity" min="1" step="1" value="1"></label><label>Custo de construção (฿)<input type="number" name="cost" min="0" step="1000" value="0"></label><label>Tempo de construção (dias)<input type="number" name="buildDays" min="0" step="1" value="1"></label><label>Despesas semanais (฿)<input type="number" name="weeklyUpkeep" min="0" step="1000" value="0"></label></div><label class="op-checkbox"><input type="checkbox" name="countsTowardLimit" checked> Consome limite de cômodos do navio</label><label class="op-checkbox"><input type="checkbox" name="upkeepPaid" checked> Despesas semanais pagas (benefícios ativos)</label><label style="display:flex;flex-direction:column;align-items:stretch;gap:4px;">Descrição<textarea name="description" rows="2"></textarea></label><label style="display:flex;flex-direction:column;align-items:stretch;gap:4px;">Benefício mecânico<textarea name="benefit" rows="2"></textarea></label><label>Notas<input name="notes"></label>`,
+            ok:{label:'Criar Cômodo',callback:(_e,_b,app)=>{
+              const f=app.element.querySelector('form').elements;
+              return {name:f.name.value,category:f.category.value,slots:Number(f.slots.value),quantity:Number(f.quantity.value),cost:Number(f.cost.value),buildDays:Number(f.buildDays.value),weeklyUpkeep:Number(f.weeklyUpkeep.value),countsTowardLimit:f.countsTowardLimit.checked,upkeepPaid:f.upkeepPaid.checked,description:f.description.value,benefit:f.benefit.value,notes:f.notes.value};
+            }}
+          });
+          if(choice)await addShipCustomRoom(this.actor,choice);
+        }catch(error){ui.notifications.error(error.message);}
+      },
+      shipEditRoom:async function(_event,target){
+        try{
+          const roomId=target.dataset.roomId;
+          const room=(this.actor.system.structure?.roomList??[]).find(r=>r.id===roomId);
+          if(!room)throw new Error('Cômodo não encontrado.');
+          const choice=await foundry.applications.api.DialogV2.prompt({
+            window:{title:`Editar Cômodo · ${room.name}`},
+            content:`<label>Nome<input name="name" value="${esc(room.name)}" required></label><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;"><label>Categoria<input name="category" value="${esc(room.category)}"></label><label>Espaços por unidade<input type="number" name="slots" min="1" step="1" value="${Number(room.slots||1)}"></label><label>Quantidade<input type="number" name="quantity" min="1" step="1" value="${Number(room.quantity||1)}"></label><label>Custo de construção (฿)<input type="number" name="cost" min="0" step="1000" value="${Number(room.cost||0)}"></label><label>Tempo de construção (dias)<input type="number" name="buildDays" min="0" step="1" value="${Number(room.buildDays||0)}"></label><label>Despesas semanais (฿)<input type="number" name="weeklyUpkeep" min="0" step="1000" value="${Number(room.weeklyUpkeep||0)}"></label></div><label class="op-checkbox"><input type="checkbox" name="countsTowardLimit" ${room.countsTowardLimit!==false?'checked':''}> Consome limite de cômodos do navio</label><label class="op-checkbox"><input type="checkbox" name="upkeepPaid" ${room.upkeepPaid!==false?'checked':''}> Despesas semanais pagas (benefícios ativos)</label><label style="display:flex;flex-direction:column;align-items:stretch;gap:4px;">Descrição<textarea name="description" rows="2">${esc(room.description)}</textarea></label><label style="display:flex;flex-direction:column;align-items:stretch;gap:4px;">Benefício mecânico<textarea name="benefit" rows="2">${esc(room.benefit)}</textarea></label><label>Notas<input name="notes" value="${esc(room.notes)}"></label>`,
+            ok:{label:'Salvar Cômodo',callback:(_e,_b,app)=>{
+              const f=app.element.querySelector('form').elements;
+              return {name:f.name.value,category:f.category.value,slots:Number(f.slots.value),quantity:Number(f.quantity.value),cost:Number(f.cost.value),buildDays:Number(f.buildDays.value),weeklyUpkeep:Number(f.weeklyUpkeep.value),countsTowardLimit:f.countsTowardLimit.checked,upkeepPaid:f.upkeepPaid.checked,description:f.description.value,benefit:f.benefit.value,notes:f.notes.value};
+            }}
+          });
+          if(choice)await editShipRoom(this.actor,roomId,choice);
+        }catch(error){ui.notifications.error(error.message);}
+      },
+      shipToggleRoomUpkeep:async function(_event,target){
+        try{return await toggleShipRoomUpkeep(this.actor,target.dataset.roomId);}catch(error){ui.notifications.error(error.message);}
+      },
+      shipRemoveRoom:async function(_event,target){
+        try{
+          const roomId=target.dataset.roomId;
+          const room=(this.actor.system.structure?.roomList??[]).find(r=>r.id===roomId);
+          if(!room)throw new Error('Cômodo não encontrado.');
+          const confirmed=await foundry.applications.api.DialogV2.confirm({window:{title:'Remover cômodo'},content:`<p>Deseja remover <strong>${esc(room.name)}</strong> da embarcação?</p>`});
+          if(confirmed)await removeShipRoom(this.actor,roomId);
+        }catch(error){ui.notifications.error(error.message);}
+      }
+    }
+  };
+  static PARTS={body:{template:'systems/oprpg-native/templates/legacy/ship.hbs',templates:['systems/oprpg-native/templates/groups.hbs'],scrollable:['.op-ship-body']}};
+  _processFormData(event,form,formData){
+    const data=super._processFormData(event,form,formData);
+    if(data.system?.naval){
+      const rawBase=data.system.naval.baseMaximumKnots;
+      if(rawBase===''||rawBase===undefined||rawBase===null||!Number.isFinite(Number(rawBase)))data.system.naval.baseMaximumKnots=null;
+      else data.system.naval.baseMaximumKnots=Math.max(0,Number(rawBase));
+      for(const key of ['mastCount','speedBonus','currentKnots','currentBonusKnots','headingDegrees']){
+        if(data.system.naval[key]===''||data.system.naval[key]===undefined)data.system.naval[key]=0;
+      }
+    }
+    if(data.system?.structure&&(data.system.structure.cargo===''||data.system.structure.cargo===undefined)){
+      data.system.structure.cargo=0;
+    }
+    return data;
+  }
+  async _prepareContext(options){
+    if(this.editMode===undefined)this.editMode=this.actor.isOwner;
+    const context=await super._prepareContext(options),system=this.actor.system;
+    const speed=shipSpeed(system),candidates=[...(globalThis.game?.actors??[])].filter(actor=>actor.type!=='ship'&&actor.testUserPermission?.(globalThis.game.user,'OBSERVER'));
+    const crewOptions=key=>candidates.map(actor=>({uuid:actor.uuid,name:actor.name,selected:actor.uuid===system.naval?.[key]}));
+    const helmsman=resolveShipCrew(this.actor,'helmsman'),carpenter=resolveShipCrew(this.actor,'carpenter');
+    const maneuverFeature=[...(helmsman?.items??[])].find(item=>item.system?.identifier==='profession-timoneiro-combate');
+    const maneuverReserve=maneuverFeature?professionReserveView(maneuverFeature):null;
+    let ctx=null;try{ctx=combatContext(globalThis.game?.combat,this.actor);}catch{}
+    const state=ctx&&system.naval?.state?.epoch===ctx.ownEpoch?system.naval.state:{manoeuvresUsed:0,cannons:[]};
+    const activeHelmsman=shipHasHelmsman(system,helmsman);
+    const baseCrew=SHIP_SIZES[system.naval?.size]?.crew??system.crew?.required??0;
+    const maxHull=Math.max(1,Number(system.vitality?.max||0)),parallelHP=Math.max(0,Number(system.naval?.parallelHP||0));
+    const cannons=(system.naval?.cannons??[]).map((slot,index)=>{
+      const profile=CANNONS[slot.model]??CANNONS.common;
+      const firedThisTurn=Boolean(state.cannons?.includes(index));
+      return {index,number:index+1,model:slot.model,name:profile.name,bonusLabel:profile.save?`CD ${profile.save}`:`+${profile.bonus}`,rangeLabel:`${profile.normal}/${profile.max} m`,damageLabel:profile.formula??`×${profile.multiplier} mun.`,hp:profile.hp,destroyed:Boolean(slot.destroyed),firedThisTurn,statusLabel:slot.destroyed?'Destruído':firedThisTurn?'Disparado':'Pronto'};
+    });
+    const frac=system.vitality?.max>0?system.vitality.value/system.vitality.max:1;
+    const crewEval=evaluateShipCrew(this.actor,{resolveActor:resolveActorSync});
+    const statusClassMap={fulfilled:'is-good',skeleton:'is-warn',below_min:'is-danger',inactive:''};
+    const groupLabelMap=Object.fromEntries(CREW_ROLE_GROUPS.map(g=>[g.id,g.label]));
+    const roomsEval=crewEval.roomsSummary;
+    const crewSummary={
+      ...crewEval,
+      statusClass:statusClassMap[crewEval.overallStatus]??'',
+      navMin:crewEval.sectorMap.navigation?.min??Math.max(1,baseCrew-(activeHelmsman?10:0)),
+      sectors:crewEval.sectors.map(s=>({...s,statusClass:statusClassMap[s.status]??''})),
+      alerts:[
+        ...crewEval.penalties.map(text=>({text,isWarn:crewEval.overallStatus!=='below_min'})),
+        ...crewEval.validationWarnings.map(text=>({text,isWarn:true}))
+      ],
+      members:crewEval.members.map(m=>({...m,isActor:m.kind==='actor'})),
+      actorCandidates:candidates.map(actor=>{
+        const prof=[...(actor.items??[])].find(i=>i.type==='profession')?.name||'';
+        return {uuid:actor.uuid,name:actor.name,professionLabel:prof};
+      }),
+      roleOptions:CREW_ROLES.map(r=>({id:r.id,name:r.name,groupLabel:groupLabelMap[r.group]??r.group})),
+      roleGroups:CREW_ROLE_GROUPS.map(group=>({
+        ...group,
+        roles:crewEval.rolesMatrix
+          .filter(role=>role.group===group.id)
+          .map(role=>({
+            ...role,
+            assignedText:role.members.length
+              ?role.members.map(m=>m.kind==='generic'&&m.count>1?`${m.name} (×${m.count})`:m.name).join(', ')
+              :'Vago'
+          }))
+      }))
+    };
+    const roomsSummary={
+      ...roomsEval,
+      totalWeeklyUpkeepFormatted:fmtBerries(roomsEval.totalWeeklyUpkeep),
+      officialOptions:OFFICIAL_SHIP_ROOMS.map(room=>({
+        identifier:room.identifier,
+        label:`${room.name} (${room.countsTowardLimit?`${room.slots} esp.`:'0 do lim.'} · ${fmtBerries(room.cost)} ฿ · ${fmtBerries(room.weeklyUpkeep)} ฿/sem)`
+      })),
+      rooms:roomsEval.rooms.map(room=>({
+        ...room,
+        hasMultiple:room.quantity>1,
+        slotsLabel:room.countsTowardLimit?`${room.occupiedSlots} espaço(s)`:'0 do limite (mastro múltiplo)',
+        costFormatted:fmtBerries(room.cost),
+        totalWeeklyUpkeepFormatted:fmtBerries(room.totalWeeklyUpkeep)
+      }))
+    };
+    const vesselType=system.naval?.vesselType==='submarine'?'submarine':'ship';
+    const isSubmarine=vesselType==='submarine';
+    const sizeKey=SHIP_SIZES[system.naval?.size]?system.naval.size:'small';
+    const allowedSizes=isSubmarine?['small','medium']:Object.keys(SHIP_SIZES);
+    const mastKey=MAST_OPTIONS[system.naval?.mast]?system.naval.mast:'simple';
+    const speedPartsFormatted=(speed.parts??[]).map(p=>({label:p.label,valueLabel:`${p.value>=0?'+':'−'}${Math.abs(p.value)} nós`}));
+    const hasDamageSpeedLoss=speed.condition.loss>0;
+    const speedTooltip=speed.weightDeceleration>0
+      ?`Base ${speed.grossMaximum} nós − Peso ${speed.weightDeceleration} nós (${speed.weightLabel}) = Máx. ${speed.maximum} nós`
+      :`Velocidade máx. ${speed.maximum} nós`;
+    return {...context,crewSummary,roomsSummary,navalSummary:{
+      ...speed,
+      vesselType,
+      isSubmarine,
+      vesselTypeLabel:isSubmarine?(system.naval?.submerged?'Submarino (Submerso)':'Submarino (Superfície)'):'Navio',
+      vesselTypeOptions:[{id:'ship',name:'Navio',selected:!isSubmarine},{id:'submarine',name:'Submarino',selected:isSubmarine}],
+      mastOptions:Object.entries(MAST_OPTIONS).map(([id,row])=>({id,name:`${row.name} (+${row.knots} nós)`,selected:id===mastKey})),
+      maxMastsForSize:SHIP_SIZES[sizeKey]?.maxMasts??3,
+      baseMaximumKnotsInput:system.naval?.baseMaximumKnots??'',
+      speedPartsFormatted,
+      hasDamageSpeedLoss,
+      speedTooltip,
+      woodLabel:WOODS[system.naval?.wood]?.name??system.naval?.wood,
+      woodResistance:WOODS[system.naval?.wood]?.resistance??0,
+      sizeLabel:SHIP_SIZES[sizeKey]?.name??(system.structure?.size||'Pequeno'),
+      fortificationLabel:FORTIFICATIONS[system.naval?.fortification]??'Nenhuma',
+      conditionClass:frac<=.05?'is-danger':frac<=.5?'is-danger':frac<=.8?'is-warn':'is-good',
+      hullPercent:Math.max(0,Math.min(100,100*(system.vitality?.value??0)/maxHull)),
+      parallelPercent:Math.max(0,Math.min(100,100*parallelHP/maxHull)),
+      hasParallelHP:parallelHP>0,
+      hasHelmsman:activeHelmsman,
+      hasCarpenter:hasProfession(carpenter,'carpinteiro'),
+      maneuverReserve,
+      effectiveMinCrew:activeHelmsman?Math.max(1,baseCrew-10):baseCrew,
+      maxManoeuvres:activeHelmsman?6:1,
+      manoeuvresUsed:state.manoeuvresUsed??0,
+      cannonsFiredCount:state.cannons?.length??0,
+      cannons,
+      totalCannons:cannons.length,
+      readyCannons:cannons.filter(c=>!c.destroyed&&!c.firedThisTurn).length,
+      sizeOptions:allowedSizes.map(id=>({id,name:isSubmarine?SHIP_SIZES[id].name:`${SHIP_SIZES[id].name} (−${SHIP_SIZES[id].weightDeceleration} nós)`,selected:id===sizeKey})),
+      woodOptions:Object.entries(WOODS).map(([id,row])=>({id,name:`${row.name} (CR ${row.cr} · Red. ${row.resistance})`,selected:id===system.naval?.wood})),
+      fortificationOptions:Object.entries(FORTIFICATIONS).map(([id,name])=>({id,name,selected:id===system.naval?.fortification})),
+      engineOptions:Object.entries(ENGINES).map(([id,row])=>({id,name:row.knots?`${row.name} (+${row.knots} nós)`:row.name,selected:id===(system.naval?.engine||'none')})),
+      cannonModelOptions:Object.entries(CANNONS).map(([id,row])=>({id,name:`${row.name} (${row.normal}/${row.max} m)`})),
+      crewOptions:{captain:crewOptions('captainUUID'),helmsman:crewOptions('helmsmanUUID'),carpenter:crewOptions('carpenterUUID'),engineer:crewOptions('engineerUUID'),navigator:crewOptions('navigatorUUID')}
+    }};
+  }
+  async _onDropActor(event,actor){
+    if(!this.isEditable||!actor||actor.type==='ship')return super._onDropActor?.(event,actor);
+    const role=event?.target?.closest?.('[data-crew-role]')?.dataset?.crewRole;
+    try{
+      await assignShipActorCrew(this.actor,actor.uuid,role?[role]:[]);
+      return this.actor;
+    }catch(error){
+      ui.notifications.error(error.message);
+      return false;
+    }
+  }
+  async _onRender(context,options){
+    await super._onRender(context,options);
+    this._shipController?.abort();this._shipController=new AbortController();
+    for(const field of this.element.querySelectorAll('.op-ship-layout input:not([data-op-list-control]),.op-ship-layout select:not([data-op-list-control]),.op-ship-layout textarea'))field.disabled=!context.editable;
+    for(const field of this.element.querySelectorAll('[name="system.vitality.value"],[name="system.naval.parallelHP"],[data-ship-new-cannon]'))field.disabled=!context.canUse;
+    for(const hullVal of this.element.querySelectorAll('[name="system.vitality.value"]'))hullVal.removeAttribute('max');
+    for(const card of this.element.querySelectorAll('[data-crew-role]')){
+      card.addEventListener('dragover',()=>card.classList.add('is-drag-over'),{signal:this._shipController.signal});
+      card.addEventListener('dragleave',()=>card.classList.remove('is-drag-over'),{signal:this._shipController.signal});
+      card.addEventListener('drop',()=>card.classList.remove('is-drag-over'),{signal:this._shipController.signal});
+    }
+  }
+}

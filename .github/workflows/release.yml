@@ -1,0 +1,27 @@
+name: Release Foundry System
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package oprpg-native.zip
+        run: |
+          zip -r oprpg-native.zip . \
+            -x ".git/*" ".github/*" ".gitignore" "*.zip"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            system.json
+            oprpg-native.zip

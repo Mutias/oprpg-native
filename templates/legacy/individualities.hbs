@@ -1,0 +1,116 @@
+<section class="op-individualities-tab" data-individualities-tab>
+ <nav class="op-refsheet-subnav">
+  <button type="button" data-action="selectTab" data-tab="features"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar para Características</button>
+  <div class="op-individualities-actions">
+   <button type="button" class="op-individualities-primary" data-action="openIndividualities" {{#unless individualitiesSheet.canUse}}disabled{{/unless}}><i class="fa-solid fa-sliders" aria-hidden="true"></i> Gerenciar escolhas</button>
+   {{#if individualitiesSheet.isGM}}<button type="button" data-action="grantFreeIndividuality"><i class="fa-solid fa-gift" aria-hidden="true"></i> Conceder Gratuito / Mestre</button>{{/if}}
+  </div>
+ </nav>
+
+ <header class="op-individualities-heading">
+  <div>
+   <h2>Singularidades e Defeitos</h2>
+   <p>Regra da ficha: <strong>{{individualitiesSheet.modeLabel}}</strong> · Espaços normais de Singularidades vs Defeitos permanecem separados de concessões gratuitas.</p>
+  </div>
+  <div class="op-individualities-stats">
+   <span>Espaços <strong>{{individualitiesSheet.used}} / {{individualitiesSheet.capacity}}</strong></span>
+   <span>Defeitos <b>{{individualitiesSheet.flawSpaces}}</b> esp.</span>
+   <span>Gratuitos <b>{{individualitiesSheet.freeCount}}</b></span>
+  </div>
+ </header>
+
+ {{#unless individualitiesSheet.valid}}
+ <p class="op-individualities-warning" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> O equilíbrio normal de Singularidades e Defeitos está desajustado. Abra <strong>Gerenciar escolhas</strong> para revisar os itens normais (itens marcados como Gratuito ou Concedido pelo Mestre não afetam este saldo).</p>
+ {{/unless}}
+
+ <div class="op-individualities-columns">
+  <section class="op-individualities-column op-ind-col-singularity" aria-label="Singularidades">
+   <header class="op-individualities-col-head">
+    <h3><i class="fa-solid fa-sun" aria-hidden="true"></i> Singularidades</h3>
+    <span>{{individualitiesSheet.singularities.length}}</span>
+   </header>
+   <div class="op-individualities-list">
+    {{#each individualitiesSheet.singularities}}
+    <article class="op-individuality-card is-singularity {{#if isFree}}is-free{{/if}}">
+     <header>
+      <img src="{{img}}" alt="">
+      <div class="op-individuality-title">
+       <h4>{{name}}</h4>
+       <div class="op-individuality-badges">
+        <span class="op-ind-badge kind-singularity">Singularidade</span>
+        <span class="op-ind-badge tier">{{tierLabel}}</span>
+        {{#if grantBadge}}<span class="op-ind-badge grant {{#if isGmGranted}}is-gm{{else}}is-free-badge{{/if}}">{{grantBadge}}</span>{{/if}}
+        {{#if isMasteryGift}}<span class="op-ind-badge tier">Maestria</span>{{/if}}
+        {{#if usesLimited}}<span class="op-uses-stepper {{#if usesDepleted}}is-depleted{{/if}}" data-op-uses-stepper data-item-id="{{id}}" title="Usos atuais / máximo"><button type="button" class="unbutton op-uses-step-btn" data-op-list-control data-op-uses-step="-1" data-item-id="{{id}}" aria-label="Diminuir usos de {{name}}" {{#unless @root.canUse}}disabled{{/unless}}>−</button><input type="number" class="op-uses-input" data-op-list-control data-op-uses-input data-item-id="{{id}}" min="0" max="{{usesMax}}" step="1" value="{{usesValue}}" aria-label="Usos atuais de {{name}}" {{#unless @root.canUse}}disabled{{/unless}}><span class="op-uses-max">/ {{usesMax}}</span><button type="button" class="unbutton op-uses-step-btn" data-op-list-control data-op-uses-step="1" data-item-id="{{id}}" aria-label="Aumentar usos de {{name}}" {{#unless @root.canUse}}disabled{{/unless}}>+</button></span>{{else}}{{#if usesSummary}}<span class="op-ind-badge uses">{{usesSummary}}</span>{{/if}}{{/if}}
+       </div>
+      </div>
+     </header>
+     {{#if grantNote}}<p class="op-individuality-note">{{grantNote}}</p>{{/if}}
+     <details data-sync="ind-{{id}}">
+      <summary>Ver regra e descrição</summary>
+      <div class="op-individuality-description">{{{descriptionHTML}}}</div>
+      {{#if source}}<p class="op-individuality-source">{{source}}</p>{{/if}}
+     </details>
+     <footer class="op-individuality-card-actions">
+      {{#if hasAction}}<button type="button" data-action="useItem" data-item-id="{{id}}" {{#unless @root.canUse}}disabled{{/unless}}>Usar / Configurar</button>{{/if}}
+      <button type="button" data-action="showItemDescription" data-item-id="{{id}}">Enviar ao chat</button>
+      <button type="button" data-action="editItem" data-item-id="{{id}}">Item</button>
+      {{#if @root.individualitiesSheet.isGM}}{{#unless isMasteryGift}}<button type="button" data-action="toggleIndividualityFree" data-item-id="{{id}}">{{#if isFree}}Tornar normal{{else}}Marcar Gratuito{{/if}}</button>{{/unless}}{{/if}}
+      {{#if canRemove}}<button type="button" data-action="removeIndividuality" data-item-id="{{id}}" aria-label="Remover {{name}}">Remover</button>{{/if}}
+     </footer>
+    </article>
+    {{else}}
+    <p class="op-individualities-empty">Nenhuma Singularidade registrada nesta ficha.</p>
+    {{/each}}
+   </div>
+  </section>
+
+  <section class="op-individualities-column op-ind-col-flaw" aria-label="Defeitos">
+   <header class="op-individualities-col-head">
+    <h3><i class="fa-solid fa-crack" aria-hidden="true"></i> Defeitos</h3>
+    <span>{{individualitiesSheet.flaws.length}}</span>
+   </header>
+   <div class="op-individualities-list">
+    {{#each individualitiesSheet.flaws}}
+    <article class="op-individuality-card is-flaw {{#if isFree}}is-free{{/if}}">
+     <header>
+      <img src="{{img}}" alt="">
+      <div class="op-individuality-title">
+       <h4>{{name}}</h4>
+       <div class="op-individuality-badges">
+        <span class="op-ind-badge kind-flaw">Defeito</span>
+        <span class="op-ind-badge tier">{{tierLabel}}</span>
+        {{#if grantBadge}}<span class="op-ind-badge grant {{#if isGmGranted}}is-gm{{else}}is-free-badge{{/if}}">{{grantBadge}}</span>{{/if}}
+        {{#if isMasteryGift}}<span class="op-ind-badge tier">Maestria</span>{{/if}}
+        {{#if usesLimited}}<span class="op-uses-stepper {{#if usesDepleted}}is-depleted{{/if}}" data-op-uses-stepper data-item-id="{{id}}" title="Usos atuais / máximo"><button type="button" class="unbutton op-uses-step-btn" data-op-list-control data-op-uses-step="-1" data-item-id="{{id}}" aria-label="Diminuir usos de {{name}}" {{#unless @root.canUse}}disabled{{/unless}}>−</button><input type="number" class="op-uses-input" data-op-list-control data-op-uses-input data-item-id="{{id}}" min="0" max="{{usesMax}}" step="1" value="{{usesValue}}" aria-label="Usos atuais de {{name}}" {{#unless @root.canUse}}disabled{{/unless}}><span class="op-uses-max">/ {{usesMax}}</span><button type="button" class="unbutton op-uses-step-btn" data-op-list-control data-op-uses-step="1" data-item-id="{{id}}" aria-label="Aumentar usos de {{name}}" {{#unless @root.canUse}}disabled{{/unless}}>+</button></span>{{else}}{{#if usesSummary}}<span class="op-ind-badge uses">{{usesSummary}}</span>{{/if}}{{/if}}
+       </div>
+      </div>
+     </header>
+     {{#if grantNote}}<p class="op-individuality-note">{{grantNote}}</p>{{/if}}
+     <details data-sync="ind-{{id}}">
+      <summary>Ver regra e descrição</summary>
+      <div class="op-individuality-description">{{{descriptionHTML}}}</div>
+      {{#if source}}<p class="op-individuality-source">{{source}}</p>{{/if}}
+     </details>
+     <footer class="op-individuality-card-actions">
+      {{#if hasAction}}<button type="button" data-action="useItem" data-item-id="{{id}}" {{#unless @root.canUse}}disabled{{/unless}}>Usar / Configurar</button>{{/if}}
+      <button type="button" data-action="showItemDescription" data-item-id="{{id}}">Enviar ao chat</button>
+      <button type="button" data-action="editItem" data-item-id="{{id}}">Item</button>
+      {{#if @root.individualitiesSheet.isGM}}{{#unless isMasteryGift}}<button type="button" data-action="toggleIndividualityFree" data-item-id="{{id}}">{{#if isFree}}Tornar normal{{else}}Marcar Gratuito{{/if}}</button>{{/unless}}{{/if}}
+      {{#if canRemove}}<button type="button" data-action="removeIndividuality" data-item-id="{{id}}" aria-label="Remover {{name}}">Remover</button>{{/if}}
+     </footer>
+    </article>
+    {{else}}
+    <p class="op-individualities-empty">Nenhum Defeito registrado nesta ficha.</p>
+    {{/each}}
+   </div>
+  </section>
+ </div>
+
+ {{#if individualitiesSheet.notes}}
+ <article class="op-individualities-notes">
+  <h4>Anotações da mesa</h4>
+  <p>{{individualitiesSheet.notes}}</p>
+ </article>
+ {{/if}}
+</section>

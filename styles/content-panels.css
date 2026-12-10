@@ -1,0 +1,164 @@
+/* Catalog cards follow the selected training prototype; changes stay scoped to these surfaces. */
+.oprpg-native.op-reference .op-training{font:14px/1.5 OPRoboto,Arial,sans-serif;color:#eee2cc;}
+.oprpg-native.op-reference .op-training :is(h2,h3,h4,p){margin:0;}
+.oprpg-native.op-reference .op-training :is(h2,h3,h4){font-family:OPSlab,Georgia,serif;color:#f0d395;}
+.oprpg-native.op-reference .op-training h2{font-size:25px;}
+.oprpg-native.op-reference .op-training button{min-height:34px;height:auto;padding:7px 10px;border:1px solid #987952;border-radius:4px;background:#34291f;color:#f3e5cb;font:700 12px/1.35 OPRoboto,Arial,sans-serif;box-shadow:none;cursor:pointer;transition:background-color 140ms ease-out;}
+.oprpg-native.op-reference .op-training button:active:enabled{transform:scale(.97);}
+.oprpg-native.op-reference .op-training button:disabled{opacity:1;background:#2c2525;border-color:#6f5f51;color:#bdaaa0;cursor:default;}
+.oprpg-native.op-reference .op-training :is(button,select,input,summary):focus-visible{outline:2px solid #80d3dd;outline-offset:3px;}
+.oprpg-native.op-reference .op-training label{display:grid;gap:5px;font:12px/1.5 OPRoboto,Arial,sans-serif;color:#e2cfb0;}
+.oprpg-native.op-reference .op-training :is(input,select,textarea){min-height:36px;height:auto;width:100%;max-width:100%;padding:7px 9px;background:#30271e;color:#f1e6d0;border:1px solid #92764f;border-radius:4px;font:13px/1.4 OPRoboto,Arial,sans-serif;}
+.oprpg-native.op-reference .op-training input::placeholder{color:#c5b59e;}
+.oprpg-native.op-reference .op-training details>summary{cursor:pointer;color:#ecd298;min-height:28px;font-size:12px;}
+.oprpg-native.op-reference .op-training-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:17px 0;}
+.oprpg-native.op-reference .op-training>.op-refsheet-subnav{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.oprpg-native.op-reference .op-training-heading p{font-size:13px;color:#d2bea4;margin-top:5px;}
+.oprpg-native.op-reference .op-training-points{display:flex;align-items:center;gap:18px;white-space:nowrap;color:#e6d1ac;font-size:12px;}
+.oprpg-native.op-reference .op-training-points strong{font-size:25px;color:#f4d589;}
+.oprpg-native.op-reference .op-training-points b{font-size:18px;}
+.oprpg-native.op-reference .op-training-filters{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:8px 0 12px;}
+.oprpg-native.op-reference .op-training-filters label{font-size:11px;}
+.oprpg-native.op-reference .op-training-search{flex:1 1 220px;}
+.oprpg-native.op-reference .op-training-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#d3bea0;font-size:12px;margin-bottom:20px;}
+.oprpg-native.op-reference .op-training-group-title{display:flex;align-items:baseline;gap:10px;margin:24px 0 12px;padding-bottom:8px;border-bottom:1px solid #8f7147;font-size:19px;}
+.oprpg-native.op-reference .op-training-group-title small{font:12px OPRoboto,Arial,sans-serif;color:#d2bea4;}
+.oprpg-native.op-reference .op-training-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;}
+.oprpg-native.op-reference .op-training-complexity{grid-column:1/-1;font:700 12px OPRoboto,Arial,sans-serif;color:#dec48d;margin-top:8px;}
+.oprpg-native.op-reference .op-training-card{padding:15px 16px;border:1px solid #876d46;border-radius:7px;background:#2c252b;min-width:0;}
+.oprpg-native.op-reference .op-training-card.learned{border-color:#b18d47;background:#322b22;}
+.oprpg-native.op-reference .op-training-card.progress{border-color:#85a8a8;}
+.oprpg-native.op-reference .op-training-card>header{display:flex;align-items:start;justify-content:space-between;gap:10px;}
+.oprpg-native.op-reference .op-training-card h4{font-size:16px;color:#f0e4d0;line-height:1.4;}
+.oprpg-native.op-reference .op-training-price{white-space:nowrap;font-size:12px;color:#f4d990;border:1px solid #9b7b43;border-radius:4px;padding:3px 7px;background:#352c23;}
+.oprpg-native.op-reference .op-training-badges{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;font-size:11px;}
+.oprpg-native.op-reference .op-training-badges>span{padding:3px 6px;background:#211c1f;color:#dfc188;border:1px solid #725a41;border-radius:4px;}
+.oprpg-native.op-reference .op-training-description{margin:10px 0;color:#eee2cc;font-size:13px;line-height:1.65;max-width:74ch;overflow-wrap:anywhere;}
+.oprpg-native.op-reference .op-training-description p{margin:0 0 12px;}
+.oprpg-native.op-reference .op-training-source{margin:8px 0 12px;font-size:11px;color:#cfb793;}
+.oprpg-native.op-reference .op-training-card>label,.oprpg-native.op-reference .op-training-controls{display:grid;gap:8px;margin:10px 0;}
+.oprpg-native.op-reference .op-training-card>button{width:100%;margin-top:12px;}
+.oprpg-native.op-reference .op-training-card button.op-training-start:enabled{background:#873c2c;border-color:#bb7856;color:#fff1da;}
+.oprpg-native.op-reference .op-training-reason{font-size:12px;color:#efb8a8;margin:10px 0;}
+.oprpg-native.op-reference .op-training-learned{display:flex;justify-content:center;align-items:center;gap:7px;min-height:38px;margin-top:12px;border:1px solid #ac8d44;border-radius:4px;background:#403424;color:#ffe1a0;font-size:12px;font-weight:700;}
+.oprpg-native.op-reference .op-training-progress{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:#c9e0e0;}
+.oprpg-native.op-reference .op-training-progress progress{height:8px;width:100%;accent-color:#a6c3c5;}
+.oprpg-native.op-reference .op-training-progress span{white-space:nowrap;}
+.oprpg-native.op-reference .op-training-owned{margin-top:24px;border-top:1px solid #80633e;padding-top:12px;}
+.oprpg-native .op-damage-preview{white-space:pre-line;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;line-height:1.45;font-size:12px;}
+.oprpg-native .op-group-damage{min-width:140px;max-width:32%;padding:3px 8px;background:transparent;color:#382a20;text-align:center;}
+.oprpg-native .op-group-damage small{display:block;font-size:10px;color:#715337;}
+.oprpg-native .op-group-damage strong{display:block;font:700 12px/1.5 OPRoboto,Arial,sans-serif;}
+.oprpg-native .op-techniques-compact .op-technique-damage{padding:3px;background:transparent;color:#382a20;font:700 12px/1.5 OPRoboto,Arial,sans-serif;border:0;}
+.oprpg-native.op-reference .op-refsheet-item-actions .op-damage-preview{margin:0 0 8px;color:#f4d89a;}
+.oprpg-native .op-techniques-compact .op-technique-columns{grid-template-columns:minmax(130px,1fr) 60px 68px 70px 52px minmax(145px,.8fr) 80px;}
+.op-info-chat{border:1px solid #af8d5e;border-radius:5px;background:#f6ebd4;color:#34271c;overflow:hidden;font:13px/1.6 OPRoboto,Arial,sans-serif;}
+.op-info-chat>header{display:flex;align-items:center;gap:9px;padding:10px 11px;background:#e7d4b1;}
+.op-info-chat header img{width:32px;height:32px;object-fit:cover;border:0;border-radius:3px;}
+.op-info-chat h3{margin:0;border:0;font:700 17px/1.3 OPSlab,Georgia,serif;color:#34271c;}
+.op-info-chat small,.op-info-chat .op-info-source{color:#694c2e;font-size:11px;}
+.op-info-description{padding:12px;overflow-wrap:anywhere;}
+.op-info-description p{margin:0 0 10px;}
+.op-info-description ul,.op-info-description ol{padding-left:20px;}
+@media(hover:hover) and (pointer:fine){.oprpg-native.op-reference .op-training button:hover:enabled{background:#59402c;}.oprpg-native.op-reference .op-training-card button.op-training-start:hover:enabled{background:#a24b35;}}
+@media(max-width:1100px){.oprpg-native.op-reference .op-training-filters .op-training-search{flex-basis:100%;}.oprpg-native.op-reference .op-training-filters label:not(.op-training-search){flex:1;}.oprpg-native .op-techniques-compact .op-technique-columns{grid-template-columns:minmax(100px,1fr) 45px 60px 60px 45px minmax(120px,.8fr) 80px;}}
+@media(max-width:750px){.oprpg-native.op-reference .op-training-grid{grid-template-columns:1fr;}.oprpg-native.op-reference .op-training-heading{align-items:start;}.oprpg-native.op-reference .op-training-points{display:grid;gap:3px;}}
+@media(prefers-reduced-motion:reduce){.oprpg-native.op-reference .op-training button{transition:none;}}
+
+.oprpg-native .op-class-effect{padding:12px 0;border-bottom:1px solid #766047;}
+.oprpg-native .op-class-parameters{margin:12px 0;display:grid;gap:8px;}
+.oprpg-native .op-class-parameters>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 16px;padding:8px 0;}
+.oprpg-native .op-class-parameters dt{color:#e7d9bf;font-size:13px;}
+.oprpg-native .op-class-parameters dd{margin:0;color:#f0d395;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.oprpg-native .op-class-parameters p{grid-column:1/-1;margin:0;color:#cbb89d;font-size:12px;line-height:1.5;}
+
+.oprpg-native.op-reference .op-training-subtabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 4px;}
+.oprpg-native.op-reference .op-training-subtabs button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:62px;padding:10px 14px;border:1px solid #91734b;border-radius:6px;background:#241d19;color:#f1e6d0;text-align:left;}
+.oprpg-native.op-reference .op-training-subtabs strong{font:700 14px/1.3 OPSlab,Georgia,serif;color:#f4d589;}
+.oprpg-native.op-reference .op-training-subtabs small{font:12px/1.35 OPRoboto,Arial,sans-serif;color:#d8c4a6;}
+.oprpg-native.op-reference .op-training-subtabs button[aria-pressed="true"]{background:#3a2b20;border-color:#d8ad5d;outline:2px solid #d8ad5d;outline-offset:1px;}
+.oprpg-native.op-reference .op-training-extra{display:grid;gap:16px;padding:16px;border:1px solid #876d46;border-radius:8px;background:#261f1b;color:#f1e6d0;}
+.oprpg-native.op-reference .op-training-extra-list{display:grid;gap:10px;}
+.oprpg-native.op-reference .op-training-extra-list article{padding:10px 12px;border:1px solid #725a41;border-radius:6px;background:#1f1917;}
+.oprpg-native.op-reference .op-training-extra-list header{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.oprpg-native.op-reference .op-training-extra-list strong{color:#f4e6cf;font-weight:700;}
+.oprpg-native.op-reference .op-training-extra-list b{color:#f4d589;font-variant-numeric:tabular-nums;}
+.oprpg-native.op-reference .op-training-extra-row-actions{display:flex;align-items:center;gap:10px;}
+.oprpg-native.op-reference .op-training-extra-list p{margin:6px 0 0;font-size:12px;color:#d6c3a7;max-width:72ch;}
+.oprpg-native.op-reference .op-training-extra-empty{font-size:13px;color:#d6c3a7;}
+.oprpg-native.op-reference .op-training-extra-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;margin:0;padding:12px;border:1px solid #6b543a;border-radius:6px;background:#1f1917;}
+.oprpg-native.op-reference .op-training-extra-facts>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #493929;}
+.oprpg-native.op-reference .op-training-extra-facts dt{font:700 12px/1.4 OPRoboto,Arial,sans-serif;color:#d8c4a6;}
+.oprpg-native.op-reference .op-training-extra-facts dd{margin:0;font:700 14px/1.4 OPRoboto,Arial,sans-serif;color:#f4d589;font-variant-numeric:tabular-nums;}
+.oprpg-native.op-reference .op-training-extra .op-hint{color:#d8c4a6;font-size:12px;line-height:1.5;max-width:72ch;}
+.oprpg-native.op-reference .op-training-extra-form{margin:0;padding:14px;border:1px solid #8a6d45;border-radius:6px;background:#201a17;}
+.oprpg-native.op-reference .op-training-extra-form legend{padding:0 6px;font:700 13px OPSlab,Georgia,serif;color:#f0d395;}
+.oprpg-native.op-reference .op-training-extra-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(110px,1fr);gap:12px;margin-top:8px;}
+.oprpg-native.op-reference .op-training-extra-fields .op-training-extra-note{grid-column:1/-1;}
+.oprpg-native.op-reference .op-training-extra-submit{margin-top:12px;display:flex;justify-content:flex-end;}
+@media(max-width:750px){.oprpg-native.op-reference .op-training-subtabs,.oprpg-native.op-reference .op-training-extra-facts,.oprpg-native.op-reference .op-training-extra-fields{grid-template-columns:1fr;}}
+
+.oprpg-native.op-roll-mode-dialog .dialog-content{padding:14px 16px;}
+.oprpg-native.op-roll-mode-dialog .op-roll-mode-body{display:grid;gap:10px;}
+.oprpg-native.op-roll-mode-dialog .op-roll-mode-subtitle{margin:0;font:600 14px/1.45 OPRoboto,Arial,sans-serif;color:#f3e5cb;text-shadow:none;}
+.oprpg-native.op-roll-mode-dialog .form-footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 16px 16px;}
+.oprpg-native.op-roll-mode-dialog .form-footer button{min-height:40px;font-weight:700;}
+.oprpg-native.op-roll-mode-dialog .form-footer button[data-action="advantage"]{background:#294937;border-color:#5fa37b;color:#f4faf6;}
+.oprpg-native.op-roll-mode-dialog .form-footer button[data-action="disadvantage"]{background:#5c2623;border-color:#b86862;color:#fdf2f1;}
+.oprpg-native .op-roll-shortcut-hint{display:flex;align-items:flex-start;gap:8px;margin:4px 0 0;padding:8px 10px;border:1px solid #8a6d45;border-radius:5px;background:#261f1b;color:#e7d9bf;font:12px/1.45 OPRoboto,Arial,sans-serif;text-shadow:none;}
+.oprpg-native .op-roll-shortcut-hint i{margin-top:2px;color:#f0d395;flex:none;}
+.oprpg-native .op-roll-shortcut-lines{display:grid;gap:3px;min-width:0;}
+.oprpg-native .op-roll-shortcut-title{color:#f4e3c1;font-weight:700;font-size:11.5px;}
+.oprpg-native .op-roll-shortcut-keys{color:#e7d9bf;line-height:1.55;}
+.oprpg-native .op-roll-shortcut-hint kbd{display:inline-block;padding:1px 5px;border-radius:3px;border:1px solid #9e7d4f;background:#3a2f28;color:#fff4dc;font:700 10.5px/1.2 OPRoboto,Arial,sans-serif;box-shadow:inset 0 -1px 0 rgba(0,0,0,0.4);}
+@media(max-width:480px){.oprpg-native.op-roll-mode-dialog .form-footer{grid-template-columns:1fr;}}
+
+.oprpg-native.op-reference .op-individualities-tab{display:grid;gap:16px;font:14px/1.5 OPRoboto,Arial,sans-serif;color:#eee2cc;}
+.oprpg-native.op-reference .op-individualities-tab :is(h2,h3,h4,p){margin:0;}
+.oprpg-native.op-reference .op-individualities-tab :is(h2,h3,h4){font-family:OPSlab,Georgia,serif;color:#f0d395;}
+.oprpg-native.op-reference .op-individualities-tab button{min-height:34px;height:auto;padding:7px 11px;border:1px solid #987952;border-radius:4px;background:#34291f;color:#f3e5cb;font:700 12px/1.35 OPRoboto,Arial,sans-serif;box-shadow:none;cursor:pointer;}
+.oprpg-native.op-reference .op-individualities-tab button:disabled{opacity:.6;cursor:default;}
+.oprpg-native.op-reference .op-individualities-tab button:focus-visible,.oprpg-native.op-reference .op-individualities-tab summary:focus-visible{outline:2px solid #80d3dd;outline-offset:3px;}
+.oprpg-native.op-reference .op-individualities-tab>.op-refsheet-subnav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.oprpg-native.op-reference .op-individualities-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.oprpg-native.op-reference .op-individualities-primary:enabled{background:#873c2c;border-color:#c68d4f;color:#fff4e2;}
+.oprpg-native.op-reference .op-individualities-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:6px 0;}
+.oprpg-native.op-reference .op-individualities-heading h2{font-size:25px;}
+.oprpg-native.op-reference .op-individualities-heading p{margin-top:4px;font-size:13px;color:#d6c3a7;max-width:72ch;}
+.oprpg-native.op-reference .op-individualities-stats{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:12px;color:#e6d1ac;}
+.oprpg-native.op-reference .op-individualities-stats strong{font-size:22px;color:#f4d589;font-variant-numeric:tabular-nums;}
+.oprpg-native.op-reference .op-individualities-stats b{font-size:16px;color:#f4d589;font-variant-numeric:tabular-nums;}
+.oprpg-native.op-reference .op-individualities-warning{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border:1px solid #c07a60;border-radius:6px;background:#3a221d;color:#fbe5dc;font-size:13px;line-height:1.5;}
+.oprpg-native.op-reference .op-individualities-warning i{margin-top:3px;color:#f4b8a0;flex:none;}
+.oprpg-native.op-reference .op-individualities-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;}
+.oprpg-native.op-reference .op-individualities-column{display:grid;gap:12px;padding:14px;border:1px solid #876d46;border-radius:8px;background:#261f1b;}
+.oprpg-native.op-reference .op-ind-col-singularity{border-color:#a58446;}
+.oprpg-native.op-reference .op-ind-col-flaw{border-color:#9b5349;}
+.oprpg-native.op-reference .op-individualities-col-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1px solid #71593c;}
+.oprpg-native.op-reference .op-ind-col-singularity .op-individualities-col-head h3{color:#f4d589;font-size:18px;}
+.oprpg-native.op-reference .op-ind-col-flaw .op-individualities-col-head h3{color:#efb2a4;font-size:18px;}
+.oprpg-native.op-reference .op-individualities-col-head span{padding:2px 8px;border:1px solid #7b6243;border-radius:999px;background:#1d1714;color:#f1e6d0;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}
+.oprpg-native.op-reference .op-individualities-list{display:grid;gap:12px;}
+.oprpg-native.op-reference .op-individuality-card{display:grid;gap:10px;padding:14px;border:1px solid #755d41;border-radius:7px;background:#2f2622;}
+.oprpg-native.op-reference .op-individuality-card.is-singularity{background:#312820;border-color:#947542;}
+.oprpg-native.op-reference .op-individuality-card.is-flaw{background:#302323;border-color:#8a4f49;}
+.oprpg-native.op-reference .op-individuality-card>header{display:flex;align-items:flex-start;gap:10px;}
+.oprpg-native.op-reference .op-individuality-card>header img{width:38px;height:38px;object-fit:cover;border-radius:5px;border:1px solid #8a6d45;flex:none;}
+.oprpg-native.op-reference .op-individuality-title{display:grid;gap:6px;min-width:0;flex:1;}
+.oprpg-native.op-reference .op-individuality-title h4{font-size:16px;color:#f5ead4;line-height:1.35;}
+.oprpg-native.op-reference .op-individuality-badges{display:flex;gap:6px;flex-wrap:wrap;}
+.oprpg-native.op-reference .op-ind-badge{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid #725a41;border-radius:999px;font:700 11px/1.3 OPRoboto,Arial,sans-serif;background:#211c1f;color:#e7d5b8;}
+.oprpg-native.op-reference .op-ind-badge.kind-singularity{background:#3b2e19;border-color:#b28d45;color:#fce4a6;}
+.oprpg-native.op-reference .op-ind-badge.kind-flaw{background:#432222;border-color:#b25f55;color:#ffd8d2;}
+.oprpg-native.op-reference .op-ind-badge.grant.is-gm,.oprpg-native.op-reference .op-ind-badge.grant.is-free-badge{background:#1f3b31;border-color:#5ba285;color:#d6f7e8;}
+.oprpg-native.op-reference .op-individuality-note{padding:6px 10px;border:1px solid #598572;border-radius:5px;background:#1b2c25;color:#d8f3e7;font-size:12px;}
+.oprpg-native.op-reference .op-individuality-card details>summary{cursor:pointer;color:#ecd298;font-size:12px;font-weight:700;}
+.oprpg-native.op-reference .op-individuality-description{margin-top:8px;color:#f1e6d0;font-size:13px;line-height:1.65;max-width:72ch;overflow-wrap:anywhere;}
+.oprpg-native.op-reference .op-individuality-description p{margin:0 0 8px;}
+.oprpg-native.op-reference .op-individuality-source{margin-top:6px;font-size:11px;color:#d0b996;}
+.oprpg-native.op-reference .op-individuality-card-actions{display:flex;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid #5a4632;}
+.oprpg-native.op-reference .op-individualities-empty{font-size:13px;color:#d6c3a7;padding:8px 0;}
+.oprpg-native.op-reference .op-individualities-notes{padding:14px;border:1px solid #755d41;border-radius:7px;background:#261f1b;}
+.oprpg-native.op-reference .op-individualities-notes p{margin-top:6px;font-size:13px;color:#e7d9bf;max-width:72ch;white-space:pre-line;}
+.oprpg-native.op-individualities .op-ind-free-toggle{margin:6px 0 2px;font-size:12px;color:#b8f0d8;}
+@media(max-width:850px){.oprpg-native.op-reference .op-individualities-columns{grid-template-columns:1fr;}}

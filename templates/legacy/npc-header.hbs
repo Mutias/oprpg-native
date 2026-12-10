@@ -1,0 +1,46 @@
+<header class="op-npc-top op-npc-header">
+  <div class="op-npc-portrait" style="--op-portrait-fit:{{portraitFit}}">
+    <img src="{{portraitImage}}" alt="{{actor.name}}" {{#if editable}}data-action="editImage" data-edit="{{#if tokenPortrait}}prototypeToken.texture.src{{else}}img{{/if}}"{{/if}}>
+    {{#if editable}}<button type="button" class="op-npc-portrait-mode" data-action="togglePortrait">{{#if tokenPortrait}}Ver Retrato{{else}}Ver Token{{/if}}</button>{{/if}}
+  </div>
+  <div class="op-entity-title-block">
+    <div class="op-entity-name-row">
+      <label class="sr-only" for="npc-name-{{actor.id}}">Nome do NPC ou Ameaça</label>
+      <input id="npc-name-{{actor.id}}" class="document-name" name="name" value="{{actor.name}}" {{#unless editable}}disabled{{/unless}}>
+      {{#if system.vitalityState.dead}}<span class="op-status-pill is-danger"><i class="fa-solid fa-skull" aria-hidden="true"></i> Morto</span>{{/if}}
+    </div>
+    <div class="op-entity-badges">
+      <span class="op-status-pill is-accent">INIMIGO / AMEAÇA</span>
+      <span class="op-status-pill">XP {{system.rewardXP}}</span>
+      <span class="op-status-pill">CD {{system.saveDifficulty}}</span>
+      <span class="op-status-pill {{#if npcSummary.reactionAvailable}}is-good{{else}}is-warn{{/if}}">
+        <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+        {{#if npcSummary.reactionAvailable}}Reação Disponível{{else}}Reação Usada{{/if}} · {{npcSummary.reactionModeLabel}}
+      </span>
+      {{#if system.npcFeatures.leaderAura.enabled}}<span class="op-status-pill"><i class="fa-solid fa-crown" aria-hidden="true"></i> Aura {{system.npcFeatures.leaderAura.affiliation}} ({{system.npcFeatures.leaderAura.range}} m · {{system.npcFeatures.leaderAura.dice}})</span>{{/if}}
+      {{#if system.npcFeatures.regeneration}}<span class="op-status-pill is-good"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Regenera +{{system.npcFeatures.regeneration}} PV/turno</span>{{/if}}
+    </div>
+    {{#if editable}}
+    <div class="op-npc-header-meta">
+      <label>ND <input name="system.challenge" value="{{system.challenge}}"></label>
+      <label>XP <input type="number" min="0" name="system.rewardXP" value="{{system.rewardXP}}"></label>
+      <label>Proficiência <input type="number" min="0" name="system.proficiencyOverride" value="{{system.proficiencyOverride}}"></label>
+      <label>CD do bloco <input type="number" min="0" name="system.saveDifficulty" value="{{system.saveDifficulty}}"></label>
+      <label class="op-checkbox"><input type="checkbox" name="system.vitalityState.dead" {{#if system.vitalityState.dead}}checked{{/if}}> Morto</label>
+    </div>
+    {{/if}}
+  </div>
+  <div class="op-entity-top-actions">
+    <div class="op-nd-badge" title="Nível de Desafio">
+      <small>ND</small>
+      <strong>{{system.challenge}}</strong>
+    </div>
+    <div class="op-quick-toolbar">
+      <button type="button" data-action="rollInitiative" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-bolt" aria-hidden="true"></i> Iniciativa {{initiativeBonus}}</button>
+      <button type="button" data-action="damage" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-burst" aria-hidden="true"></i> Dano</button>
+      <button type="button" data-action="heal" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-kit-medical" aria-hidden="true"></i> Curar</button>
+      <button type="button" data-action="openRulesPanel" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-sliders" aria-hidden="true"></i> Operações</button>
+      <button type="button" data-action="openSheetConfiguration" aria-label="Configurações da ficha" {{#unless editable}}disabled{{/unless}}><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+    </div>
+  </div>
+</header>

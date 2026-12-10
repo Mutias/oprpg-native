@@ -1,0 +1,8 @@
+<header class="op-refsheet-top">
+  <nav aria-label="Seções da ficha" class="op-refsheet-navigation">
+    {{#each referenceMainTabs}}<button type="button" data-action="selectTab" data-tab="{{id}}" aria-pressed="{{active}}" class="unbutton"><i class="{{icon}}" aria-hidden="true"></i><span>{{label}}</span></button>{{/each}}
+  </nav>
+  <details class="op-refsheet-more"><summary aria-label="Outras seções da ficha"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i><span>Mais</span></summary><div>{{#each referenceMoreTabs}}<button type="button" data-action="selectTab" data-tab="{{id}}" aria-pressed="{{active}}" class="unbutton">{{label}}</button>{{/each}}</div></details>
+  <button type="button" data-action="openHakiControls" aria-label="Controles de Haki" title="Controles de Haki" class="unbutton"><i class="fa-solid fa-bolt" aria-hidden="true"></i></button>
+  <button type="button" data-action="openSheetConfiguration" aria-label="Configurações da ficha" class="unbutton"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+</header>

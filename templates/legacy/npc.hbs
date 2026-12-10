@@ -1,0 +1,330 @@
+<div class="op-refsheet-character op-entity-shell op-npc-layout {{#if system.vitalityState.dead}}is-dead{{/if}}">
+  {{> "systems/oprpg-native/templates/legacy/npc-header.hbs"}}
+
+  <nav class="op-npc-nav" aria-label="Seções da ficha de NPC">
+    {{#each tabs}}
+      <button type="button" data-action="selectTab" data-tab="{{id}}" aria-pressed="{{active}}" class="unbutton">{{label}}</button>
+    {{/each}}
+  </nav>
+
+  {{#if active.details}}
+  <div class="op-npc-vitals-band">
+    <div class="op-refsheet-attributes" aria-label="Atributos e salvaguardas">
+      {{#each attributes}}
+      <article class="op-refsheet-attribute">
+        <span class="op-refsheet-medallion" aria-hidden="true"><i class="fa-solid {{medallion}}"></i></span>
+        <button type="button" data-action="rollAttribute" data-attribute="{{id}}" aria-label="Teste de {{label}}" class="unbutton">
+          <span title="{{label}}">{{abbreviation}}</span>
+          <strong>{{base}}</strong>
+          <b>{{signedModifier}}</b>
+        </button>
+        {{#if @root.editable}}
+          <label><span class="sr-only">{{label}} base</span><input type="number" min="1" name="system.attributes.{{id}}.base" value="{{baseInput}}"></label>
+        {{/if}}
+        <button type="button" class="unbutton op-refsheet-save" data-action="rollAttribute" data-attribute="{{id}}" data-save="true" aria-label="Salvaguarda de {{label}}: {{saveTotal}}">
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Salv. {{saveTotal}}
+        </button>
+        {{#if @root.editable}}
+        <label class="op-refsheet-save-proficiency">
+          {{#if grantedProficiency}}<input type="checkbox" checked disabled data-derived="true" title="Concedida por origem">{{else}}<input type="checkbox" name="system.attributes.{{id}}.saveProficient" {{#if manualProficient}}checked{{/if}}>{{/if}}
+          <span>Prof. salv.</span>
+        </label>
+        {{/if}}
+      </article>
+      {{/each}}
+    </div>
+
+    <div class="op-refsheet-resources">
+      <div class="op-refsheet-pools">
+        <div class="op-refsheet-pool op-refsheet-health" role="group" aria-label="Pontos de Vida">
+          <span><svg class="op-refsheet-symbol" aria-hidden="true"><use href="systems/oprpg-native/ui/reference/symbols.svg#heart"/></svg> PV</span>
+          <div class="op-refsheet-pool-value">
+            <input type="number" name="system.vitality.value" min="0" max="{{system.vitality.max}}" value="{{system.vitality.value}}" aria-label="PV atuais" {{#unless canUse}}disabled{{/unless}}>
+            <span title="{{hpExplanation}}" tabindex="0">/ {{system.vitality.max}}</span>
+          </div>
+          <div class="op-refsheet-health-sub">
+            <label class="op-refsheet-temp-value"><small>PVT</small><input type="number" data-temporary-hp min="0" step="1" value="{{system.vitality.temporary}}" aria-label="PV temporários" {{#unless canUse}}disabled{{/unless}}></label>
+            {{#if referenceHakiShield}}
+              <label class="op-refsheet-shield-value" title="Pontos de Escudo do Haki"><small>PE</small><input type="number" name="system.haki.shield" min="0" max="{{system.haki.shieldMax}}" step="1" value="{{system.haki.shield}}" aria-label="Pontos de Escudo" {{#unless canUse}}disabled{{/unless}}><span>/ {{system.haki.shieldMax}}</span></label>
+            {{/if}}
+          </div>
+          <span class="op-refsheet-bar" aria-hidden="true">
+            <span class="op-refsheet-health-fill" style="width:{{healthPercent}}%"></span>
+            {{#if referenceHakiShield}}<span class="op-refsheet-shield-overlay" style="width:{{referenceShieldPercent}}%" title="Pontos de Escudo: {{system.haki.shield}} / {{system.haki.shieldMax}}"></span>{{/if}}
+          </span>
+        </div>
+
+        <label class="op-refsheet-pool op-refsheet-power">
+          <span><svg class="op-refsheet-symbol" aria-hidden="true"><use href="systems/oprpg-native/ui/reference/symbols.svg#crystal"/></svg> PP</span>
+          <span class="op-refsheet-pool-value">
+            <input type="number" name="system.power.value" min="0" max="{{system.power.max}}" value="{{system.power.value}}" aria-label="PP atuais" {{#unless canUse}}disabled{{/unless}}>
+            <span title="{{powerExplanation}}" tabindex="0">/ {{system.power.max}}</span>
+          </span>
+          <span class="op-refsheet-bar" aria-hidden="true"><span style="width:{{powerPercent}}%"></span></span>
+        </label>
+      </div>
+
+      <div class="op-refsheet-metrics">
+        <button type="button" data-action="configureDefense" class="unbutton" title="{{system.defense.breakdown.formula}}" {{#unless canUse}}disabled{{/unless}}>
+          <svg class="op-refsheet-symbol" aria-hidden="true"><use href="systems/oprpg-native/ui/reference/symbols.svg#shield"/></svg>
+          <span>CR<strong>{{system.defense.rating}}</strong></span>
+        </button>
+        <div>
+          <svg class="op-refsheet-symbol" aria-hidden="true"><use href="systems/oprpg-native/ui/reference/symbols.svg#star"/></svg>
+          <span>Proficiência<strong>+{{system.proficiency.bonus}}</strong></span>
+        </div>
+        <button type="button" data-action="configureMovement" title="{{movementExplanation}}" class="unbutton" {{#unless canUse}}disabled{{/unless}}>
+          <svg class="op-refsheet-symbol" aria-hidden="true"><use href="systems/oprpg-native/ui/reference/symbols.svg#boot"/></svg>
+          <span>Movimento<strong>{{system.effectiveMovement}} m</strong></span>
+        </button>
+      </div>
+    </div>
+  </div>
+  {{/if}}
+
+  <div class="op-npc-body op-body">
+    <section data-op-tab="details" aria-label="Bloco de combate e estatísticas" {{#unless active.details}}hidden{{/unless}}>
+      <div class="op-entity-grid">
+        <section class="op-refsheet-paper">
+          <h3><i class="fa-solid fa-crown" aria-hidden="true"></i> Ações Lendárias ({{system.legendaryActions.value}} / {{system.legendaryActions.max}})</h3>
+          <div class="op-pips-bar">
+            <div class="op-pips" aria-label="Reserva de Ações Lendárias">
+              {{#each npcSummary.legendaryPips}}
+                <span class="op-pip {{#if filled}}is-filled{{/if}}" title="Ação Lendária {{number}}"></span>
+              {{else}}
+                <small>Nenhuma ação lendária configurada (máx. 0).</small>
+              {{/each}}
+            </div>
+            <div class="op-pip-actions">
+              <button type="button" class="is-primary" data-action="spendLegendaryAction" {{#unless npcSummary.canSpendLegendary}}disabled{{/unless}}>-1 Uso</button>
+              <button type="button" data-action="rechargeLegendaryActions" {{#unless canUse}}disabled{{/unless}}>Recarregar</button>
+              {{#if @root.isGM}}{{#if @root.editable}}<button type="button" data-action="createItem" data-type="legendary">+ Ação Lendária</button>{{/if}}{{/if}}
+            </div>
+          </div>
+
+          {{#if editable}}
+          <div class="op-compact-form-grid" style="margin-bottom:8px;">
+            <label>Ações lendárias atuais<input type="number" min="0" name="system.legendaryActions.value" value="{{system.legendaryActions.value}}"></label>
+            <label>Máximo por rodada<input type="number" min="0" name="system.legendaryActions.max" value="{{system.legendaryActions.max}}"></label>
+          </div>
+          {{/if}}
+
+          <ul class="op-npc-action-list">
+            {{#each npcSummary.legendaryItems}}
+            <li class="op-npc-action-row" data-item-id="{{id}}">
+              <div>
+                <strong>{{name}}</strong>
+                <small>{{meta}}</small>
+              </div>
+              <div class="op-npc-action-buttons">
+                {{#if canUse}}<button type="button" class="is-primary" data-action="useItem" data-item-id="{{id}}" {{#unless @root.canUse}}disabled{{/unless}}>Usar</button>{{/if}}
+                <button type="button" data-action="editItem" data-item-id="{{id}}"><i class="fa-solid fa-book-open" aria-hidden="true"></i></button>
+                {{#if @root.editable}}<button type="button" data-action="deleteItem" data-item-id="{{id}}" aria-label="Remover {{name}}">×</button>{{/if}}
+              </div>
+            </li>
+            {{else}}
+            <li class="op-refsheet-empty">Nenhuma ação lendária cadastrada. Recarrega automaticamente no início do turno do NPC em combate.</li>
+            {{/each}}
+          </ul>
+        </section>
+
+        <section class="op-refsheet-paper">
+          <h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Reações, Aura e Resistências Lendárias</h3>
+          <div class="op-pips-bar">
+            <div>
+              <strong>Reação em Combate:</strong>
+              <span>{{#if npcSummary.reactionAvailable}}Disponível{{else}}Usada{{/if}} · {{npcSummary.reactionModeLabel}}</span>
+            </div>
+            <div class="op-pip-actions">
+              <button type="button" data-action="toggleNpcReaction" {{#unless canUse}}disabled{{/unless}}>{{#if npcSummary.reactionAvailable}}Marcar Usada{{else}}Restaurar Reação{{/if}}</button>
+            </div>
+          </div>
+
+          <div class="op-pips-bar">
+            <div class="op-pips" aria-label="Resistências Lendárias">
+              <strong>Resistência Lendária ({{system.npcFeatures.legendaryResistance.value}} / {{system.npcFeatures.legendaryResistance.max}})</strong>
+              {{#each npcSummary.resistancePips}}
+                <span class="op-pip is-resistance {{#if filled}}is-filled{{/if}}"></span>
+              {{/each}}
+            </div>
+            <div class="op-pip-actions">
+              <button type="button" data-action="spendLegendaryResistance" {{#unless npcSummary.canSpendResistance}}disabled{{/unless}}>-1</button>
+              <button type="button" data-action="restoreLegendaryResistance" {{#unless canUse}}disabled{{/unless}}>Restaurar</button>
+            </div>
+          </div>
+
+          {{#if npcSummary.reactionItems.length}}
+          <ul class="op-npc-action-list" style="margin-bottom:8px;">
+            {{#each npcSummary.reactionItems}}
+            <li class="op-npc-action-row" data-item-id="{{id}}">
+              <div>
+                <strong>{{name}} (Reação)</strong>
+                <small>{{meta}}</small>
+              </div>
+              <div class="op-npc-action-buttons">
+                <button type="button" class="is-primary" data-action="useItem" data-item-id="{{id}}" {{#unless @root.canUse}}disabled{{/unless}}>Usar Reação</button>
+                <button type="button" data-action="editItem" data-item-id="{{id}}"><i class="fa-solid fa-book-open" aria-hidden="true"></i></button>
+              </div>
+            </li>
+            {{/each}}
+          </ul>
+          {{/if}}
+
+          <div class="op-compact-form-grid">
+            <label class="op-checkbox"><input type="checkbox" name="system.npcFeatures.reactive" {{#if system.npcFeatures.reactive}}checked{{/if}}> Reativo: recupera a reação no início de cada turno</label>
+            <label>Resist. lendárias atuais<input type="number" min="0" name="system.npcFeatures.legendaryResistance.value" value="{{system.npcFeatures.legendaryResistance.value}}"></label>
+            <label>Máximo de resistências<input type="number" min="0" name="system.npcFeatures.legendaryResistance.max" value="{{system.npcFeatures.legendaryResistance.max}}"></label>
+            <label>Regeneração (PV/turno)<input type="number" min="0" name="system.npcFeatures.regeneration" value="{{system.npcFeatures.regeneration}}"></label>
+            <label>Sentidos<input name="system.senses" value="{{system.senses}}" placeholder="Ex.: Percepção às cegas 9 m"></label>
+            <label class="op-checkbox"><input type="checkbox" name="system.npcFeatures.leaderAura.enabled" {{#if system.npcFeatures.leaderAura.enabled}}checked{{/if}}> Aura de Líder ativa</label>
+            <label>Grupo aliado da aura<input name="system.npcFeatures.leaderAura.affiliation" value="{{system.npcFeatures.leaderAura.affiliation}}"></label>
+            <label>Alcance (m) / Dado<input name="system.npcFeatures.leaderAura.dice" value="{{system.npcFeatures.leaderAura.dice}}"></label>
+          </div>
+
+          <div class="op-pip-actions" style="margin-top:8px;">
+            <button type="button" data-action="configureMitigation" {{#unless canUse}}disabled{{/unless}}>Defesas contra Dano</button>
+            {{#if npcSummary.mitigationSummary}}<small style="color:#4b3522;">{{npcSummary.mitigationSummary}}</small>{{/if}}
+          </div>
+        </section>
+
+        <section class="op-refsheet-paper op-span-all">
+          <h3><i class="fa-solid fa-khanda" aria-hidden="true"></i> Ataques e Ações Rápidas</h3>
+          <ul class="op-npc-action-list">
+            {{#each npcSummary.quickAttacks}}
+            <li class="op-npc-action-row" data-item-id="{{id}}">
+              <div>
+                <strong>{{name}}</strong>
+                <small>{{meta}}</small>
+              </div>
+              <div class="op-npc-action-buttons">
+                <button type="button" class="is-primary" data-action="useItem" data-item-id="{{id}}" {{#unless @root.canUse}}disabled{{/unless}}>Usar{{#if cost}} · {{cost}} PP{{/if}}</button>
+                <button type="button" data-action="showItemDescription" data-item-id="{{id}}" aria-label="Chat"><i class="fa-solid fa-comment" aria-hidden="true"></i></button>
+                <button type="button" data-action="editItem" data-item-id="{{id}}" aria-label="Editar"><i class="fa-solid fa-book-open" aria-hidden="true"></i></button>
+              </div>
+            </li>
+            {{else}}
+            <li class="op-refsheet-empty">Nenhum ataque ou técnica ofensiva adicionada. Adicione armas ou técnicas nas abas acima.</li>
+            {{/each}}
+          </ul>
+        </section>
+
+        <section class="op-refsheet-paper op-span-all">
+          <h3><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> Perícias do Bloco</h3>
+          <div class="op-npc-skill-grid">
+            {{#each skillGroups}}
+              {{#each skills}}
+              <div class="op-npc-skill-item">
+                {{#if @root.editable}}<input type="checkbox" name="system.skills.{{id}}.proficient" {{#if manualProficient}}checked{{/if}} aria-label="Proficiência em {{label}}">{{/if}}
+                <button type="button" data-action="rollSkill" data-skill="{{id}}" {{#unless @root.canUse}}disabled{{/unless}}>{{label}} ({{abbreviation}})</button>
+                <span class="op-skill-mod" title="Passivo {{passive}} · {{calculation}}">{{signedTotal}}</span>
+              </div>
+              {{/each}}
+            {{/each}}
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section data-op-tab="features" aria-label="Características" {{#unless active.features}}hidden{{/unless}}>
+      <div class="op-pip-actions" style="margin-bottom:8px;">
+        <button type="button" class="op-area-evasion" data-action="toggleAreaEvasion" aria-pressed="{{areaEvasionActive}}" {{#unless canUse}}disabled{{/unless}}>Antevisão Sobrenatural: {{#if areaEvasionActive}}ativa{{else}}inativa{{/if}}</button>
+      </div>
+      {{> "systems/oprpg-native/templates/groups.hbs" groups=featureGroups}}
+    </section>
+
+    <section data-op-tab="techniques" aria-label="Técnicas" {{#unless active.techniques}}hidden{{/unless}}>
+      {{> "systems/oprpg-native/templates/legacy/techniques.hbs"}}
+    </section>
+
+    <section data-op-tab="powers" aria-label="Haki" {{#unless active.powers}}hidden{{/unless}}>
+      <article class="op-card">
+        <h3>Haki · {{system.haki.stage}}</h3>
+        <p class="op-hint">Pontos de Escudo: {{system.haki.shield}} / {{system.haki.shieldMax}}. Renovação após dez minutos sem usar Armamento.</p>
+        {{#if system.haki.shieldMax}}<button type="button" data-action="renewHakiShield">Renovar escudo</button>{{/if}}
+        <div class="op-haki-talents">
+          {{#each learnedHaki}}
+          <div class="op-step-row">
+            <span><strong>{{name}}</strong><small>Forma {{rank}}{{#if max}} · {{remaining}} / {{max}} usos{{/if}}{{#if cost}} · {{cost}} PP{{/if}}</small></span>
+            <button type="button" data-action="operateHaki" data-item-id="{{id}}" {{#if toggle}}aria-pressed="{{active}}"{{/if}}>{{#if reference}}Consultar{{else}}{{#if toggle}}{{#if active}}Desmarcar ativo{{else}}Marcar ativo{{/if}}{{else}}Registrar uso{{/if}}{{/if}}</button>
+          </div>
+          {{/each}}
+        </div>
+        {{#if isGM}}
+          <button type="button" data-action="awardAmbition">Conceder PA</button>
+          <label class="op-checkbox"><input type="checkbox" name="system.haki.awakened" {{#if system.haki.awakened}}checked{{/if}}> Despertar autorizado</label>
+          <label class="op-checkbox"><input type="checkbox" name="system.haki.kingAllowed" {{#if system.haki.kingAllowed}}checked{{/if}}> Haki do Rei autorizado</label>
+        {{/if}}
+        <div class="op-compact-form-grid" style="margin-top:8px;">
+          <label>PA ociosos<input type="number" name="system.haki.unspent" value="{{system.haki.unspent}}" min="0"></label>
+          <label>PA em Armamento<input type="number" name="system.haki.armament" value="{{system.haki.armament}}" min="0"></label>
+          <label>PA em Observação<input type="number" name="system.haki.observation" value="{{system.haki.observation}}" min="0"></label>
+          <label>PA em Rei<input type="number" name="system.haki.king" value="{{system.haki.king}}" min="0"></label>
+        </div>
+      </article>
+      {{> "systems/oprpg-native/templates/groups.hbs" groups=powerGroups}}
+    </section>
+
+    <section data-op-tab="inventory" aria-label="Inventário" {{#unless active.inventory}}hidden{{/unless}}>
+      <div class="op-pip-actions" style="margin-bottom:8px;">
+        <button type="button" data-action="browseInventory">Adicionar item do catálogo / da mesa</button>
+      </div>
+      <article class="op-card"><h3>Dinheiro</h3><label>฿<input type="number" name="system.currency" value="{{system.currency}}" min="0"></label></article>
+      {{> "systems/oprpg-native/templates/groups.hbs" groups=inventoryGroups}}
+    </section>
+
+    <section data-op-tab="fruit" aria-label="Akuma no Mi" {{#unless active.fruit}}hidden{{/unless}}>
+      <article class="op-card">
+        <h3>Akuma no Mi</h3>
+        <button type="button" data-action="configureFruit">Fruto, formas e traços</button>
+        <div class="op-compact-form-grid" style="margin-top:8px;">
+          <label>Fruto<input type="text" name="system.fruit.name" value="{{system.fruit.name}}"></label>
+          <label>Estágio<input type="text" name="system.fruit.stage" value="{{system.fruit.stage}}"></label>
+        </div>
+        <label>Transformações e anotações<textarea name="system.fruit.notes">{{system.fruit.notes}}</textarea></label>
+      </article>
+      {{> "systems/oprpg-native/templates/groups.hbs" groups=fruitGroups}}
+    </section>
+
+    <section data-op-tab="training" aria-label="Treinamentos" {{#unless active.training}}hidden{{/unless}}>
+      {{> "systems/oprpg-native/templates/groups.hbs" groups=trainingGroups}}
+    </section>
+
+    <section data-op-tab="professions" aria-label="Profissões" {{#unless active.professions}}hidden{{/unless}}>
+      {{> "systems/oprpg-native/templates/groups.hbs" groups=professionGroups}}
+    </section>
+
+    <section data-op-tab="effects" aria-label="Efeitos" {{#unless active.effects}}hidden{{/unless}}>
+      <article class="op-card">
+        <h3>Efeitos ativos e condições</h3>
+        <div class="op-pip-actions" style="margin-bottom:8px;">
+          <button type="button" data-action="configureSituations">Situações da cena</button>
+          {{#if canUse}}<button type="button" data-action="createEffect">Criar modificador</button>{{/if}}
+        </div>
+        <ul class="op-effects">
+          {{#each effects}}
+          <li>
+            <img src="{{img}}" alt="">
+            <span><strong>{{name}}</strong> · {{#if disabled}}desativado{{else}}ativo{{/if}}{{#if origin}} · {{origin}}{{/if}} · {{duration}}</span>
+            {{#if editable}}
+              <button type="button" data-action="editEffect" data-effect-id="{{id}}" data-effect-uuid="{{uuid}}">Editar</button>
+              <button type="button" data-action="toggleEffect" data-effect-id="{{id}}" data-effect-uuid="{{uuid}}">Alternar</button>
+              <button type="button" data-action="deleteEffect" data-effect-id="{{id}}" data-effect-uuid="{{uuid}}" aria-label="Remover efeito {{name}}">Remover</button>
+            {{/if}}
+          </li>
+          {{else}}
+          <li class="op-hint">Nenhum efeito registrado.</li>
+          {{/each}}
+        </ul>
+      </article>
+    </section>
+
+    <section data-op-tab="personal" aria-label="Personalização" {{#unless active.personal}}hidden{{/unless}}>
+      <article class="op-card">
+        <h3>Anotações e História</h3>
+        <label>Personalidade<textarea name="system.personal.personality">{{system.personal.personality}}</textarea></label>
+        <label>Anotações<textarea name="system.personal.notes">{{system.personal.notes}}</textarea></label>
+        <label>História<textarea name="system.identity.biography">{{system.identity.biography}}</textarea></label>
+      </article>
+    </section>
+  </div>
+</div>

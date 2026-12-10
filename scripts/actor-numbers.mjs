@@ -1,0 +1,20 @@
+import {swordsmanExhaustion} from './swordsman-rules.mjs';
+import {activeItemRules} from './item-rules.mjs';
+import {fruitPhysicalModifier} from './fruit-rules.mjs';
+import {ATTRIBUTES,attributeModifier,proficiencyBonus} from "./rules.mjs";
+const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
+export function actorNumbers(system,type="character") {
+  const exhaustion=finite(swordsmanExhaustion(system),0);
+  const level=finite(system.progression?.level,1);
+  const proficiency=Number.isFinite(system.proficiency?.bonus)?system.proficiency.bonus:type==="npc"?finite(system.proficiencyOverride,0):proficiencyBonus(level);
+  const attributes=Object.fromEntries(Object.entries(ATTRIBUTES).map(([id,label])=>{
+    const source=system.attributes?.[id]??{};
+    const base=finite(source.base,10);
+    const modifier=finite(source.modifier,attributeModifier(base));
+    const testModifier=fruitPhysicalModifier(system.parent,id,modifier);
+    const save=(Number.isFinite(source.saveOverride)?source.saveOverride:testModifier+finite(source.saveBonus,0)+(source.saveProficient?Math.floor(proficiency*(source.saveMultiplier??1)):0))-2*exhaustion;
+    return [id,{...source,base,modifier,testModifier,label,saveTotal:save,signedModifier:modifier>=0?`+${modifier}`:String(modifier)}];
+  }));
+  const initiativeBonus=activeItemRules(system,[...(system.parent?.items??[])]).filter(rule=>rule.kind==='attributeBonus'&&rule.key==='dexterity').reduce((sum,rule)=>sum+rule.value,0);
+  return {attributes,proficiency,exhaustion,initiative:attributes.dexterity.modifier+initiativeBonus-2*exhaustion};
+}
