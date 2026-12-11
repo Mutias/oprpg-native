@@ -488,9 +488,21 @@ export class OPRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       configureUse:guarded(function(_event,target){return activityUseDialog(this.item,{saveOnly:true,variantId:target?.dataset.variantId!==undefined?(target.dataset.variantId||null):this.selectedVariant});}),
       useWithOptions:guarded(function(){return activityUseDialog(this.item,{configure:true,variantId:this.selectedVariant,sheetToken:issueSheetRollToken()});}),
       editDamage:guarded(function(){return damageEditor(this.item,this.selectedVariant);}),
+      viewImage:guarded(function(){
+        const Popout=foundry.applications?.apps?.ImagePopout??globalThis.ImagePopout;
+        if(!Popout)return;
+        return new Popout({src:this.item.img||'icons/svg/item-bag.svg',uuid:this.item.uuid,window:{title:this.item.name}}).render({force:true});
+      }),
     }
 
   };
+  _getHeaderControls(){
+    const controls=super._getHeaderControls?.()??[];
+    if(this.item?.img&&!controls.some(c=>c.action==='viewImage')){
+      controls.push({icon:'fa-solid fa-image',label:'Ver imagem',action:'viewImage'});
+    }
+    return controls;
+  }
   static PARTS = {body: {template: "systems/oprpg-native/templates/item.hbs", scrollable: [""]}};
   async _onRender(context,options){
     await super._onRender(context,options);

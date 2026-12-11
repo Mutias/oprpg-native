@@ -2,7 +2,7 @@
   "id": "oprpg-native",
   "title": "One Piece RPG",
   "description": "OP RPG nativo: ficha clássica, árvore de Haki, raças e estilos oficiais, descrições das regras e imagens de conteúdo.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "url": "https://github.com/Mutias/oprpg-native",
   "manifest": "https://github.com/Mutias/oprpg-native/releases/latest/download/system.json",
   "download": "https://github.com/Mutias/oprpg-native/releases/latest/download/oprpg-native.zip",
