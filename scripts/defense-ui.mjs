@@ -7,6 +7,7 @@ import {CATALOG} from './catalog.mjs';
 import {nativePrompt} from './dialog-ui.mjs';
 import {actorCommand} from './services.mjs';
 import {timedBoundary,lifecycleOf} from './lifecycle.mjs';
+import {atiradorHasGunFuDefense,hasAtiradorPath} from './atirador-rules.mjs';
 
 const esc=value=>foundry.utils.escapeHTML(String(value??''));
 export function setDefenseParry(actor,{free=false,end=false}={}){
@@ -38,7 +39,7 @@ export async function configureDefense(actor){
  const weapons=[...new Set([...CATALOG,...actor.items].filter(item=>item.type==='weapon').map(item=>item.system.identifier||item.name))].sort();
  const favoriteValue=CATALOG.find(item=>item.type==='weapon'&&(item.name===style.favorite||item.system.identifier===style.favorite))?.system.identifier??style.favorite;
  if(favoriteValue&&!weapons.includes(favoriteValue))weapons.unshift(favoriteValue);
- const choices={auto:'Automático · maior CR das HB disponíveis',normal:'Padrão · 10 + Destreza',...(defenseFeature(actor,'corpo-de-guerreiro')?{warrior:'Corpo de Guerreiro'}:{}),...(defenseFeature(actor,'defesa-ofensiva')?{offensive:'Defesa Ofensiva'}:{}),manual:'CR manual · sem atributos automáticos'};
+ const choices={auto:'Automático · maior CR das HB disponíveis',normal:'Padrão · 10 + Destreza',...(defenseFeature(actor,'corpo-de-guerreiro')?{warrior:'Corpo de Guerreiro'}:(atiradorHasGunFuDefense(actor)||hasAtiradorPath(actor,'duelista'))?{warrior:'Gun-Fu · Corpo de Guerreiro (Defesa Aprimorada)'}:{}),...(defenseFeature(actor,'defesa-ofensiva')?{offensive:'Defesa Ofensiva'}:{}),manual:'CR manual · sem atributos automáticos'};
  const select=(map,value)=>Object.entries(map).map(([key,label])=>`<option value="${esc(key)}" ${key===value?'selected':''}>${esc(label)}</option>`).join('');
  const parry=Boolean(parryEffect(actor)),reserve=actor.system.resources.find(row=>row.id==='basic-defense:aparar');
  const buttons=defenseFeature(actor,'defesa-ofensiva')?(parry?[{action:'endParry',label:'Encerrar Aparar',callback:async()=>{await setDefenseParry(actor,{end:true});return null;}}]:[{action:'parry',label:'Aparar · reação',callback:async()=>{await setDefenseParry(actor);return null;}},...(actor.system.progression.level>=7?[{action:'freeParry',label:`Aparar Aprimorado · ${reserve?.value??3}/3`,callback:async()=>{await setDefenseParry(actor,{free:true});return null;}}]:[])]):[];

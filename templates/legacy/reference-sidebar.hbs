@@ -1,8 +1,12 @@
 <aside class="op-refsheet-sidebar" aria-label="Identidade e estado do personagem">
   <div class="op-refsheet-portrait" style="--op-portrait-fit:{{portraitFit}}">
-    <img src="{{portraitImage}}" alt="Retrato de {{actor.name}}" {{#if editable}}data-action="editPortrait"{{/if}}>
-    {{#if editable}}<button type="button" data-action="editPortrait" aria-label="Editar retrato" class="unbutton"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>{{/if}}
-    <button type="button" class="unbutton op-refsheet-portrait-switch" data-action="togglePortrait">{{#if tokenPortrait}}Mostrar retrato{{else}}Mostrar token{{/if}}</button>
+    <img src="{{portraitImage}}" alt="{{#if tokenPortrait}}Token{{else}}Imagem do personagem{{/if}} de {{actor.name}}" {{#if editable}}data-action="editPortrait"{{/if}}>
+    {{#if editable}}<button type="button" data-action="editPortrait" aria-label="{{#if tokenPortrait}}Editar imagem do token{{else}}Editar imagem do personagem{{/if}}" title="{{#if tokenPortrait}}Editar imagem do token{{else}}Editar imagem do personagem{{/if}}" class="unbutton"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>{{/if}}
+    <button type="button" class="unbutton op-refsheet-portrait-switch" role="switch" aria-checked="{{#if tokenPortrait}}true{{else}}false{{/if}}" aria-label="{{#if tokenPortrait}}Exibindo Token — clique para alternar para Personagem{{else}}Exibindo Personagem — clique para alternar para Token{{/if}}" title="{{#if tokenPortrait}}Imagem do Token (clique para alternar para Personagem){{else}}Imagem do Personagem (clique para alternar para Token){{/if}}" data-action="togglePortrait">
+      <span class="op-switch-label {{#unless tokenPortrait}}is-active{{/unless}}">Personagem</span>
+      <span class="op-switch-track" aria-hidden="true"><span class="op-switch-thumb"></span></span>
+      <span class="op-switch-label {{#if tokenPortrait}}is-active{{/if}}">Token</span>
+    </button>
   </div>
   <div class="op-refsheet-identity">{{#if editable}}<label><span class="sr-only">Nome do personagem</span><input name="name" value="{{actor.name}}"></label>{{else}}<h2>{{actor.name}}</h2>{{/if}}{{#if system.identity.epithet}}<p class="op-refsheet-epithet">{{system.identity.epithet}}</p>{{/if}}</div>
   {{> "systems/oprpg-native/templates/legacy/reference-class-controls.hbs"}}

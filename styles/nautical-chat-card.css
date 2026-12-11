@@ -728,6 +728,16 @@ li.chat-message.message.op-has-nautical-card,
   text-align: center;
 }
 
+.op-nautical-card .op-nautical-notice-trigger {
+  padding: 5px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(122, 27, 23, 0.35);
+  border-left: 3px solid #7a1b17;
+  background: rgba(122, 27, 23, 0.08);
+  color: #2f1709;
+  text-align: left;
+}
+
 .op-nautical-card .op-chat-automatic {
   font: 700 13px/1.2 OPSlab, Georgia, serif;
   color: #241207;

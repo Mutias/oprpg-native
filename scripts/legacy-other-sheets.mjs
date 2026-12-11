@@ -25,8 +25,10 @@ import {activityFor,grantTemporary} from './services.mjs';
 import {damagePreview} from './presentation/damage-preview.mjs';
 import {techniqueRollPreview} from './presentation/technique-list.mjs';
 import {DAMAGE_TYPES} from './engine.mjs';
+import {npcHakiSummary,toggleNpcHakiFeature,toggleNpcHakiCoating,useNpcHakiFeature} from './npc-haki.mjs';
 
 const esc=value=>foundry.utils.escapeHTML(String(value??''));
+const fmtSigned=value=>Number.isFinite(Number(value))?`${Number(value)>=0?'+':''}${Number(value)}`:'—';
 const MEDALLIONS={strength:'fa-hand-fist',dexterity:'fa-person-running',constitution:'fa-shield-heart',wisdom:'fa-eye',will:'fa-fire-flame-curved',presence:'fa-crown'};
 const FORTIFICATIONS={none:'Nenhuma',steel:'Aço',tempered:'Aço temperado'};
 const fmtBerries=value=>Number(value||0).toLocaleString('pt-BR');
@@ -191,20 +193,71 @@ export function buildNpcSummary(actor,context={}){
   const combatState=system.combat?.state??{};
   const reactive=Boolean(system.npcFeatures?.reactive);
   const reactionAvailable=reactive&&ctx?combatState.reactionEpoch!==ctx.globalEpoch||!combatState.reactionUsed:!combatState.reactionUsed;
+  const stripHtml=html=>String(html??'').replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
   const formatItem=item=>{
     const selected=item.system?.activity?activityFor(item):{activity:null,resolution:null};
     const preview=damagePreview(item);
     const roll=selected.activity?techniqueRollPreview(system,actor.type,selected):'';
     const range=selected.activity?.range||'—';
-    const meta=[roll,preview.hasDamage?preview.damage:'',range!=='—'?range:''].filter(Boolean).join(' · ')||(selected.activity?.activation==='legendary'?'Ação Lendária':selected.activity?.activation==='reaction'?'Reação':'Ativação');
-    return {id:item.id,name:item.name,meta,cost:selected.activity?.powerCost||0,canUse:Boolean(item.system?.activity)&&item.system.activity.activation!=='passive'};
+    const act=selected.activity?.activation??item.system?.activity?.activation??'passive';
+    const uses=item.system?.uses;
+    const usesLabel=uses?.recovery==='recharge'
+      ?`Recarga ${uses.rechargeThreshold??5}–6`
+      :(uses?.max>0?`${uses.value}/${uses.max}${uses.recovery==='day'?'/dia':uses.recovery==='short'?'/enc.':''}`:'');
+    const hasDamage=Boolean(preview.damage&&preview.damage!=='—'&&preview.damage!=='Configurar dano');
+    const damageBadge=hasDamage?preview.damage.replace(/\n/g,' + '):'';
+    const rollBadge=roll&&roll!=='—'?roll:'';
+    const gradeLabel=item.type==='technique'&&item.system?.grade?`${item.system.grade}º Grau`:'';
+    const rangeBadge=range&&range!=='—'?range:'';
+    const legendaryCost=item.system?.resolution?.legendaryCost>1?item.system.resolution.legendaryCost:0;
+    const cost=selected.activity?.powerCost||0;
+    const meta=[gradeLabel,rollBadge,damageBadge,rangeBadge,usesLabel].filter(Boolean).join(' · ')||(act==='legendary'?'Ação Lendária':act==='reaction'?'Reação':act==='bonus'?'Ação Bônus':act==='powerful'?'Ação Poderosa':act==='action'?'Ação':'Passivo');
+    const summary=stripHtml(item.system?.description);
+    const isRollable=Boolean(item.system?.activity)&&act!=='passive'&&(['attack','save','healing'].includes(selected.resolution?.kind)||cost>0||(uses?.max??0)>0);
+    return {
+      id:item.id,
+      name:item.name,
+      meta,
+      gradeLabel,
+      rollBadge,
+      damageBadge,
+      rangeBadge,
+      usesLabel,
+      legendaryCost,
+      activation:act,
+      summary,
+      cost,
+      isRollable,
+      canUse:Boolean(item.system?.activity)&&act!=='passive'
+    };
   };
+  const allFormatted=items.map(formatItem);
   const legendaryItems=items.filter(item=>item.type==='legendary'||item.system?.activity?.activation==='legendary').map(formatItem);
-  const reactionItems=items.filter(item=>item.system?.activity?.activation==='reaction').map(formatItem);
-  const quickAttacks=items.filter(item=>item.type==='weapon'||(['technique','feature'].includes(item.type)&&item.system?.activity&&item.system.activity.activation!=='passive'&&['attack','save'].includes(item.system.resolution?.kind))).map(formatItem);
+  const legendaryIds=new Set(legendaryItems.map(i=>i.id));
+  const reactionItems=items.filter(item=>!legendaryIds.has(item.id)&&item.system?.activity?.activation==='reaction').map(formatItem);
+  const bonusActions=allFormatted.filter(e=>!legendaryIds.has(e.id)&&e.activation==='bonus');
+  const powerfulItems=allFormatted.filter(e=>!legendaryIds.has(e.id)&&e.activation==='powerful');
+  const actionItems=allFormatted.filter(e=>!legendaryIds.has(e.id)&&(e.activation==='action'||(items.find(it=>it.id===e.id)?.type==='weapon'&&!['bonus','powerful','reaction','passive'].includes(e.activation))));
+  const quickAttacks=actionItems;
+  const actionAttacks=actionItems;
+  const powerfulActions=powerfulItems;
+  const aspectItems=items.filter(item=>!legendaryIds.has(item.id)&&item.type==='feature'&&(!item.system?.activity||item.system.activity.activation==='passive')).map(formatItem);
   const mit=system.damageMitigation??{};
   const fmtTypes=list=>(list??[]).map(key=>DAMAGE_TYPES[key]??key).join(', ');
   const mitigationParts=[mit.resistances?.length?`Resist.: ${fmtTypes(mit.resistances)}`:'',mit.immunities?.length?`Imun.: ${fmtTypes(mit.immunities)}`:'',mit.vulnerabilities?.length?`Vuln.: ${fmtTypes(mit.vulnerabilities)}`:''].filter(Boolean);
+  const saveSummary=(context.attributes??[]).filter(a=>a.manualProficient||a.grantedProficiency).map(a=>({id:a.id,label:a.label,abbreviation:a.abbreviation,saveTotal:a.saveTotal,signedSaveTotal:fmtSigned(a.saveTotal)}));
+  const notableSkills=(context.skillGroups??[]).flatMap(g=>g.skills).filter(s=>s.manualProficient||s.bonus||Number.isFinite(s.override));
+  const walkDist=Number(system.effectiveMovement??system.movement?.distance??0);
+  const swimDist=Number(system.movement?.swimming??0);
+  const flyDist=Number(system.movement?.flying??0);
+  const climbDist=Number(system.movement?.climbing??0);
+  const moveParts=[];
+  if(walkDist>0||(swimDist<=0&&flyDist<=0&&climbDist<=0))moveParts.push(`${walkDist||9} m`);
+  if(swimDist>0)moveParts.push(`Nado ${swimDist} m`);
+  if(flyDist>0)moveParts.push(`Voo ${flyDist} m`);
+  if(climbDist>0)moveParts.push(`Escalada ${climbDist} m`);
+  const npcHaki=npcHakiSummary(actor);
+  const conditionImmunities=String(system.conditionImmunities??'').trim();
   return {
     legendaryValue,
     legendaryMax,
@@ -219,7 +272,18 @@ export function buildNpcSummary(actor,context={}){
     reactionModeLabel:reactive?'Reativo (1/turno)':'1 por rodada',
     legendaryItems,
     reactionItems,
+    actionItems,
+    powerfulItems,
     quickAttacks,
+    actionAttacks,
+    powerfulActions,
+    bonusActions,
+    aspectItems,
+    saveSummary,
+    notableSkills,
+    movementSummary:moveParts.join(' · '),
+    npcHaki,
+    conditionImmunities,
     mitigationSummary:mitigationParts.join(' · ')
   };
 }
@@ -276,17 +340,23 @@ export class OriginalLayoutNPCSheet extends OriginalLayoutActorSheet{
       rechargeLegendaryActions:async function(){try{return await rechargeNpcLegendaryActions(this.actor);}catch(error){ui.notifications.error(error.message);}},
       spendLegendaryResistance:async function(){try{return await spendNpcLegendaryResistance(this.actor);}catch(error){ui.notifications.error(error.message);}},
       restoreLegendaryResistance:async function(){try{return await restoreNpcLegendaryResistance(this.actor);}catch(error){ui.notifications.error(error.message);}},
-      toggleNpcReaction:async function(){try{return await toggleNpcReactionState(this.actor);}catch(error){ui.notifications.error(error.message);}}
+      toggleNpcReaction:async function(){try{return await toggleNpcReactionState(this.actor);}catch(error){ui.notifications.error(error.message);}},
+      toggleNpcHakiFeature:async function(_e,t){try{return await toggleNpcHakiFeature(this.actor,t.dataset.featureId);}catch(error){ui.notifications.error(error.message);}},
+      toggleNpcHakiCoating:async function(){try{return await toggleNpcHakiCoating(this.actor);}catch(error){ui.notifications.error(error.message);}},
+      useNpcHakiFeature:async function(_e,t){try{return await useNpcHakiFeature(this.actor,t.dataset.featureId);}catch(error){ui.notifications.error(error.message);}}
     }
   };
   static PARTS={body:{...OriginalLayoutActorSheet.PARTS.body,template:'systems/oprpg-native/templates/legacy/npc.hbs',templates:[...OriginalLayoutActorSheet.PARTS.body.templates,'systems/oprpg-native/templates/legacy/npc-header.hbs'],scrollable:['.op-npc-body']}};
   async _prepareContext(options){
     const context=await super._prepareContext(options),system=this.actor.system;
     const hakiShieldMax=Number(system.haki?.shieldMax??0);
-    context.attributes=(context.attributes??[]).map(attribute=>({...attribute,medallion:MEDALLIONS[attribute.id]??'fa-diamond'}));
+    context.attributes=(context.attributes??[]).map(attribute=>({...attribute,signedSaveTotal:fmtSigned(attribute.saveTotal),medallion:MEDALLIONS[attribute.id]??'fa-diamond'}));
     context.skillGroups=(context.skillGroups??[]).map(group=>({...group,skills:group.skills.map(skill=>({...skill,signedTotal:Number.isFinite(skill.total)?(skill.total>=0?'+':'')+skill.total:'—'}))}));
     context.referenceHakiShield=Boolean(system.haki?.active?.includes('endurecimento-defensivo')||hakiShieldMax>0);
     context.referenceShieldPercent=Math.max(0,Math.min(100,100*(system.haki?.shield??0)/(hakiShieldMax||1)));
+    const tabLabels={details:'Bloco',powers:'Haki',effects:'Itens & Efeitos',personal:'Notas'};
+    const visibleTabs=['details','powers','effects','personal'];
+    context.tabs=visibleTabs.map(id=>({id,label:tabLabels[id],active:Boolean(context.active?.[id])}));
     context.npcSummary=buildNpcSummary(this.actor,context);
     return context;
   }

@@ -1,5 +1,6 @@
 import {DAMAGE_TYPES} from './engine.mjs';
 import {actorCommand} from './services.mjs';
+import {postNauticalNotice} from './nautical-chat-card.mjs';
 import {combatContext,activationPlan} from './combat-rules.mjs';
 import {timedBoundary,lifecycleOf,canConcentrate} from './lifecycle.mjs';
 import {SWORDSMAN,POSTURES,swordsmanLevel,swordsmanState,swordsmanLearned,swordsmanPosture,swordsmanWielded,swordsmanPrimary,swordsmanEffect,swordsmanKokuto,cuttingWeapon,stolenSwordTechnique,swordTechnique,swordsmanRestEpoch} from './swordsman-rules.mjs';
@@ -53,6 +54,10 @@ export async function performSwordsman(actor,action,options={}){
    feature('rokutoryu');if(!swordsmanPosture(actor,'rokutoryu')||!canConcentrate(actor))throw new Error('Rokutoryu e concentração são necessários.');
    if(lifecycleOf(actor).concentration)throw new Error('Encerre a concentração atual antes de se fixar à superfície.');
    effect=swordEffectData(actor,'cling',{name:'Rokutoryu · superfície vertical',seconds:60,concentrationId:requestId});updates['flags.oprpg-native.lifecycle']={...lifecycleOf(actor),concentration:{id:requestId,itemUUID:item.uuid,name:item.name}};
+  }else if(action==='containment'){
+   feature('consciencia-expandida',6);if(!swordsmanWielded(actor).length)throw new Error('Empunhe uma arma cortante.');
+   const target=options.targetUUID?await fromUuid(options.targetUUID):null;
+   operation=followup('');operation.note=target?`Corte de Contenção contra ${target.name}: ataque comum sem causar dano reduz o deslocamento do alvo pela metade.`:'Corte de Contenção: ataque comum sem causar dano reduz o deslocamento do alvo pela metade.';
   }else if(action==='world'){
    feature('consciencia-expandida',2);if(!swordsmanWielded(actor).length)throw new Error('Empunhe uma arma cortante.');
    const sizes={small:[2,0,0,0],medium:[6,1,0,0],large:[13,2,1,30],immense:[16,3,1,60]},rule=sizes[options.size];if(!rule||level<rule[0])throw new Error('Tamanho acima da capacidade atual.');
@@ -96,8 +101,13 @@ export async function performSwordsman(actor,action,options={}){
   const created=effect?await actor.createEmbeddedDocuments('ActiveEffect',[effect]):[];
   try{await actor.update(updates);}catch(error){if(created.length)await actor.deleteEmbeddedDocuments('ActiveEffect',created.map(effect=>effect.id));throw error;}
   if(removeEffect)await actor.deleteEmbeddedDocuments('ActiveEffect',[removeEffect]);if(removeStatus)await actor.toggleStatusEffect(removeStatus,{active:false});
-  const data={speaker:ChatMessage.getSpeaker({actor}),content:`<article class="oprpg-chat"><h3>${foundry.utils.escapeHTML(item.name)}</h3><p>${cost} PP gastos.</p><p>${foundry.utils.escapeHTML(operation?.note??effect?.name??'Característica registrada.')}</p>${operation?.activity.damageFormula?`<p>Dano: ${foundry.utils.escapeHTML(operation.activity.damageFormula)}. O Narrador resolve os alvos pelo cartão.</p>`:''}</article>`,flags:{'oprpg-native':{actorUUID:actor.uuid,requestId,operation}}};
-  try{if(operation?.activity.damageFormula)await new Roll(operation.activity.damageFormula).toMessage(data);else{ChatMessage.applyMode(data);await ChatMessage.create(data);}}catch(error){return {committed:true,deliveryError:error.message,operation};}return {committed:true,operation};
+  const lines=[
+    `${cost} PP gastos.`,
+    operation?.note??effect?.name??'Característica registrada.',
+    ...(operation?.activity.damageFormula?[`Dano: ${operation.activity.damageFormula}. O Narrador resolve os alvos pelo cartão.`]:[])
+  ];
+  const dmgRoll=operation?.activity.damageFormula?new Roll(operation.activity.damageFormula):null;
+  try{await postNauticalNotice(actor,{title:item.name,lines,roll:dmgRoll,category:'feature',flags:{'oprpg-native':{actorUUID:actor.uuid,requestId,operation}}});}catch(error){return {committed:true,deliveryError:error.message,operation};}return {committed:true,operation};
  });
 }
 export async function executeSwordSentence(actor,target){

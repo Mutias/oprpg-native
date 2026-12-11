@@ -1108,20 +1108,18 @@ export class OPRPGCombatHud extends BaseApplicationV2 {
     const latencyEl = globalThis.document?.getElementById?.('latency');
     const hotbarEl = globalThis.document?.getElementById?.('hotbar');
     const chatMsgEl = globalThis.document?.getElementById?.('chat-message');
-    const chatNotifEl = globalThis.document?.getElementById?.('chat-notifications');
     const sidebarEl = globalThis.document?.getElementById?.('sidebar');
 
     const playersRect = playersEl?.getBoundingClientRect?.() ?? null;
     const latencyRect = latencyEl?.getBoundingClientRect?.() ?? null;
     const hotbarRect = hotbarEl?.getBoundingClientRect?.() ?? null;
     const chatMsgRect = chatMsgEl?.getBoundingClientRect?.() ?? null;
-    const chatNotifRect = chatNotifEl?.getBoundingClientRect?.() ?? null;
     const sidebarRect = sidebarEl?.getBoundingClientRect?.() ?? null;
 
+    const isRectVisible = rect => Boolean(rect && rect.width > 0 && (rect.height === undefined || rect.height > 0));
     const rightCandidates = [
-      sidebarRect && sidebarRect.width > 0 ? Math.ceil(vw - sidebarRect.left + 8) : 0,
-      chatMsgRect && chatMsgRect.width > 0 ? Math.ceil(vw - chatMsgRect.left + 16) : 0,
-      chatNotifRect && chatNotifRect.width > 0 ? Math.ceil(vw - chatNotifRect.left + 16) : 0
+      isRectVisible(sidebarRect) ? Math.ceil(vw - sidebarRect.left + 8) : 0,
+      isRectVisible(chatMsgRect) ? Math.ceil(vw - chatMsgRect.left + 16) : 0
     ].filter(v => v > 0);
     const rightBeforeChat = rightCandidates.length ? Math.max(...rightCandidates) : (vw < 900 ? 12 : 330);
 
@@ -1148,8 +1146,13 @@ export class OPRPGCombatHud extends BaseApplicationV2 {
         bottomSafe = Math.max(54, Math.ceil(vh - playersRect.top + 10));
       }
       const avail = Math.max(320, vw - leftSafe - rightSafe);
-      fitScale = avail < 820 ? Math.max(0.7, avail / 820) : 1;
-      dockWidth = `min(820px, ${avail}px)`;
+      if (avail < 640) {
+        fitScale = Math.max(0.75, avail / 640);
+        dockWidth = '640px';
+      } else {
+        fitScale = 1;
+        dockWidth = `min(820px, ${avail}px)`;
+      }
     } else if (hudSize === 'medium') {
       if (hasPlayers && vw < 1020 && playersRect.top > 180) {
         leftSafe = vw < 760 ? 12 : 68;
@@ -1160,8 +1163,13 @@ export class OPRPGCombatHud extends BaseApplicationV2 {
         : Math.round(vw * 0.27);
       rightSafe = Math.max(rightBeforeChat, trashEdgeRight);
       const avail = Math.max(320, vw - leftSafe - rightSafe);
-      fitScale = avail < 900 ? Math.max(0.74, avail / 900) : 1;
-      dockWidth = `${avail}px`;
+      if (avail < 640) {
+        fitScale = Math.max(0.75, avail / 640);
+        dockWidth = '640px';
+      } else {
+        fitScale = 1;
+        dockWidth = `${avail}px`;
+      }
     } else {
       leftSafe = latencyRect && latencyRect.left > 0
         ? Math.max(12, Math.floor(latencyRect.left))
@@ -1171,8 +1179,13 @@ export class OPRPGCombatHud extends BaseApplicationV2 {
         ? Math.max(70, Math.ceil(vh - playersRect.top + 8))
         : 74;
       const avail = Math.max(320, vw - leftSafe - rightSafe);
-      fitScale = avail < 1040 ? Math.max(0.78, avail / 1040) : 1;
-      dockWidth = `${avail}px`;
+      if (avail < 640) {
+        fitScale = Math.max(0.75, avail / 640);
+        dockWidth = '640px';
+      } else {
+        fitScale = 1;
+        dockWidth = `${avail}px`;
+      }
     }
 
     root.style.setProperty('--op-hud-left', `${leftSafe}px`);
@@ -1982,4 +1995,14 @@ export function registerCombatHud() {
   globalThis.Hooks.on('renderTokenHUD', (tokenHud, html) => {
     injectTokenHudButton(tokenHud, html);
   });
+
+  const scheduleBoundsSync = () => {
+    const hud = getCombatHud();
+    hud.syncSafeBounds();
+    if (typeof globalThis.setTimeout === 'function') {
+      globalThis.setTimeout(() => hud.syncSafeBounds(), 60);
+    }
+  };
+  globalThis.Hooks.on('collapseSidebar', scheduleBoundsSync);
+  globalThis.Hooks.on('changeSidebarTab', scheduleBoundsSync);
 }

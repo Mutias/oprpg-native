@@ -10,24 +10,30 @@
       {{#if system.vitalityState.dead}}<span class="op-status-pill is-danger"><i class="fa-solid fa-skull" aria-hidden="true"></i> Morto</span>{{/if}}
     </div>
     <div class="op-entity-badges">
-      <span class="op-status-pill is-accent">INIMIGO / AMEAÇA</span>
+      <span class="op-status-pill is-accent">{{#if system.classification}}{{system.classification}}{{else}}NPC / AMEAÇA{{/if}}{{#if system.sizeLabel}} · {{system.sizeLabel}}{{/if}}</span>
       <span class="op-status-pill">XP {{system.rewardXP}}</span>
       <span class="op-status-pill">CD {{system.saveDifficulty}}</span>
       <span class="op-status-pill {{#if npcSummary.reactionAvailable}}is-good{{else}}is-warn{{/if}}">
         <i class="fa-solid fa-bolt" aria-hidden="true"></i>
-        {{#if npcSummary.reactionAvailable}}Reação Disponível{{else}}Reação Usada{{/if}} · {{npcSummary.reactionModeLabel}}
+        {{#if npcSummary.reactionAvailable}}Reação Disponível{{else}}Reação Usada{{/if}}{{#if npcSummary.reactive}} · Reativo{{/if}}
       </span>
       {{#if system.npcFeatures.leaderAura.enabled}}<span class="op-status-pill"><i class="fa-solid fa-crown" aria-hidden="true"></i> Aura {{system.npcFeatures.leaderAura.affiliation}} ({{system.npcFeatures.leaderAura.range}} m · {{system.npcFeatures.leaderAura.dice}})</span>{{/if}}
       {{#if system.npcFeatures.regeneration}}<span class="op-status-pill is-good"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Regenera +{{system.npcFeatures.regeneration}} PV/turno</span>{{/if}}
+      {{#each npcSummary.npcHaki.badges}}<span class="op-status-pill is-haki"><i class="fa-solid fa-fire" aria-hidden="true"></i> {{this}}</span>{{/each}}
     </div>
     {{#if editable}}
-    <div class="op-npc-header-meta">
-      <label>ND <input name="system.challenge" value="{{system.challenge}}"></label>
-      <label>XP <input type="number" min="0" name="system.rewardXP" value="{{system.rewardXP}}"></label>
-      <label>Proficiência <input type="number" min="0" name="system.proficiencyOverride" value="{{system.proficiencyOverride}}"></label>
-      <label>CD do bloco <input type="number" min="0" name="system.saveDifficulty" value="{{system.saveDifficulty}}"></label>
-      <label class="op-checkbox"><input type="checkbox" name="system.vitalityState.dead" {{#if system.vitalityState.dead}}checked{{/if}}> Morto</label>
-    </div>
+    <details class="op-npc-header-edit">
+      <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Editar dados do bloco</summary>
+      <div class="op-npc-header-meta">
+        <label>ND <input name="system.challenge" value="{{system.challenge}}"></label>
+        <label>XP <input type="number" min="0" name="system.rewardXP" value="{{system.rewardXP}}"></label>
+        <label>Proficiência <input type="number" min="0" name="system.proficiencyOverride" value="{{system.proficiencyOverride}}"></label>
+        <label>CD do bloco <input type="number" min="0" name="system.saveDifficulty" value="{{system.saveDifficulty}}"></label>
+        <label>Classificação <input name="system.classification" value="{{system.classification}}" placeholder="Ex.: Tipo C, Comum"></label>
+        <label>Tamanho <input name="system.sizeLabel" value="{{system.sizeLabel}}" placeholder="Ex.: Médio"></label>
+        <label class="op-checkbox"><input type="checkbox" name="system.vitalityState.dead" {{#if system.vitalityState.dead}}checked{{/if}}> Morto</label>
+      </div>
+    </details>
     {{/if}}
   </div>
   <div class="op-entity-top-actions">

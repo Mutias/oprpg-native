@@ -8,6 +8,7 @@ import {effectNames} from './guerrilheiro-rules.mjs';
 import {ATTRIBUTES,attributeModifier} from './rules.mjs';
 import {SKILLS} from './engine.mjs';
 import {contentLibrary,contentReference} from './content-library.mjs';
+import {classBannerArt} from './content-art.mjs';
 const copy=value=>JSON.parse(JSON.stringify(value));
 const integer=(value,min,max,label)=>{if(!Number.isInteger(value)||value<min||value>max)throw new Error(`${label} inválido.`);return value;};
 export const identifier=name=>String(name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -72,8 +73,11 @@ export function primaryStyle(system) {
 }
 export function headerImage(system) {
  if(system.appearance?.wallpaper)return system.appearance.wallpaper;
- const style=primaryStyle(system);if(style?.headerImage)return style.headerImage;
+ const style=primaryStyle(system);
  const key=style?.identifier||identifier(system.identity?.combatStyle||'default');
+ const banner=classBannerArt(key);
+ if(banner)return banner;
+ if(style?.headerImage)return style.headerImage;
  const file=key.startsWith('carateca')?'carateca':key.startsWith('okama')?'okama':key;
  return `/systems/oprpg-native/theme/classes/${file||'default'}.webp`;
 }

@@ -8,8 +8,55 @@ import {combatContext,activationPlan} from './combat-rules.mjs';
 import {activeItemRules} from './item-rules.mjs';
 import {conditionSet,conditionModifiers} from './conditions.mjs';
 import {movementSpeeds,movementPlan,movementCounterPlan,underwaterBudget} from './mechanics.mjs';
+import {postNauticalNotice} from './nautical-chat-card.mjs';
 
 export const COMMON_ACTIONS=Object.freeze({help:'Ajudar',dash:'Disparada',hide:'Esconder',dodge:'Esquivar',study:'Estudar',influence:'Influenciar',ready:'Preparar',search:'Procurar',useObject:'Usar um objeto',improvise:'Ação improvisada',release:'Executar ação preparada'});
+export const COMMON_ACTION_SPECS=Object.freeze({
+  help:{
+    summary:'Concede vantagem no próximo Teste de Atributo de um aliado (antes do seu próximo turno) ou na 1ª jogada de ataque comum contra um alvo a até 1,5 m.',
+    details:'<p><strong>Ajudar:</strong> Você presta ajuda a uma criatura para completar uma atividade (vantagem no próximo Teste de Atributo dela antes do seu próximo turno) ou auxilia um aliado contra um inimigo a até 1,5 m (vantagem na 1ª jogada de ataque comum do aliado contra o alvo antes do seu próximo turno).</p>'
+  },
+  dash:{
+    summary:'Adiciona +1× seu deslocamento máximo no turno atual (somado automaticamente ao contador de movimento).',
+    details:'<p><strong>Disparada:</strong> Você ganha deslocamento adicional equivalente ao seu valor de deslocamento atual após modificadores (ex.: 9 m passam a 18 m no turno).</p>'
+  },
+  hide:{
+    summary:'Realiza Teste de Atributo de Destreza (Furtividade) para ocultar sua posição.',
+    details:'<p><strong>Esconder:</strong> Faça um teste de <em>Destreza (Furtividade)</em> seguindo as regras do Capítulo 9. Em caso de sucesso, você recebe os benefícios de Atacante/Alvo Oculto.</p>'
+  },
+  dodge:{
+    summary:'Até seu próximo turno: ataques (comuns ou Técnicas) contra você têm desvantagem (se vir o atacante) e você tem vantagem em Salvaguardas de Destreza.',
+    details:'<p><strong>Esquivar:</strong> Foca-se totalmente em evitar ataques até o início do seu próximo turno. Perdido se você ficar Incapacitado ou se seu deslocamento cair para 0.</p>'
+  },
+  study:{
+    summary:'Realiza Teste de Atributo de Sabedoria (História, Investigação ou Natureza) para analisar pista, livro ou memória.',
+    details:'<p><strong>Estudar:</strong> <em>História</em> (eventos, guerras, memória), <em>Investigação</em> (armadilhas, códigos, enigmas, parafernálias) ou <em>Natureza</em> (fauna, flora e clima).</p>'
+  },
+  influence:{
+    summary:'Tenta impelir uma criatura usando Atuação, Enganação, Intimidação, Persuasão ou Provocação (CD 15 ou Sabedoria do alvo, o que for maior).',
+    details:'<p><strong>Influenciar:</strong> Criatura <em>Voluntária</em> atende sem teste; <em>Relutante</em> recusa sem teste; <em>Hesitante</em> exige teste (Amigável = vantagem; Indiferente = normal; Hostil = desvantagem em Presença).</p>'
+  },
+  ready:{
+    summary:'Define um gatilho perceptível para disparar uma ação comum ou movimento usando sua Reação até o início do próximo turno.',
+    details:'<p><strong>Preparar:</strong> Defina o gatilho e a ação (ou deslocamento) em resposta. Só é possível realizar 1 Reação por rodada. <em>Nota para Técnicas:</em> preparar uma Técnica também consome Ação Poderosa, PP e exige Concentração (não use este botão sozinho para Técnicas).</p>'
+  },
+  release:{
+    summary:'Consome sua Reação para executar a ação comum preparada quando o gatilho ocorrer.',
+    details:'<p><strong>Executar Ação Preparada:</strong> Ao ocorrer o gatilho definido, você pode optar por usar sua Reação imediatamente ou ignorar o gatilho.</p>'
+  },
+  search:{
+    summary:'Foca atenção para localizar algo não óbvio com Vontade (Percepção), Vontade (Intuição) ou Sabedoria (Sobrevivência).',
+    details:'<p><strong>Procurar:</strong> <em>Percepção</em> (criatura ou objeto escondido), <em>Intuição</em> (estado emocional) ou <em>Sobrevivência</em> (pegadas ou comida).</p>'
+  },
+  useObject:{
+    summary:'Interage com um objeto que exija ação ou com mais de um objeto no mesmo turno.',
+    details:'<p><strong>Usar um Objeto:</strong> Interagir com o primeiro objeto simples é parte do movimento/ataque; objetos complexos ou múltiplos objetos exigem esta ação.</p>'
+  },
+  improvise:{
+    summary:'Executa uma manobra fora das ações padrão, avaliada pelo Narrador quanto à possibilidade e ao teste necessário.',
+    details:'<p><strong>Ação Improvisada:</strong> Quebrar portas, intimidar, sentir fraquezas ou tentar manobras criativas conforme a arbitragem do Narrador.</p>'
+  }
+});
 function allowed(actor,movement=false){
   const conditions=conditionModifiers(conditionSet(actor.statuses,{...actor.system.vitality,dead:actor.system.vitalityState?.dead}),{});
   if(actor.type==='ship')throw new Error('Use as ações de embarcação para este documento.');
@@ -33,9 +80,18 @@ export function performCommonAction(actor,{action,useBonus=false,useBlessing=fal
     if(credit)leg.diableCredit={...credit,used:true};
     const sword=swordsmanLevel(actor.system)?{...swordsmanState(actor),worldPreparation:null}:null;
     await actor.update({'system.combat.state':plan.state,...(leg?{'flags.oprpg-native.blackleg':leg}:{}),...(sword?{'flags.oprpg-native.swordsman':sword}:{}),...(blessing?{'flags.oprpg-native.karate':blessing}:{})});
-    const data={speaker:ChatMessage.getSpeaker({actor}),content:`<article class="oprpg-chat"><h3>${COMMON_ACTIONS[action]}</h3><p>${activation==='bonus'?'Ação bônus':activation==='reaction'?'Reação':'Ação'} registrada.</p>${action==='ready'?`<p>Gatilho: ${foundry.utils.escapeHTML(trigger)}</p>`:''}<p>Confira com o Narrador o teste, alvo e resultado. Preparar uma técnica também exige ação poderosa, PP e concentração; este botão prepara somente uma ação comum.</p></article>`};
-    ChatMessage.applyMode(data);
-    try{await ChatMessage.create(data);}catch(error){ui.notifications.warn('Ação registrada, mas o cartão não foi enviado.');}
+    const activationLabel=activation==='bonus'?'Ação Bônus':activation==='reaction'?'Reação':'Ação Comum';
+    const spec=COMMON_ACTION_SPECS[action]??{summary:'Ação registrada.',details:''};
+    try{
+      await postNauticalNotice(actor,{
+        title:COMMON_ACTIONS[action],
+        subtitle:`${activationLabel}: ${COMMON_ACTIONS[action]}`,
+        category:'feature',
+        lines:[spec.summary],
+        trigger:action==='ready'?trigger.trim():'',
+        detailsHTML:spec.details
+      });
+    }catch(error){ui.notifications.warn('Ação registrada, mas o cartão não foi enviado.');}
     return plan;
   });
 }

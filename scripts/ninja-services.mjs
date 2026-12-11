@@ -1,4 +1,5 @@
 import {actorCommand,healInside} from './services.mjs';
+import {postNauticalNotice} from './nautical-chat-card.mjs';
 import {
   NINJA_RESOURCES,
   NINJUTSU_ARTS,
@@ -12,14 +13,7 @@ import {
 const esc=v=>foundry.utils.escapeHTML(String(v??''));
 
 async function postNinjaCard(actor,title,text,roll=null){
-  if(typeof globalThis.ChatMessage==='undefined')return null;
-  const data={
-    speaker:ChatMessage.getSpeaker({actor}),
-    content:`<article class="oprpg-chat"><h3>${esc(title)}</h3><p>${esc(text)}</p></article>`,
-    ...(roll?{rolls:[roll.toJSON()]}:{})
-  };
-  ChatMessage.applyMode?.(data);
-  return ChatMessage.create(data);
+  return postNauticalNotice(actor,{title,text,roll,category:'feature'});
 }
 
 function pnRow(resources,max){

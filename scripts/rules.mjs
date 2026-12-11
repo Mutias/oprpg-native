@@ -15,6 +15,7 @@ export function d20Formula({advantage = false, disadvantage = false, modifier = 
 }
 export function creationChecklist(system) {
   return [
+    {label: "Escolher singularidades e defeitos", complete: Boolean((system.parent?.items??[]).some(item=>item.type==='personalization')||system.progression?.receipts?.some(receipt=>receipt.kind==='personalization'))},
     {label: "Escolher espécie / raça", complete: Boolean(system.identity.species.name)},
     {label: "Registrar estilo de combate", complete: Boolean(system.progression?.styles?.length||system.identity.combatStyle.trim())},
     {label: "Registrar profissão (ou indicar sem profissão)", complete: Boolean(system.identity.profession.trim()||system.progression?.receipts?.some(receipt=>receipt.kind==='profession'))},

@@ -6,6 +6,7 @@ import {timedBoundary} from './lifecycle.mjs';
 import {combatContext,activationPlan} from './combat-rules.mjs';
 import {DAMAGE_TYPES} from './engine.mjs';
 import {enrichedItemDescription} from './item-description.mjs';
+import {postNauticalNotice} from './nautical-chat-card.mjs';
 const assertActor=actor=>{if(!actor?.isOwner||actor.type==='ship')throw new Error('Selecione uma ficha sob seu controle.');};
 const scope=actor=>({category:actor.system.fruit.category,...(actor.system.fruit.category==='zoan'?{subtype:actor.system.fruit.subtype}:{})});
 export function fruitReserve(actor,key,max,recovery='long',resources=actor.system.resources.map(r=>({...r}))){let row=resources.find(r=>r.id==='fruit:'+key);if(!row){row={id:'fruit:'+key,name:key,value:max,max,recovery};resources.push(row);}else{row.value=Math.min(max,row.value+Math.max(0,max-row.max));row.max=max;}return {resources,row};}
@@ -165,7 +166,7 @@ export async function useFruitPower(actor,item,action){assertActor(actor);if(ite
  }
  if(!text)text='Consulte a regra completa e aplique as escolhas contextuais na atividade ou nos efeitos.';
  await actor.update({'flags.oprpg-native.fruitState':state,...(resources?{'system.resources':resources}:{})});
- const data={speaker:ChatMessage.getSpeaker({actor}),content:`<article class="oprpg-chat"><h3>${foundry.utils.escapeHTML(item.name)}</h3><p>${foundry.utils.escapeHTML(text)}</p>${await enrichedItemDescription(item,{secrets:false})}</article>`,...(roll?{rolls:[roll.toJSON()]}:{})};ChatMessage.applyMode(data);await ChatMessage.create(data);return {text};
+ await postNauticalNotice(actor,{title:item.name,text,detailsHTML:await enrichedItemDescription(item,{secrets:false}),roll,category:'feature'});return {text};
  });}
 export async function useFruitPredator(actor,damage){assertActor(actor);if(!Number.isInteger(damage)||damage<1)throw new Error('Informe o dano causado como número inteiro positivo.');return actorCommand(actor,async()=>{
  if(actor.system.fruit.category!=='zoan'||!actor.system.fruit.predator||!['hybrid','animal'].includes(actor.system.fruit.form))throw new Error('Predador precisa estar selecionado na Zoan e em uma forma animal ou híbrida.');

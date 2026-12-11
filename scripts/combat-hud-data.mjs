@@ -280,6 +280,26 @@ function normalizeCustomActivitiesCollection(activitiesField) {
   return [];
 }
 
+function hasActionableSpecialMechanic(boundItem, actor, activity, resolution) {
+  if (!boundItem) return false;
+  if (boundItem.type === 'legendary' || boundItem.type === 'dial' || activity?.activation === 'legendary') return true;
+  if (boundItem.type !== 'feature' && boundItem.type !== 'training') return true;
+
+  const uses = safeUseStatus(boundItem, actor);
+  if (uses?.limited || Number(boundItem.system?.uses?.max ?? 0) > 0 || limitedFeatureSpec(boundItem)) return true;
+  if (Number(activity?.powerCost ?? 0) > 0) return true;
+
+  const hasDamage = Boolean(String(activity?.damageFormula ?? '').trim());
+  if (hasDamage) return true;
+  if (resolution?.kind === 'save' && Boolean(resolution?.saveAttribute || resolution?.saveDC)) return true;
+  if (resolution?.kind === 'healing') return true;
+  if (resolution?.kind === 'attack' && resolution?.attackBonus !== null && resolution?.attackBonus !== undefined && resolution?.attackBonus !== '') return true;
+
+  const mMeta = masteryMetadata(boundItem);
+  if (mMeta?.action && mMeta.action !== 'passive') return true;
+  return false;
+}
+
 export function extractItemHudActivities(item, {actor = item?.actor, includeUnequippedWeapons = false} = {}) {
   if (!item || !item.type) return [];
   if (['species', 'style', 'background', 'profession'].includes(item.type)) return [];
@@ -434,13 +454,13 @@ export function extractItemHudActivities(item, {actor = item?.actor, includeUneq
   } else if (boundItem.type === 'feature' && boundItem.system?.tags?.includes('basic-ability')) {
     const id = boundItem.system?.identifier;
     if (BASIC_BONUS_IDS.has(id)) overridePrimaryActivation = 'bonus';
-    else if (BASIC_ACTIVE.has(id) && (!primary?.activation || primary.activation === 'passive')) overridePrimaryActivation = 'other';
+    else if (BASIC_ACTIVE.has(id) && (!primary?.activation || primary.activation === 'passive') && hasActionableSpecialMechanic(boundItem, actor, primary, boundItem.system?.resolution)) {
+      overridePrimaryActivation = 'other';
+    }
   } else if (boundItem.type === 'feature') {
     const limSpec = limitedFeatureSpec(boundItem);
     if (limSpec?.activation && (!primary?.activation || primary.activation === 'passive')) {
       overridePrimaryActivation = limSpec.activation;
-    } else if (boundItem.flags?.['oprpg-native']?.profession?.kind === 'feature' && (!primary?.activation || primary.activation === 'passive')) {
-      overridePrimaryActivation = 'other';
     } else {
       const mMeta = masteryMetadata(boundItem);
       if (mMeta?.action && mMeta.action !== 'passive' && (!primary?.activation || primary.activation === 'passive')) {
@@ -458,7 +478,10 @@ export function extractItemHudActivities(item, {actor = item?.actor, includeUneq
     const resolved = resolveSafeItemActivity(boundItem, null);
     const effectiveActivation = overridePrimaryActivation ?? resolved.activity?.activation ?? primary.activation;
     const category = classifyActivation(effectiveActivation, {actionable: true});
-    if (category) {
+    const skipPassiveSpecial = (boundItem.type === 'feature' || boundItem.type === 'training')
+      && category === 'special'
+      && !hasActionableSpecialMechanic(boundItem, actor, {...resolved.activity, activation: effectiveActivation}, resolved.resolution);
+    if (category && !skipPassiveSpecial) {
       rawCandidates.push({
         entryType: 'item',
         category,
@@ -483,6 +506,11 @@ export function extractItemHudActivities(item, {actor = item?.actor, includeUneq
     const effectiveActivation = resolved.activity?.activation ?? variant.activity?.activation;
     const category = classifyActivation(effectiveActivation, {actionable: true});
     if (!category) continue;
+    if ((boundItem.type === 'feature' || boundItem.type === 'training')
+      && category === 'special'
+      && !hasActionableSpecialMechanic(boundItem, actor, resolved.activity, resolved.resolution)) {
+      continue;
+    }
     rawCandidates.push({
       entryType: 'item',
       category,
@@ -671,9 +699,11 @@ function evaluateEntryAvailability(rawEntry, actor, economy) {
   const dmgFormula = String(activity?.damageFormula ?? '').trim();
   const dmgTypeLabel = DAMAGE_TYPES[resolution?.damageType] ?? '';
   const damageLabel = dmgFormula ? `${dmgFormula}${dmgTypeLabel ? ` ${dmgTypeLabel}` : ''}` : '';
-  const rollLabel = resolution?.kind === 'attack'
+  const hasRealAttack = resolution?.kind === 'attack'
+    && (item?.type === 'weapon' || item?.type === 'technique' || Boolean(dmgFormula) || (resolution?.attackBonus !== null && resolution?.attackBonus !== undefined && resolution?.attackBonus !== ''));
+  const rollLabel = hasRealAttack
     ? (rawEntry.attackBreakdown?.total !== undefined ? `${signedNumber(rawEntry.attackBreakdown.total)} acerto` : 'Jogada de ataque')
-    : resolution?.kind === 'save'
+    : (resolution?.kind === 'save' && (resolution?.saveDC || resolution?.saveAttribute))
       ? `CD ${resolution.saveDC ?? '—'} · ${ATTRIBUTES[resolution.saveAttribute] ?? 'Salvaguarda'}`
       : '';
   const activationLabel = ACTIVATIONS[activity?.activation] ?? HUD_CATEGORIES[category]?.label ?? 'Especial';

@@ -1,4 +1,4 @@
-import {cleanUserColor,isAuthenticatedChatMessage,resolveMessageRollMeta,stripForgedChatDOM} from './chat-auth.mjs';
+import {buildChatRollMeta,cleanUserColor,createAuthorizedChatMessage,isAuthenticatedChatMessage,resolveMessageRollMeta,stripForgedChatDOM} from './chat-auth.mjs';
 const DEFAULT_ACTOR_PORTRAIT='icons/svg/mystery-man.svg';
 
 const esc=value=>{
@@ -676,4 +676,123 @@ export async function enhanceNauticalRollMessage(message,html){
     }
     integrateFoundryChatChrome(message,host,existingNautical);
   }
+}
+
+export function nauticalNoticeCardHTML({
+  actor=null,
+  speaker=null,
+  title='Registro',
+  subtitle='',
+  category='feature',
+  lines=[],
+  trigger='',
+  detailsHTML='',
+  meta=null
+}={}){
+  const cat=categoryMeta(category);
+  const actorId=meta?.actorId||actor?.id||speaker?.actor||'';
+  const actorName=meta?.actorName||actor?.name||speaker?.alias||'Aventureiro';
+  const actorImg=meta?.actorImg||actor?.img||DEFAULT_ACTOR_PORTRAIT;
+  const user=globalThis.game?.user??null;
+  const rollerId=meta?.userId||user?.id||'';
+  const rollerName=meta?.userName||user?.name||'';
+  const rollerColor=meta?.userColor||user?.color?.css||user?.color||'';
+  const rollerHTML=rollerBadgeHTML({actorName,rollerId,rollerName,rollerColor});
+  const ribbonText=String(subtitle||'').trim()||`${cat.label}: ${title}`;
+  const cleanLines=(Array.isArray(lines)?lines:[lines]).map(l=>String(l??'').trim()).filter(Boolean);
+  const triggerText=String(trigger??'').trim();
+  const triggerHTML=triggerText
+    ?`<p class="op-chat-status op-nautical-notice-trigger"><strong>Gatilho:</strong> ${esc(triggerText)}</p>`
+    :'';
+  const linesHTML=cleanLines.map(line=>`<p class="op-chat-status">${esc(line)}</p>`).join('');
+  const cleanDetails=String(detailsHTML??'').trim();
+  const drawerHTML=cleanDetails
+    ?`<details class="op-chat-drawer op-chat-desc-drawer" data-op-description-drawer><summary><i class="fa-solid fa-scroll" aria-hidden="true"></i><span>Regras / Detalhes</span></summary><div class="op-chat-drawer-body op-nautical-description">${cleanDetails}</div></details>`
+    :'';
+  return `<article class="op-activity-chat op-nautical-card op-nautical-notice-card"${actorId?` data-op-actor-id="${esc(actorId)}"`:''} aria-label="${esc(title)}">
+    ${rivetsHTML()}
+    <header class="op-nautical-header">
+      <div class="op-nautical-portrait-frame"><img src="${esc(actorImg)}" alt="${esc(actorName)}" loading="lazy"></div>
+      <div class="op-nautical-title-stack">
+        <h3 class="op-nautical-actor-name">${esc(actorName)}</h3>
+        ${rollerHTML}
+        <div class="op-nautical-ribbon"><i class="${esc(cat.icon)}" aria-hidden="true"></i><span>${esc(ribbonText)}</span></div>
+      </div>
+    </header>
+    <div class="op-chat-body op-nautical-body">
+      ${triggerHTML}
+      ${linesHTML}
+      ${drawerHTML}
+    </div>
+  </article>`;
+}
+
+export async function postNauticalNotice(actor,{
+  title='Registro',
+  subtitle='',
+  category='feature',
+  text='',
+  lines=[],
+  trigger='',
+  detailsHTML='',
+  roll=null,
+  flags={},
+  useRollMode=false
+}={}){
+  if(typeof globalThis.ChatMessage==='undefined')return null;
+  const speaker=ChatMessage.getSpeaker({actor});
+  const resolvedLines=[
+    ...(String(text??'').trim()?[String(text).trim()]:[]),
+    ...(Array.isArray(lines)?lines:[lines]).map(l=>String(l??'').trim()).filter(Boolean)
+  ];
+  const meta=actor?buildChatRollMeta(actor):null;
+  const extraOpFlags=flags?.['oprpg-native']??{};
+
+  if(roll){
+    if(typeof roll.evaluate==='function'&&!roll._evaluated){
+      await roll.evaluate();
+    }
+    const statusNotes=[
+      ...(String(trigger??'').trim()?[`Gatilho: ${String(trigger).trim()}`]:[]),
+      ...resolvedLines
+    ];
+    const data={
+      speaker,
+      flavor:title,
+      rolls:[typeof roll.toJSON==='function'?roll.toJSON():roll],
+      flags:{
+        ...flags,
+        'oprpg-native':{
+          ...extraOpFlags,
+          rollCard:{
+            category,
+            title,
+            subtitle:subtitle||undefined,
+            actorId:actor?.id??'',
+            actorName:actor?.name??speaker?.alias??'Aventureiro',
+            actorImg:actor?.img||DEFAULT_ACTOR_PORTRAIT,
+            statusNotes,
+            descriptionHTML:String(detailsHTML??'').trim()
+          }
+        }
+      }
+    };
+    if(useRollMode&&typeof ChatMessage.applyRollMode==='function')ChatMessage.applyRollMode(data,globalThis.game?.settings?.get?.('core','rollMode')??'publicroll');
+    else ChatMessage.applyMode?.(data);
+    return globalThis.game?.user
+      ?createAuthorizedChatMessage(data,{actor})
+      :ChatMessage.create(data);
+  }
+
+  const content=nauticalNoticeCardHTML({actor,speaker,title,subtitle,category,lines:resolvedLines,trigger,detailsHTML,meta});
+  const data={
+    speaker,
+    content,
+    ...(Object.keys(flags).length?{flags}:{})
+  };
+  if(useRollMode&&typeof ChatMessage.applyRollMode==='function')ChatMessage.applyRollMode(data,globalThis.game?.settings?.get?.('core','rollMode')??'publicroll');
+  else ChatMessage.applyMode?.(data);
+  return globalThis.game?.user
+    ?createAuthorizedChatMessage(data,{actor})
+    :ChatMessage.create(data);
 }

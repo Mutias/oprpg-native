@@ -48,7 +48,9 @@ export function atiradorFavoriteWeapon(actor,item){
   if(isAtiradorMasterwork(actor,item))return true;
   const id=norm(item.system?.identifier||item.name);
   const paths=atiradorPaths(actor.system,actor);
-  if(paths.includes('duelista')&&id.includes('pistola'))return true;
+  const customFav=norm(actor.system?.defense?.favorite);
+  if(customFav&&id.includes(customFav))return true;
+  if(paths.includes('duelista')&&['pistola','revolver','pistol','garrucha','deringer'].some(k=>id.includes(k)))return true;
   if(paths.includes('sniper')&&id.includes('mosquete'))return true;
   return false;
 }

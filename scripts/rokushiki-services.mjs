@@ -4,6 +4,7 @@ import {actorCommand,healInside} from './services.mjs';
 import {rokushikiLevel,rokushikiItem,rokushikiLearned,rokushikiPrimary,rokushikiSpecializations,rokushikiFreeCore,rokushikiEffect,rokushikiDC} from './rokushiki-rules.mjs';
 import {timedBoundary} from './lifecycle.mjs';
 import {deliverActivityCard} from './activity-chat.mjs';
+import {postNauticalNotice} from './nautical-chat-card.mjs';
 import {consumeSheetRollToken,issueSheetRollToken} from './chat-auth.mjs';
 import {attackResult,SKILLS} from './engine.mjs';
 import {activeItemRules} from './item-rules.mjs';
@@ -247,7 +248,7 @@ export function performRokushiki(actor,action,{skills=[],targetUUID=null,mode=''
    if(action==='points'&&mode==='heal')await healInside(actor,30);
    if(action==='six-reroll'||action==='perfect-reroll')return await (rollKind==='skill'?actor.rollSkill(attribute,{advantage:true,sheetToken:authorized?issueSheetRollToken():null}):actor.rollAttribute(attribute,{save:rollKind==='save',advantage:action!=='six-reroll',sheetToken:authorized?issueSheetRollToken():null}));
    if(operation){await deliverActivityCard(item,{operation,cost:{cost:0},roll,sheetToken:authorized?issueSheetRollToken():null});return {operation,roll};}
-   const data={speaker:ChatMessage.getSpeaker({actor}),content:`<article class="oprpg-chat"><h3>Rokushiki</h3><p>${foundry.utils.escapeHTML(message||'Efeito aplicado.')}</p></article>`};ChatMessage.applyMode(data);await ChatMessage.create(data);
+   await postNauticalNotice(actor,{title:'Rokushiki',text:message||'Efeito aplicado.',category:'feature'});
    return {committed:true,action};
   }catch(error){ui.notifications.warn('Rokushiki: recursos já aplicados. '+error.message);return {committed:true,deliveryError:error.message,operation};}
  });

@@ -3,6 +3,7 @@ import {hasLearnedTraining} from './training-catalog-rules.mjs';
 import {actorCommand,damageInside} from './services.mjs';
 import {activationPlan,combatContext} from './combat-rules.mjs';
 import {attackResult} from './engine.mjs';
+import {postNauticalNotice} from './nautical-chat-card.mjs';
 export const DIALS=Object.freeze({
  ball:{seconds:60,kind:'save',formula:'3d6',type:'bludgeoning',area:6,cargo:true},breath:{seconds:60,duration:60,area:9,cargo:true},cool:{seconds:60,rapid:12,type:'cold',formula:'2d6',kind:'attack',melee:true},
  flash:{seconds:60,kind:'save',save:'constitution',status:'blinded',area:3},flavor:{seconds:60,duration:30,area:9,cargo:true},heat:{seconds:60,rapid:12,type:'fire',formula:'2d6',kind:'attack',melee:true},lamp:{seconds:60,duration:21600,continuous:true,area:9},milk:{seconds:60,range:18},tone:{seconds:300,continuous:true,cargo:true},vision:{seconds:0,continuous:true,cargo:true},water:{seconds:60,kind:'attack',formula:'1d6',type:'bludgeoning',range:12,secondarySave:'strength',secondaryStatus:'prone'},
@@ -72,6 +73,6 @@ export async function operateDial(item,{operation,contactConfirmed=false,damage=
     await item.update({'system.dial.charged':Boolean(profile.continuous),'system.dial.stored':profile.continuous?source.stored:0,'system.dial.activeUntil':profile.duration?game.time.worldTime+profile.duration:null});
     await actor.update({'system.combat.state':plan.state,'flags.oprpg-native.lastActivity':use,'system.rest.startedAt':null});
     if(profile.selfDamage)await damageInside(actor,{components:[{type:profile.type,amount:source.stored*(profile.factor??1)}]});
-    const message={speaker:ChatMessage.getSpeaker({actor}),content:`<article class="oprpg-chat"><h3>${foundry.utils.escapeHTML(item.name)}</h3><p>Dial liberado · ${foundry.utils.escapeHTML(formula||source.cargo||'efeito utilitário')} · CD ${dc}</p><p>Alcance/área: ${profile.range??profile.area??1.5} m</p></article>`};ChatMessage.applyRollMode(message,game.settings.get('core','rollMode'));try{await ChatMessage.create(message);}catch{ui.notifications.warn('Dial liberado; o cartão não foi enviado. Não repita a liberação.');}return use;
+    try{await postNauticalNotice(actor,{title:item.name,category:'feature',lines:[`Dial liberado · ${formula||source.cargo||'efeito utilitário'} · CD ${dc}`,`Alcance/área: ${profile.range??profile.area??1.5} m`],useRollMode:true});}catch{ui.notifications.warn('Dial liberado; o cartão não foi enviado. Não repita a liberação.');}return use;
   });
 }

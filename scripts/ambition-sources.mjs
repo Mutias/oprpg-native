@@ -10,8 +10,8 @@ export function ambitionSourceChanges(actor,id,name,total,{previous=0,note='',ch
  if(increment){const value=(changes['system.haki.additionalGranted']??actor.system.haki.additionalGranted??0)+increment;if(!Number.isSafeInteger(value))throw new Error('Total de PA adicionais acima do limite numérico.');changes['system.haki.additionalGranted']=value;}
  return changes;
 }
-export function ambitionSourceRows(actor){
- const haki=actor.system.haki,sources=ambitionSources(actor),state=actor.getFlag?.('oprpg-native','individualities')??{},mastery=masteryState(actor);
+ export function ambitionSourceRows(actor){
+ const haki=actor.system.haki,sources=ambitionSources(actor),state=actor.getFlag?.('oprpg-native','individualities')??{},hakiState=actor.getFlag?.('oprpg-native','hakiState')??{},mastery=masteryState(actor);
  const legacy=(id,name,granted)=>{if(granted>0&&!sources[id])sources[id]={name,granted,legacy:granted,note:''};};
  legacy('kuja','Iniciada em Haki',actor.system.training?.kujaGranted??0);
  legacy('observacao-inata','Haki da Observação Inato',state.observationGiftGranted?5:0);
@@ -20,6 +20,7 @@ export function ambitionSourceRows(actor){
  const rows=Object.entries(sources).filter(([,row])=>row.granted>0).map(([id,row])=>({id,...row,restriction:'Livre',historical:row.legacy>0}));
  const recorded=Object.values(sources).reduce((sum,row)=>sum+row.granted-(row.legacy??0),0),unrecorded=Math.max(0,(haki.additionalGranted??0)-recorded);
  if(unrecorded)rows.push({id:'previous',name:'PA adicionais anteriores',granted:unrecorded,restriction:'Livre',note:'Origem não registrada na versão anterior.'});
+ if(haki.awakened&&(hakiState.awakeningAffinityGranted??0)>0){const label={armament:'Armamento',observation:'Observação',king:'Rei'}[hakiState.awakeningAffinityFocus]??'Armamento';rows.push({id:'affinity',name:'Aptidão de Haki · '+label,granted:hakiState.awakeningAffinityGranted,spent:hakiState.awakeningAffinitySpent??0,restriction:'Somente '+label});}
  if(actor.system.identity?.species?.celestialObservation&&haki.awakened)rows.push({id:'celestial',name:'Herança Cultural · Celestial',granted:15,spent:haki.celestialObservationSpent??0,restriction:'Somente Observação'});
  for(const [id,pool]of Object.entries(mastery.ambition??{})){const item=actor.items.find(i=>i.system.identifier===id);rows.push({id:'mastery-'+id,name:item?.name??id,granted:pool.granted,spent:pool.spent,restriction:{king:'Somente Rei',armament:'Somente Armamento',observation:'Somente Observação'}[pool.focus],inactive:!masteryTrait(actor,id)});}
  if(haki.awakened&&haki.kingAllowed&&swordsmanAura(actor,'leao'))rows.push({id:'lion',name:'Aura do Rei · Leão',granted:20,spent:swordsmanState(actor).lionSpent??0,restriction:'Somente Rei'});

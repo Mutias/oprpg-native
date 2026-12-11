@@ -1,6 +1,6 @@
 import {SPECIES_RARE_TEXT} from './species-book-text.mjs';
 import {ZOAN_TRAITS,PREDATOR_TRAIT} from './zoan-traits.mjs';
-import {synchronizeRoyalAmbition} from './haki.mjs';
+import {synchronizeAwakeningAmbition,synchronizeRoyalAmbition} from './haki.mjs';
 import {applySpecialTraining,syncKujaTraining} from './training-specials.mjs';
 import {professionPlan} from './profession.mjs';
 import {professionGrantedData,professionInitialSupplies} from './profession-services.mjs';
@@ -96,7 +96,7 @@ export function advanceStyle(actor,style,choices,options={}) {
   const cyborgFuel=plan.key==='ciborgue'&&plan.styleLevel===1&&!actor.getFlag('oprpg-native','cyborg')?.fuel?{'flags.oprpg-native.cyborg':{...(actor.getFlag('oprpg-native','cyborg')??{}),fuel:{seconds:0,last:game.time.worldTime,remainder:0,starvation:0,exhaustionGranted:0}}}:{};
   const committed=await commitReceipt(actor,receipt,plan.benefits,{...cyborgFuel,...(options.hpMethod?{'flags.oprpg-native.advancementHPMethod':options.hpMethod}:{}),'system.progression.styles':plan.styles,'system.progression.level':plan.next,'system.training.points':actor.system.training.points+plan.pt,...(kit?{'system.currency':actor.system.currency+wealth,['flags.oprpg-native.'+(plan.key==='rokushiki'?'rokushiki':plan.key==='ciborgue'?'cyborg':plan.key==='guerrilheiro'?'guerrilheiro':plan.key==='black-leg'?'blackleg':'swordsman')+'StartingWealth']:{total:wealth,roll:kit.toJSON()}}:{})});
   if(kit)try{await kit.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:`${style.name} · equipamento inicial: ${wealth} Bellys adicionados.`});}catch{}return committed;
- }).then(async receipt=>{if(actor.system.identity.species.name)await synchronizeCulturalPoints(actor);await actorCommand(actor,()=>syncKujaTraining(actor));await synchronizeRoyalAmbition(actor);return receipt;});
+ }).then(async receipt=>{if(actor.system.identity.species.name)await synchronizeCulturalPoints(actor);await actorCommand(actor,()=>syncKujaTraining(actor));await synchronizeRoyalAmbition(actor);await synchronizeAwakeningAmbition(actor);return receipt;});
 }
 export function resolvePendingAdvancement(actor,receiptId,stepId,choices,{mode='attributes',attributeModes={}}={}){
  return actorCommand(actor,async()=>{

@@ -16,6 +16,9 @@
 .op-reference .op-professions{font-family:OPRoboto,Arial,sans-serif;}
 .op-reference .op-professions-heading{padding:18px 20px;}
 .op-reference .op-professions-detail{padding:20px;}
+.op-reference .op-professions-detail-head{display:flex;align-items:center;gap:12px;margin:0 0 14px;}
+.op-reference .op-professions-detail-head>h3{font-size:23px;line-height:1.3;margin:0;}
+.op-reference .op-profession-feature-art{width:48px;height:48px;flex:0 0 48px;object-fit:cover;border-radius:5px;border:1px solid #9d7848;background:#1d1712;}
 .op-reference .op-professions-caderno{grid-template-columns:210px minmax(0,1fr);gap:14px;}
 .op-reference .op-professions-content{grid-template-columns:180px minmax(0,1fr);}
 .op-reference .op-professions-rule{font-size:14px;line-height:1.7;}

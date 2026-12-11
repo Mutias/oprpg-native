@@ -29,7 +29,7 @@ const markers={
   ['Materiais · aço temperado e Adam','e no 8º nível de Espadachim',8,true],
   ['Controle do Fio','2º NÍVEL — CONTROLE DO FIO',2],
   ['Transição de Postura','4º NÍVEL — TRANSIÇÃO DE POSTURA',4],
-  ['Equilíbrio do Espadachim','6º NÍVEL — EQUILÍBRIO DO ESPADACHIM',6],
+  ['Corte de Contenção','6º NÍVEL — CORTE DE CONTENÇÃO',6],
   ['Leitura de Aberturas','8º NÍVEL — LEITURA DE ABERTURAS',8],
   ['Corte Deliberado','10º NÍVEL — CORTE DELIBERADO',10],
   ['Cortar Mundos','Ao aplicar essa característica',2,true]

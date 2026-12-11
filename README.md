@@ -1,4 +1,4 @@
-# One Piece RPG — v1.0.0 (Foundry VTT V14)
+# One Piece RPG — v1.1.0 (Foundry VTT V14)
 
 Sistema completo e independente de **One Piece RPG** para **Foundry VTT V14** (`id: oprpg-native`, compatível com `14.367`).
 
@@ -11,6 +11,14 @@ https://github.com/Mutias/oprpg-native/releases/latest/download/system.json
 ```
 
 Sempre que uma nova release for publicada no GitHub, basta clicar em **Update** dentro do próprio Foundry VTT.
+
+## Novidades da Versão 1.1.0
+
+- **Compendium Manual dos Inimigos & Ficha de NPC Simplificada:** 74 criaturas oficiais com retrato/token, Haki de NPCs, separação de Imunidades a Condições, layout de leitura rápida em pergaminho e ações/reações/lendárias revisadas.
+- **Compendiums Organizados em Pastas:** `personagem-e-progressao`, `tecnicas-haki-e-frutas` e `equipamentos-e-armas` estruturados por categorias e graus (removidos os presets legados de Akuma no Mi).
+- **Arte em Resolução Nativa & Ícones:** 40 ícones de Haki, 54 Treinos, 70 Profissões, 20 Antecedentes em resolução nativa WebP de alta qualidade e ícones temáticos do Foundry nas 164 técnicas.
+- **HUD de Combate & Chat Card Náutico:** corrigido encolhimento ao alternar abas laterais, filtragem de passivos da aba Especial, Ações Comuns com regras do OP-RPG 2.1 no Chat Card Náutico oficial e eliminação das caixas pretas legadas.
+- **Black Leg & Espadachim Revisado:** teto de `+4` no bônus de Kicker por deslocamento e substituição de *Equilíbrio do Espadachim* por *Corte de Contenção* (nível 6).
 
 ## Novidades da Versão 1.0.0
 

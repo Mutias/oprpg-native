@@ -270,8 +270,44 @@
   display: grid;
   grid-template-columns: minmax(0,1.15fr) minmax(0,1fr);
   gap: 10px;
-  padding: 10px 12px 6px;
-  flex: none;
+  padding: 0 0 10px;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-header-edit {
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-header-edit > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+  padding: 3px 9px;
+  border: 1px solid #7d5b34;
+  border-radius: 3px;
+  background: #231c16;
+  color: #f0d7a6;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-header-edit > summary::-webkit-details-marker {
+  display: none;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-header-edit > summary:hover,
+.oprpg-native.op-reference.op-npc-sheet .op-npc-header-edit > summary:focus-visible {
+  background: #35291f;
+  border-color: #c99754;
+  color: #fff3dd;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-header-edit[open] > summary {
+  margin-bottom: 6px;
 }
 
 .oprpg-native.op-reference .op-ship-vitals-band {
@@ -1420,4 +1456,292 @@
   font-size: 11.5px;
   color: #4f3926;
   line-height: 1.35;
+}
+
+
+/* Ficha de NPC Simplificada & Painel de Haki (Guia do Narrador) */
+.oprpg-native.op-reference .op-status-pill.is-haki {
+  background: #4e1f3a;
+  border-color: #d67aa8;
+  color: #ffe8f4;
+}
+
+.oprpg-native.op-reference .op-npc-glance-bar {
+  margin-bottom: 10px;
+}
+
+.oprpg-native.op-reference .op-npc-glance-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #2c1e14;
+}
+
+.oprpg-native.op-reference .op-npc-fact-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+
+.oprpg-native.op-reference .op-npc-fact-row > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 122px;
+  color: #3a1f14;
+}
+
+.oprpg-native.op-reference .op-npc-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.oprpg-native.op-reference .op-npc-chip {
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid #9f7948;
+  border-radius: 3px;
+  background: #fdf6e6;
+  color: #3a2312;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.oprpg-native.op-reference .op-npc-chip:hover:not(:disabled) {
+  background: #7d2922;
+  border-color: #c99754;
+  color: #fff3dd;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-all-skills,
+.oprpg-native.op-reference.op-npc-sheet .op-npc-legendary-edit {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border: 1px solid #bda074;
+  border-radius: 4px;
+  background: #f2e3c5;
+  color: #2b1e14;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-legendary-edit {
+  margin: 8px 0;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-all-skills > summary,
+.oprpg-native.op-reference.op-npc-sheet .op-npc-legendary-edit > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 3px 2px;
+  background: transparent;
+  color: #341f11;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-all-skills[open] > summary,
+.oprpg-native.op-reference.op-npc-sheet .op-npc-legendary-edit[open] > summary {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #c7aa7d;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-all-skills > summary:hover,
+.oprpg-native.op-reference.op-npc-sheet .op-npc-legendary-edit > summary:hover {
+  color: #6b241d;
+}
+
+.oprpg-native.op-reference .op-npc-subhead {
+  margin: 14px 0 6px;
+  padding-top: 8px;
+  border-top: 1px solid #d7be95;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6a3322;
+}
+
+.oprpg-native.op-reference .op-npc-combat-card h3 + .op-npc-subhead {
+  margin-top: 6px;
+  padding-top: 2px;
+  border-top: 0;
+}
+
+.oprpg-native.op-reference .op-npc-action-copy {
+  min-width: 0;
+}
+
+.oprpg-native.op-reference .op-npc-action-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+}
+
+.oprpg-native.op-reference .op-npc-meta-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.oprpg-native.op-reference .op-npc-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid #c8ad82;
+  background: #f3e4c8;
+  color: #422b18;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.oprpg-native.op-reference .op-npc-pill.is-roll {
+  background: #6c201b;
+  border-color: #9e4539;
+  color: #fff3e0;
+}
+
+.oprpg-native.op-reference .op-npc-pill.is-dmg {
+  background: #e9d1a7;
+  border-color: #a97c41;
+  color: #361f0f;
+}
+
+.oprpg-native.op-reference .op-npc-pill.is-pp {
+  background: #342b23;
+  border-color: #8f6d3f;
+  color: #f8e4bc;
+}
+
+.oprpg-native.op-reference .op-npc-pill.is-grade,
+.oprpg-native.op-reference .op-npc-pill.is-uses {
+  background: #e5d8eb;
+  border-color: #9c7ba9;
+  color: #361d40;
+}
+
+.oprpg-native.op-reference .op-npc-action-row.is-powerful {
+  border-color: #b7805c;
+  background: #fdf0df;
+}
+
+.oprpg-native.op-reference .op-npc-inline-desc {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #3d2a1c;
+  overflow-wrap: anywhere;
+}
+
+.oprpg-native.op-reference .op-npc-aspect-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oprpg-native.op-reference .op-npc-aspect-item {
+  padding: 6px 8px;
+  border: 1px solid #cbb189;
+  border-radius: 4px;
+  background: #fcf4e3;
+}
+
+.oprpg-native.op-reference .op-npc-aspect-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.oprpg-native.op-reference .op-npc-aspect-head strong {
+  color: #3b1d14;
+  font-size: 13px;
+}
+
+.oprpg-native.op-reference .op-npc-haki-stages {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.oprpg-native.op-reference .op-npc-haki-stage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid #bd9c6c;
+  border-radius: 4px;
+  background: #fcf3e0;
+  color: #2c1e14;
+  margin: 0;
+}
+
+.oprpg-native.op-reference .op-npc-haki-stage-card span {
+  font-weight: 700;
+  font-size: 13px;
+  color: #6e231c;
+}
+
+.oprpg-native.op-reference .op-npc-haki-stage-card select {
+  background: #fffaf0;
+  border: 1px solid #9e7a48;
+  color: #24180f;
+  min-height: 30px;
+  padding: 3px 6px;
+  border-radius: 3px;
+}
+
+.oprpg-native.op-reference .op-npc-haki-stage-card small {
+  font-size: 11px;
+  line-height: 1.35;
+  color: #4f3926;
+}
+
+.oprpg-native.op-reference .op-npc-haki-branches {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
+}
+
+.oprpg-native.op-reference .op-npc-haki-branch h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #6e231c;
+  border-bottom: 1px solid #c9ae82;
+  padding-bottom: 3px;
+}
+
+.oprpg-native.op-reference .op-haki-act-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #e6d4b3;
+  color: #4e341e;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.oprpg-native.op-reference .op-npc-action-row.is-haki-enabled {
+  border-color: #9e3d32;
+  background: #fff2e8;
+}
+
+@container (max-width: 900px) {
+  .oprpg-native.op-reference .op-npc-haki-stages,
+  .oprpg-native.op-reference .op-npc-haki-branches {
+    grid-template-columns: 1fr;
+  }
 }

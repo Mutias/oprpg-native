@@ -8,6 +8,7 @@ import {ambitionSourceChanges} from './ambition-sources.mjs';
 import {MASTERIES,MASTERY_CATALOG,NORYOKU_HUNTER} from './mastery-catalog.mjs';
 import {masteryMetadata,masteryState,masteryTrait,masteryParameter,masteryPurchaseOptions,masteryEffect} from './mastery-rules.mjs';
 import {actorCommand} from './services.mjs';
+import {postNauticalNotice} from './nautical-chat-card.mjs';
 import {spendItemUse,showRecoveryRoll} from './use-recovery.mjs';
 import {INDIVIDUALITY_CATALOG} from './individuality-catalog.mjs';
 import {timedBoundary} from './lifecycle.mjs';
@@ -104,6 +105,6 @@ export function operateMastery(item,{choice='defense',voice='message',points=1,.
  const created=effect?await actor.createEmbeddedDocuments('ActiveEffect',[effect]):[];
  try{await actor.update({'system.resources':resources,'flags.oprpg-native.masteries':state});}catch(error){if(created.length)await actor.deleteEmbeddedDocuments('ActiveEffect',created.map(effect=>effect.id));throw error;}
  await showRecoveryRoll(actor,recovery);
- if(note){const message={speaker:ChatMessage.getSpeaker({actor}),content:`<article class="op-info-chat"><header><h3>${foundry.utils.escapeHTML(item.name)}</h3></header><p>${foundry.utils.escapeHTML(note)}</p></article>`};ChatMessage.applyMode(message);try{await ChatMessage.create(message);}catch(error){ui.notifications.warn('Uso registrado; o cartão não pôde ser enviado.');}}
+ if(note){try{await postNauticalNotice(actor,{title:item.name,text:note,category:'feature'});}catch(error){ui.notifications.warn('Uso registrado; o cartão não pôde ser enviado.');}}
  return {applied:true};
 });}

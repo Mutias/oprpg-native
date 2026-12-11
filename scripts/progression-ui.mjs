@@ -136,11 +136,25 @@ async function dependentAdvancementDialog(actor,steps,choices){
  if(dependent.every(step=>!['attribute','skill','skillMultiplier'].includes(step.kind)&&automaticChoices(step)))return {choices:readChoices(null,dependent),attributeModes:{}};
  return prompt({window:{title:'Escolhas do benefício recebido'},render:(_e,app)=>bindAttributeModes(app.element,dependent,actor.system),content:choiceMarkup(dependent,{system:actor.system}),validate:result=>validateChoices([...steps,...advancementModes(actor.system,dependent,result.attributeModes).steps],{...choices,...result.choices},actor.system),ok:{label:'Confirmar escolhas',callback:(_e,_b,app)=>{const attributeModes=readAttributeModes(app.element);return {attributeModes,choices:readChoices(app.element.querySelector('form'),advancementModes(actor.system,dependent,attributeModes).steps)};}}});
 }
+export function advancementPreWarning(actor, targetLevel, isFirstStyleLevel = false) {
+ const first = Boolean(isFirstStyleLevel || (actor.system.progression.level <= 1 && !actor.system.progression.styles?.length));
+ const next = (actor.system.progression.level ?? 1) + (actor.system.progression.styles?.length ? 1 : 0);
+ const multi = Number(targetLevel) > next;
+ if (!first && !multi) return null;
+ return {
+  first,
+  multi,
+  title: first ? 'Atenção antes do 1º nível' : `Evolução de múltiplos níveis (até ${targetLevel})`,
+  content: `<div class="op-flow-summary"><span>Nível atual <b>${actor.system.progression.level}</b></span><span>Destino <b>${targetLevel}</b></span></div>`
+   + (first ? '<p><strong>Antes de pegar o 1º nível:</strong> se você pretende escolher alguma <strong>Singularidade</strong> ou <strong>Treinamento</strong> que modifique escalonamento por nível (como Pontos de Treinamento, Pontos de Haki/Ambição, rolar mais Dados de Vida ou Despertar Prematuro), <strong>pegue esses itens antes de upar a ficha</strong>.</p>' : '')
+   + '<p><strong>Ao evoluir múltiplos níveis de uma vez:</strong> caso possua <strong>Despertar Prematuro de Haki</strong> (ou outro benefício que dependa do nível exato), <strong>pare no nível correspondente e peça para o Mestre despertar seu Haki</strong> na ficha para contabilizar os Pontos de Ambição corretamente antes de continuar.</p>'
+ };
+}
 export async function advanceDialog(actor,selectedStyle=null) {
  if(!actor.isOwner)throw new Error('Sem permissão.');
  const uuid=selectedStyle||await levelPicker(actor);if(!uuid)return;
  const style=await resolveContent(uuid),die=basicHitDie(actor.system,actor.system.training.forcedHitDie??style.system.hitDie),multiStyle=game.settings.get('oprpg-native','multiStyle'),completed=[];
- let target=null,hpMethod=actor.getFlag('oprpg-native','advancementHPMethod')??'roll';
+ let target=null,hpMethod=actor.getFlag('oprpg-native','advancementHPMethod')??'roll',warnedPre=false;
  do{
   const plan=levelSteps(actor.system,style,{multiStyle}),firstPage=target===null,constitution=Math.max(1,actor.system.attributes.constitution.modifier);
   let result;
@@ -149,6 +163,14 @@ export async function advanceDialog(actor,selectedStyle=null) {
    result=await prompt({window:{title:`Evoluir · ${style.name} · nível ${plan.next}${target?' de '+target:''}`},render:(_e,app)=>{bindAttributeModes(app.element,plan.steps,actor.system);const form=app.element.querySelector('form'),refresh=()=>{form.querySelector('.op-hp-record').hidden=form.elements.hpMethod.value!=='record'||plan.first;form.elements.hpRoll.required=form.elements.hpMethod.value==='record'&&!plan.first;};form.elements.hpMethod.addEventListener('change',refresh);refresh();},content:`<div class="op-flow-summary"><span>Personagem <b>${plan.next}</b></span><span>${esc(style.name)} <b>${plan.styleLevel}</b></span><span>Constituição nos PV <b>+${constitution}</b></span></div>${firstPage?`${plan.next===20?'<p>Destino: nível de personagem <strong>20</strong>.</p><input type="hidden" name="targetLevel" value="20">':`<label>Evoluir até o nível de personagem<select name="targetLevel">${Array.from({length:21-plan.next},(_,i)=>plan.next+i).map(level=>`<option value="${level}">${level}</option>`).join('')}</select></label>`}<p class="op-hint">Todos os níveis serão recebidos neste estilo. Ganhos automáticos não exigem escolhas; as decisões de cada nível aparecem quando necessárias. Se cancelar no meio, os níveis já confirmados permanecem.</p>`:''}${plan.first&&style.system.initialEquipmentNote?`<p class="op-hint">${esc(style.system.initialEquipmentNote)}</p>`:''}${choiceMarkup(plan.steps,{system:actor.system})}<fieldset class="op-choice"><legend>${plan.first?'PV dos níveis seguintes':'Pontos de Vida'}</legend>${plan.first?`<p>Primeiro nível: Dado de Vida máximo (${die}).</p>`:''}<label>Método<select name="hpMethod">${[['roll','Rolar 1d'+die],['average','Média fixa: '+(Math.floor(die/2)+1)],['record','Registrar resultado já rolado']].map(([key,label])=>`<option value="${key}" ${hpMethod===key?'selected':''}>${label}</option>`).join('')}</select></label><label class="op-hp-record">Resultado já rolado<input type="number" name="hpRoll" min="1" max="${die}" value="1"></label></fieldset><p class="op-hint">A Constituição entra no cálculo total. Evoluir não cura PV nem repõe PP.</p>`,validate:value=>{if(!Number.isInteger(value.target)||value.target<plan.next||value.target>20)throw new Error('Escolha um nível de destino entre o próximo nível e 20.');validateChoices(levelSteps(actor.system,style,{multiStyle,attributeModes:value.attributeModes}).steps,value.choices,actor.system);if(value.hpMethod==='record'&&!plan.first&&(!Number.isInteger(value.hpRoll)||value.hpRoll<1||value.hpRoll>die))throw new Error('Informe um resultado válido do Dado de Vida.');},ok:{label:firstPage?'Aplicar e continuar':'Confirmar nível '+plan.next,callback:(_e,_b,app)=>read(app.element)}});
   }else result={choices:readChoices(null,plan.steps),attributeModes:{},hpMethod,hpRoll:die,target};
   if(!result){if(completed.length)ui.notifications.info(`Evolução interrompida. Os níveis confirmados foram mantidos: personagem no nível ${actor.system.progression.level}.`);return;}
+  if(!warnedPre){
+   const warn=advancementPreWarning(actor,result.target,plan.first);
+   if(warn){
+    const proceed=await foundry.applications.api.DialogV2.confirm({classes:['oprpg-native','op-dialog','op-flow'],position:{width:520},window:{title:warn.title},content:warn.content,yes:{label:'Já conferi, evoluir'},no:{label:'Voltar e conferir ficha'}});
+    if(!proceed)return;
+   }
+   warnedPre=true;
+  }
   target=result.target;hpMethod=result.hpMethod;
   const effective=levelSteps(actor.system,style,{multiStyle,attributeModes:result.attributeModes}),additional=await dependentAdvancementDialog(actor,effective.steps,result.choices);
   if(!additional){if(completed.length)ui.notifications.info(`Evolução interrompida no nível ${actor.system.progression.level}; avanços anteriores preservados.`);return;}

@@ -7,7 +7,8 @@ import {
   atiradorState,
   atiradorChosenPath,
   atiradorEffect,
-  isAtiradorMasterwork
+  isAtiradorMasterwork,
+  atiradorHasGunFuDefense
 } from './atirador-rules.mjs';
 import {performAtirador} from './atirador-services.mjs';
 
@@ -28,6 +29,7 @@ export function atiradorSheetContext(actor){
   if(level>=10)extras.push(`Balas ${resCount(ATIRADOR_RESOURCES.bulletCount,10)}`);
   if(state.improvedAmmo)extras.push('Munição 1d10');
   if(atiradorEffect(actor,'adrenalina'))extras.push('Adrenalina ativa (+3 CR)');
+  if(atiradorHasGunFuDefense(actor))extras.push('Gun-Fu · Corpo de Guerreiro');
   return {
     level,
     pathLabel,

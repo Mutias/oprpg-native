@@ -18,7 +18,7 @@ import {CONDITIONS,conditionSet} from '../conditions.mjs';
 import {techniqueRollPreview} from './technique-list.mjs';
 import {activityFor,grantTemporary} from '../services.mjs';
 import {activeItemRules} from '../item-rules.mjs';
-import {contentArtwork} from '../content-art.mjs';
+import {classBannerArt,contentArtwork} from '../content-art.mjs';
 import {normalizedText} from './item-lists.mjs';
 import {damagePreview} from './damage-preview.mjs';
 import {groupFeatureCards} from './feature-groups.mjs';
@@ -119,7 +119,7 @@ export function referenceSheetContext(context,actor){
     referenceBounty:Number.isSafeInteger(system.identity?.bounty)&&system.identity.bounty>=0?`${new Intl.NumberFormat('pt-BR').format(system.identity.bounty)} ฿`:null,
     isNightChild:system.identity?.species?.rareVariation==='filho-da-noite',
     referenceStyleLabel:context.primaryStyleName||'Estilo ainda não escolhido',
-    referenceClassArt:!system.appearance.wallpaper&&['espadachim-careca','carateca-homem-peixe','black-leg','guerrilheiro','ciborgue','rokushiki'].includes(bannerStyle)?`/systems/oprpg-native/ui/class-banners/${bannerStyle}.png`:context.headerArt
+    referenceClassArt:!system.appearance.wallpaper?(classBannerArt(bannerStyle)||context.headerArt):context.headerArt
   };
 }
 

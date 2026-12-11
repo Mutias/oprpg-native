@@ -11,7 +11,7 @@ import {guerrilheiroEffect} from './guerrilheiro-rules.mjs';
 import {karateEffect} from './karate-rules.mjs';
 import {swordsmanDefense} from './swordsman-rules.mjs';
 import {fruitPointActive,fruitParameter} from './fruit-rules.mjs';
-import {atiradorHasGunFuDefense} from './atirador-rules.mjs';
+import {atiradorHasGunFuDefense,hasAtiradorPath} from './atirador-rules.mjs';
 
 const normalized=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 export {basicAbility as defenseFeature} from './basic-rules.mjs';
@@ -32,13 +32,15 @@ export function parryEffect(actor){return [...(actor.effects??[])].find(effect=>
 export function defenseProfile(actor,{mode:chosenMode}={}){
  const system=actor.system,source=actor._source.system.defense,style=defenseStyle(actor),items=[...(actor.items??[])],notes=[],entries=[];
  const warrior=defenseFeature(actor,'corpo-de-guerreiro')||atiradorHasGunFuDefense(actor),offensive=defenseFeature(actor,'defesa-ofensiva');
+ const gunFuOnly=!defenseFeature(actor,'corpo-de-guerreiro')&&atiradorHasGunFuDefense(actor);
  let mode=chosenMode??system.defense.calculation??'auto';
  if(mode==='auto'){
   if(warrior&&offensive){const body=defenseProfile(actor,{mode:'warrior'}),guard=defenseProfile(actor,{mode:'offensive'}),best=body.rating>=guard.rating?body:guard;return {...best,notes:[...best.notes,'Selecionada automaticamente a maior CR entre Corpo de Guerreiro e Defesa Ofensiva, sem acumular as duas.']};}
   else if(warrior||offensive)mode=warrior?'warrior':'offensive';
   else mode=actor.type!=='character'||source.rating!==10?'manual':'normal';
  }
- if(mode==='warrior'&&!warrior||mode==='offensive'&&!offensive){notes.push('A HB escolhida está ausente ou com o efeito desativado.');mode='normal';}
+ if(mode==='warrior'&&!warrior){notes.push(hasAtiradorPath(actor,'duelista')?'Empunhe sua arma favorita (pistola) para ativar Defesa Aprimorada de Corpo de Guerreiro via Gun-Fu.':'A HB escolhida está ausente ou com o efeito desativado.');mode='normal';}
+ if(mode==='offensive'&&!offensive){notes.push('A HB escolhida está ausente ou com o efeito desativado.');mode='normal';}
  if(['warrior','offensive'].includes(mode)&&!style.primary){notes.push('Escolha o atributo primário do estilo do 1º nível para calcular esta defesa.');mode='normal';}
  const protectedBody=system.defense.protected||items.some(item=>equippedCount(item)>0&&(item.system.identifier==='escudo-de-ferro'||item.system.tags?.some(tag=>['armor','protection'].includes(tag))));
  if(mode==='warrior'&&protectedBody){notes.push('Defesa Aprimorada não se aplica enquanto estiver usando armadura ou proteção.');mode='normal';}
@@ -51,9 +53,10 @@ export function defenseProfile(actor,{mode:chosenMode}={}){
  if(override){base=system.defense.rating;mode='effect';notes.push('CR definida por um efeito: '+override.name);}
  add(mode==='steel'?'Pele de Aço':mode==='manual'?'CR manual':mode==='effect'?override.name:'Base',base);
  if(mode==='warrior'){
+  const warriorLabel=gunFuOnly?'Gun-Fu · Corpo de Guerreiro':'Corpo de Guerreiro';
   entries[0].value=parameter('corpo-de-guerreiro','base',10);
-  add('Corpo de Guerreiro · '+ATTRIBUTES[style.primary],system.attributes[style.primary].modifier,style.primary,{minimum:parameter('corpo-de-guerreiro','primaryMinimum',1)});
-  add('Corpo de Guerreiro · Constituição',system.attributes.constitution.modifier,'constitution',{maximum:parameter('corpo-de-guerreiro','constitutionCap',Math.max(1,Math.floor(system.progression.level/2)))});
+  add(warriorLabel+' · '+ATTRIBUTES[style.primary],system.attributes[style.primary].modifier,style.primary,{minimum:parameter('corpo-de-guerreiro','primaryMinimum',1)});
+  add(warriorLabel+' · Constituição',system.attributes.constitution.modifier,'constitution',{maximum:parameter('corpo-de-guerreiro','constitutionCap',Math.max(1,Math.floor(system.progression.level/2)))});
  }else if(mode==='offensive'){
   entries[0].value=parameter('defesa-ofensiva','base',10);
   add('Defesa Ofensiva · '+ATTRIBUTES[style.primary],system.attributes[style.primary].modifier,style.primary);

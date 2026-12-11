@@ -27,6 +27,40 @@ export function hakiTalentConfig(item){
  const official=item.system.origin==='official'&&HAKI_CATALOG.find(entry=>entry.system.identifier===item.system.identifier);
  return official?{...current,...official.system.hakiTalent,rank:current.rank??0}:current;
 }
+export function awakeningBaseTarget(level){
+ const lv=Number(level)||1;
+ return lv<8?2:lv===8?5:12;
+}
+export function affinityAmbitionAvailable(actor,focus){
+ const haki=actor.system?.haki,state=actor.getFlag?.('oprpg-native','hakiState')??{};
+ if(!haki?.awakened||state.awakeningAffinityFocus!==focus)return 0;
+ return Math.max(0,(state.awakeningAffinityGranted??0)-(state.awakeningAffinitySpent??0));
+}
+export function synchronizeAwakeningAmbition(actor){return actorCommand(actor,()=>synchronizeAwakeningAmbitionInside(actor));}
+export async function synchronizeAwakeningAmbitionInside(actor){
+ const haki=actor.system?.haki;
+ if(!haki?.awakened)return {baseDelta:0,affinityGranted:0};
+ const state=structuredClone(actor.getFlag?.('oprpg-native','hakiState')??{});
+ const target=awakeningBaseTarget(actor.system?.progression?.level??1);
+ const baseBefore=state.awakeningBaseGranted??0;
+ const baseDelta=Math.max(0,target-baseBefore);
+ const affinityGranted=state.awakeningAffinityGranted?0:2;
+ if(!baseDelta&&!affinityGranted)return {baseDelta:0,affinityGranted:0};
+ const changes={};
+ if(baseDelta){
+  const incoming=haki.unspent+baseDelta;
+  changes['system.haki.unspent']=Math.min(20,incoming);
+  state.awakeningBaseGranted=target;
+ }
+ if(affinityGranted){
+  state.awakeningAffinityFocus=haki.affinity||'armament';
+  state.awakeningAffinityGranted=2;
+  state.awakeningAffinitySpent=state.awakeningAffinitySpent??0;
+ }
+ changes['flags.oprpg-native.hakiState']=state;
+ await actor.update(changes);
+ return {baseDelta,affinityGranted};
+}
 export function hakiPurchaseQuote(actor,item) {
   if(item.type!=="hakiTalent"||!actor?.isOwner)throw new Error("Sem permissão para adquirir este talento.");
     const haki=actor.system.haki;
@@ -52,33 +86,36 @@ export function hakiPurchaseQuote(actor,item) {
     if(!firstTalent&&!kingRoot&&stages.indexOf(stage)<stages.indexOf(required))throw new Error("Estágio abaixo do requisito desta forma do talento.");
     const observationPool=haki.awakened&&actor.system.identity?.species?.celestialObservation?Math.max(0,15-(haki.celestialObservationSpent??0)):0;
     const lionPool=haki.awakened&&haki.kingAllowed&&swordsmanAura(actor,'leao')?Math.max(0,20-(swordsmanState(actor).lionSpent??0)):0;
-    const legacySpend=config.focus==='observation'?Math.min(config.cost,observationPool):config.focus==='king'?Math.min(config.cost,lionPool):0;
-    const masterySpend=Math.min(config.cost-legacySpend,masteryRestrictedAvailable(actor,config.focus));
-    const restrictedSpend=legacySpend+masterySpend;
+    const affinityPool=affinityAmbitionAvailable(actor,config.focus);
+    const affinitySpend=Math.min(config.cost,affinityPool);
+    const legacySpend=config.focus==='observation'?Math.min(config.cost-affinitySpend,observationPool):config.focus==='king'?Math.min(config.cost-affinitySpend,lionPool):0;
+    const masterySpend=Math.min(config.cost-affinitySpend-legacySpend,masteryRestrictedAvailable(actor,config.focus));
+    const restrictedSpend=affinitySpend+legacySpend+masterySpend;
     if(haki.unspent+additionalAmbition(haki)+restrictedSpend<config.cost)throw new Error("PA ociosos insuficientes.");
     const royalTotal=gift?Math.max(0,2*((actor.system.progression?.level??1)-9)):haki.kingBonusGranted??0;
     const bonus=Math.max(0,royalTotal-(haki.kingBonusGranted??0));
     const additionalSpend=Math.max(0,config.cost-restrictedSpend-haki.unspent);
     const remaining=haki.unspent-config.cost+restrictedSpend+additionalSpend;
-    return {current,maximum,cost:config.cost,restrictedSpend,masterySpend,additionalSpend,requiredStage:required,remaining:(haki.awakened?Math.min(20,remaining):remaining)+additionalAmbition(haki)-additionalSpend+bonus,gift};
+    return {current,maximum,cost:config.cost,restrictedSpend,affinitySpend,legacySpend,masterySpend,additionalSpend,requiredStage:required,remaining:(haki.awakened?Math.min(20,remaining):remaining)+additionalAmbition(haki)-additionalSpend+bonus,gift};
 }
 export async function learnHakiTalent(item) {
   const actor=item.actor;
   if(item.type!=="hakiTalent"||!actor?.isOwner)throw new Error("Selecione um talento de Haki pertencente ao personagem.");
   return actorCommand(actor,async()=>{
     const haki=actor.system.haki,config=hakiTalentConfig(item);
-    const {current,gift,restrictedSpend,masterySpend,additionalSpend}=hakiPurchaseQuote(actor,item);
-    const masteryBefore=masteryState(actor),swordBefore=swordsmanState(actor),lionSpend=config.focus==='king'?restrictedSpend-masterySpend:0,observationSpend=config.focus==='observation'?restrictedSpend-masterySpend:0;
+    const {current,gift,restrictedSpend,affinitySpend,legacySpend,masterySpend,additionalSpend}=hakiPurchaseQuote(actor,item);
+    const masteryBefore=masteryState(actor),swordBefore=swordsmanState(actor),stateBefore=structuredClone(actor.getFlag?.('oprpg-native','hakiState')??{}),lionSpend=config.focus==='king'?legacySpend:0,observationSpend=config.focus==='observation'?legacySpend:0;
     const before={unspent:haki.unspent,additionalSpent:haki.additionalSpent??0,focus:haki[config.focus],learned:[...haki.learned],kingBonusGranted:haki.kingBonusGranted??0,celestialObservationSpent:haki.celestialObservationSpent??0};
     const royalTotal=gift?Math.max(0,2*((actor.system.progression?.level??1)-9)):before.kingBonusGranted;
     const bonus=Math.max(0,royalTotal-before.kingBonusGranted);
-    const changes={'system.haki.additionalSpent':before.additionalSpent+additionalSpend,...(masterySpend?{'flags.oprpg-native.masteries':masterySpendState(actor,config.focus,masterySpend)}:{}),...(lionSpend?{'flags.oprpg-native.swordsman':{...swordBefore,lionSpent:(swordBefore.lionSpent??0)+lionSpend}}:{}),'system.haki.celestialObservationSpent':before.celestialObservationSpent+observationSpend,'system.haki.kingBonusGranted':Math.max(before.kingBonusGranted,royalTotal),"system.haki.unspent":haki.awakened?Math.min(20,before.unspent-config.cost+restrictedSpend+additionalSpend):before.unspent-config.cost+restrictedSpend+additionalSpend,[`system.haki.${config.focus}`]:before.focus+config.cost,"system.haki.learned":[...new Set([...before.learned,item.uuid])]};
+    const stateAfter=affinitySpend?{...stateBefore,awakeningAffinitySpent:(stateBefore.awakeningAffinitySpent??0)+affinitySpend}:null;
+    const changes={'system.haki.additionalSpent':before.additionalSpent+additionalSpend,...(stateAfter?{'flags.oprpg-native.hakiState':stateAfter}:{}),...(masterySpend?{'flags.oprpg-native.masteries':masterySpendState(actor,config.focus,masterySpend)}:{}),...(lionSpend?{'flags.oprpg-native.swordsman':{...swordBefore,lionSpent:(swordBefore.lionSpent??0)+lionSpend}}:{}),'system.haki.celestialObservationSpent':before.celestialObservationSpent+observationSpend,'system.haki.kingBonusGranted':Math.max(before.kingBonusGranted,royalTotal),"system.haki.unspent":haki.awakened?Math.min(20,before.unspent-config.cost+restrictedSpend+additionalSpend):before.unspent-config.cost+restrictedSpend+additionalSpend,[`system.haki.${config.focus}`]:before.focus+config.cost,"system.haki.learned":[...new Set([...before.learned,item.uuid])]};
     if(royalTotal)ambitionSourceChanges(actor,'rei','Rei · PA por nível',royalTotal,{previous:before.kingBonusGranted,changes});
     const sourcesBefore=actor.getFlag?.('oprpg-native','ambitionSources')??{};const grantedBefore=haki.additionalGranted??0;
     await actor.update(changes);
-    const masteryAfter=changes['flags.oprpg-native.masteries']??masteryBefore,payment={rank:current+1,cost:config.cost,common:config.cost-restrictedSpend-additionalSpend,additional:additionalSpend,celestial:observationSpend,lion:lionSpend,mastery:Object.entries(masteryAfter.ambition??{}).flatMap(([id,pool])=>{const amount=pool.spent-(masteryBefore.ambition?.[id]?.spent??0);return amount>0?[{id,amount}]:[];})};
+    const masteryAfter=changes['flags.oprpg-native.masteries']??masteryBefore,payment={rank:current+1,cost:config.cost,common:config.cost-restrictedSpend-additionalSpend,additional:additionalSpend,affinity:affinitySpend,celestial:observationSpend,lion:lionSpend,mastery:Object.entries(masteryAfter.ambition??{}).flatMap(([id,pool])=>{const amount=pool.spent-(masteryBefore.ambition?.[id]?.spent??0);return amount>0?[{id,amount}]:[];})};
     try{if(typeof item.update==='function')await item.update({'system.hakiTalent.rank':current+1,'flags.oprpg-native.hakiPurchases':[...(item.getFlag?.('oprpg-native','hakiPurchases')??[]),payment]});}
-    catch(error){await actor.update({'flags.oprpg-native.masteries':masteryBefore,... (lionSpend?{'flags.oprpg-native.swordsman':swordBefore}:{}),'system.haki.celestialObservationSpent':before.celestialObservationSpent,'system.haki.kingBonusGranted':before.kingBonusGranted,'system.haki.unspent':before.unspent,'system.haki.additionalSpent':before.additionalSpent,'system.haki.additionalGranted':grantedBefore,'flags.oprpg-native.ambitionSources':sourcesBefore,...(!sourcesBefore.rei?{'flags.oprpg-native.ambitionSources.-=rei':null}:{}),[`system.haki.${config.focus}`]:before.focus,'system.haki.learned':before.learned});throw error;}
+    catch(error){await actor.update({...(affinitySpend?{'flags.oprpg-native.hakiState':stateBefore}:{}),'flags.oprpg-native.masteries':masteryBefore,... (lionSpend?{'flags.oprpg-native.swordsman':swordBefore}:{}),'system.haki.celestialObservationSpent':before.celestialObservationSpent,'system.haki.kingBonusGranted':before.kingBonusGranted,'system.haki.unspent':before.unspent,'system.haki.additionalSpent':before.additionalSpent,'system.haki.additionalGranted':grantedBefore,'flags.oprpg-native.ambitionSources':sourcesBefore,...(!sourcesBefore.rei?{'flags.oprpg-native.ambitionSources.-=rei':null}:{}),[`system.haki.${config.focus}`]:before.focus,'system.haki.learned':before.learned});throw error;}
     return {cost:config.cost,rank:current+1,source:item.system.source};
   });
 }
@@ -111,13 +148,14 @@ export function unlearnHakiTalent(item){return actorCommand(item.actor,async()=>
  const sources=structuredClone(sourcesBefore);
  if(!next&&item.system.identifier==='rei'&&(haki.kingBonusGranted??0)>0){const row=sources.rei;if(!row||row.legacy>0)throw new Error('Os PA antigos de Rei precisam de revisão antes de remover esta característica.');if(additionalAmbition(haki)<row.granted)throw new Error('Recupere os PA concedidos por Rei antes de remover sua forma base.');updates['system.haki.additionalGranted']=(haki.additionalGranted??0)-row.granted;updates['system.haki.kingBonusGranted']=0;updates['flags.oprpg-native.ambitionSources.-=rei']=null;}
  if(payment){
-  if((haki.additionalSpent??0)<payment.additional||(haki.celestialObservationSpent??0)<payment.celestial||(swordBefore.lionSpent??0)<payment.lion)throw new Error('As reservas originais deste gasto precisam de revisão.');
+  if((haki.additionalSpent??0)<payment.additional||(haki.celestialObservationSpent??0)<payment.celestial||(swordBefore.lionSpent??0)<payment.lion||(payment.affinity&&(stateBefore.awakeningAffinitySpent??0)<payment.affinity))throw new Error('As reservas originais deste gasto precisam de revisão.');
   updates['system.haki.additionalSpent']=(haki.additionalSpent??0)-payment.additional;updates['system.haki.celestialObservationSpent']=(haki.celestialObservationSpent??0)-payment.celestial;
   if(payment.lion)updates['flags.oprpg-native.swordsman']={...swordBefore,lionSpent:swordBefore.lionSpent-payment.lion};
   const mastery=structuredClone(masteryBefore);for(const row of payment.mastery){const pool=mastery.ambition?.[row.id];if(!pool||pool.spent<row.amount)throw new Error('A reserva de Maestria usada nesta compra precisa de revisão.');pool.spent-=row.amount;}if(payment.mastery.length)updates['flags.oprpg-native.masteries']=mastery;
   const common=haki.unspent+payment.common,ordinary=haki.awakened?Math.min(20,common):common;updates['system.haki.unspent']=ordinary;if(common>ordinary)ambitionSourceChanges(actor,refundId,'Reembolso · '+item.name,(sources[refundId]?.granted??0)+common-ordinary,{changes:updates,note:'Excedente devolvido fora do limite de 20 PA comuns.'});
  }else if(cost)ambitionSourceChanges(actor,refundId,'Reembolso · '+item.name,(sources[refundId]?.granted??0)+cost,{changes:updates,note:'Forma antiga sem histórico da reserva usada na compra.'});
  const ownEffects=[...(actor.effects??[])].filter(e=>e.flags?.['oprpg-native']?.haki?.itemUUID===item.uuid),effectData=ownEffects.map(e=>e.toObject()),activeKinds=ownEffects.map(e=>e.flags['oprpg-native'].haki.kind),state=structuredClone(stateBefore),life=structuredClone(lifeBefore);
+ if(payment?.affinity)state.awakeningAffinitySpent=(state.awakeningAffinitySpent??0)-payment.affinity;
  updates['system.haki.active']=(haki.active??[]).filter(id=>id!==item.system.identifier&&!id.startsWith(item.system.identifier+':')&&!activeKinds.includes(id));
  for(const [id,keys]of Object.entries({'armamento-do-rei':['royalReady'],'presenca-esmagadora':['crushingDice'],vidente:['vidente'],'previsao-sobrenatural':['extraordinary','extraordinaryReady']}))if(item.system.identifier===id)for(const key of keys)delete state[key];
  if(state.commonCredit?.kind===item.system.identifier)delete state.commonCredit;if(life.concentration?.itemUUID===item.uuid)delete life.concentration;for(const key of ['extraConcentrations','pendingConcentrations'])if(life[key])life[key]=life[key].filter(row=>row.itemUUID!==item.uuid);

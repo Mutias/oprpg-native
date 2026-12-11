@@ -160,7 +160,9 @@ export class NPCData extends CharacterData {
     fields.proficiencyOverride = number(2, {min: 0});
     fields.npcFeatures=schema({leaderAura:schema({enabled:boolean(),affiliation:string('Marinha'),range:new f.NumberField({initial:9,min:0}),dice:string('1d8')}),reactive:boolean(),regeneration:number(0,{min:0}),legendaryResistance:resource()});
     fields.legendaryActions = resource();
-    fields.challenge=string("0");fields.rewardXP=number(0,{min:0});fields.saveDifficulty=number(10);fields.senses=string();
+    fields.challenge=string("0");fields.rewardXP=number(0,{min:0});fields.saveDifficulty=number(10);fields.senses=string();fields.conditionImmunities=string();
+    fields.classification=string();fields.sizeLabel=string();
+    fields.npcHaki=schema({armamentStage:string('none',{choices:['none','inexperiente','treinado','perito']}),observationStage:string('none',{choices:['none','inexperiente','treinado','perito']}),kingStage:string('none',{choices:['none','inexperiente','treinado','perito']}),features:list(),coatingActive:boolean(),visionUses:number(5,{min:0})});
     fields.power.fields.maxOverride=new f.NumberField({required:true,nullable:true,integer:true,min:0,initial:0});
     fields.vitalityState.fields.deathPolicy=string("npc",{choices:["player","npc"]});
     return fields;

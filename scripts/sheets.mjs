@@ -295,7 +295,7 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const token=this.actor.system.appearance.portraitMode==='token',document=token&&this.actor.token?this.actor.token:this.actor,path=token?(this.actor.token?'texture.src':'prototypeToken.texture.src'):'img';
         return new foundry.applications.apps.FilePicker.implementation({type:'image',current:foundry.utils.getProperty(document,path),callback:async value=>{if(!this.actor.isOwner)throw new Error('Sem permissão.');await document.update({[path]:value});}}).render({force:true});
       }),
-      togglePortrait:guarded(function(){if(!this.actor.isOwner)throw new Error("Sem permissão.");return this.actor.update({"system.appearance.portraitMode":this.actor.system.appearance.portraitMode==="token"?"actor":"token"});}),
+      togglePortrait:guarded(function(_event,target){if(!this.actor.isOwner)throw new Error("Sem permissão.");const mode=target?.dataset?.mode;const next=mode==='actor'||mode==='token'?mode:(this.actor.system.appearance.portraitMode==="token"?"actor":"token");return this.actor.update({"system.appearance.portraitMode":next});}),
       damage:guarded(async function(){
         const types=Object.entries(DAMAGE_TYPES).map(([id,label])=>`<option value="${id}">${label}</option>`).join("");
         const choice=await amountDialog("Aplicar dano",`<label>Tipo<select name="type">${types}</select></label><label>Redução da fonte<input name="reduction" type="number" min="0" value="0"></label>`);

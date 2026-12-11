@@ -7,7 +7,7 @@ import {registerMasteryRuntime} from './mastery-runtime.mjs';
 import {OPRPGActiveEffect} from './effect-document.mjs';
 import {canEditTableContent,tableContentSource,validateTableIdentifier} from './content-policy.mjs';
 import {CATALOG} from './catalog.mjs';
-import {catalogArtwork,isGenericArtwork,providedArtwork,refreshProvidedArtwork} from './content-art.mjs';
+import {catalogArtwork,contentArtwork,isGenericArtwork,providedArtwork,refreshProvidedArtwork} from './content-art.mjs';
 import FiligreeBoxElement from "./presentation/filigree-box.mjs";
 import {ReferenceActorSheet} from "./legacy-layout.mjs";
 import {OriginalLayoutItemSheet} from "./legacy-item-layout.mjs";
@@ -31,7 +31,7 @@ Hooks.once("init", () => {
   registerFruitRuntime();
   registerHakiRuntime();
   registerMasteryRuntime();
-  Hooks.on('preCreateItem',(item,data)=>{if(canEditTableContent(item)&&item.getFlag('oprpg-native','tableApproved')){try{validateTableIdentifier(item);}catch(error){ui.notifications.error(error.message);return false;}}if(['species','style'].includes(item.type)&&!canEditTableContent(item)){const table=tableContentSource(item),official=CATALOG.find(e=>e.type===item.type&&e.system.identifier===item.system.identifier);if(!table&&!official){ui.notifications.warn('Escolha uma origem oficial ou um conteúdo da mesa aprovado pelo Narrador.');return false;}item.updateSource({system:table?.toObject().system??official.system});}const supplied=providedArtwork(item);if(supplied)item.updateSource({img:supplied});else if(isGenericArtwork(data.img)){const art=catalogArtwork(item);if(art)item.updateSource({img:art});}});
+  Hooks.on('preCreateItem',(item,data)=>{if(canEditTableContent(item)&&item.getFlag('oprpg-native','tableApproved')){try{validateTableIdentifier(item);}catch(error){ui.notifications.error(error.message);return false;}}if(['species','style'].includes(item.type)&&!canEditTableContent(item)){const table=tableContentSource(item),official=CATALOG.find(e=>e.type===item.type&&e.system.identifier===item.system.identifier);if(!table&&!official){ui.notifications.warn('Escolha uma origem oficial ou um conteúdo da mesa aprovado pelo Narrador.');return false;}item.updateSource({system:table?.toObject().system??official.system});}const supplied=providedArtwork(item);if(supplied)item.updateSource({img:supplied});else if(isGenericArtwork(data.img)){const art=catalogArtwork(item)??contentArtwork(item);if(art&&art!==data.img)item.updateSource({img:art});}});
   registerChatResources();
   Hooks.on('preUpdateItem',(item,changes)=>{if(canEditTableContent(item)){const next=foundry.utils.mergeObject(item.toObject(),foundry.utils.expandObject(changes),{inplace:false});if(next.flags?.['oprpg-native']?.tableApproved){try{validateTableIdentifier(next);}catch(error){ui.notifications.error(error.message);return false;}}}if(['species','style'].includes(item.type)&&!canEditTableContent(item)&&(changes.system||changes.flags||Object.keys(changes).some(key=>key.startsWith('system.')||key.startsWith('flags.')))){ui.notifications.warn('Edite o conteúdo da mesa pelo Narrador; as origens aplicadas preservam seus benefícios registrados.');return false;}});
   if(!customElements.get(FiligreeBoxElement.tagName))customElements.define(FiligreeBoxElement.tagName,FiligreeBoxElement);

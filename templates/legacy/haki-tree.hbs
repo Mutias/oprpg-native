@@ -8,6 +8,7 @@
   </header>
   {{#unless awakened}}<p class="op-haki-guide">O despertar precisa da autorização do Narrador antes de distribuir PA.</p>{{/unless}}
   {{#if kingLocked}}<p class="op-haki-guide">Haki do Rei sem autorização do Narrador. Consulte os talentos abaixo.</p>{{/if}}
+  {{#if restrictedAffinity}}<p class="op-haki-guide">{{restrictedAffinity}} PA da Aptidão de Haki disponíveis somente para {{awakeningAffinityLabel}}.</p>{{/if}}
   {{#if restrictedMastery}}<p class="op-haki-guide">{{restrictedMastery}} PA de Maestria disponíveis exclusivamente para este Haki.</p>{{/if}}
   {{#if restrictedKing}}<p class="op-haki-guide">{{restrictedKing}} PA da Aura do Rei disponíveis somente para este Haki.</p>{{/if}}
   {{#if restrictedObservation}}<p class="op-haki-guide">{{restrictedObservation}} PA da Herança Cultural disponíveis somente para Observação.</p>{{/if}}

@@ -2,6 +2,7 @@ import {actorCommand} from './services.mjs';
 import {combatContext,activationPlan} from './combat-rules.mjs';
 import {blacklegLevel,blacklegState,blacklegEffect,blacklegKick,blacklegPrimary,blacklegKicker,blacklegPact,blacklegCredit,blacklegParageDice} from './blackleg-rules.mjs';
 import {deliverActivityCard} from './activity-chat.mjs';
+import {postNauticalNotice} from './nautical-chat-card.mjs';
 import {consumeSheetRollToken,issueSheetRollToken} from './chat-auth.mjs';
 import {timedBoundary} from './lifecycle.mjs';
 import {swordsmanAddDice} from './swordsman-rules.mjs';
@@ -80,8 +81,9 @@ export function performBlackleg(actor,action,{ifrit=false,confirmed=false,size='
    try{await deliverActivityCard(sourceItem,{operation,cost:{cost:0},sheetToken:authorized?issueSheetRollToken():null});}catch(error){return {committed:true,deliveryError:error.message,operation};}
    return {committed:true,requestId,operation};
   }
-  const content=`<article class="oprpg-chat"><h3>${foundry.utils.escapeHTML(action==='pact'?'Pacto Sagrado':action.startsWith('kicker')?'Kicker':effect?.name??'Black Leg')}</h3><p>${action==='kicker'?`Objeto/construção a até 6 m; ${cost} PP e ${blacklegKicker(level,size).exhaustion} nível(is) de exaustão. O Narrador aplica a destruição no mapa.`:action==='break-pact'?'Pacto Sagrado perdido definitivamente. Kicker permanece.':action==='pact'?'O Narrador resolve Vontade nos alvos que experimentaram a vocação.':effect?'Efeito ativado.':'Característica aplicada.'}</p></article>`;
-  try{const data={speaker:ChatMessage.getSpeaker({actor}),content,flags:{'oprpg-native':{actorUUID:actor.uuid,operation,requestId}}};ChatMessage.applyMode(data);await ChatMessage.create(data);}catch(error){return {committed:true,deliveryError:error.message,operation};}
+  const title=action==='pact'?'Pacto Sagrado':action.startsWith('kicker')?'Kicker':effect?.name??'Black Leg';
+  const text=action==='kicker'?`Objeto/construção a até 6 m; ${cost} PP e ${blacklegKicker(level,size).exhaustion} nível(is) de exaustão. O Narrador aplica a destruição no mapa.`:action==='break-pact'?'Pacto Sagrado perdido definitivamente. Kicker permanece.':action==='pact'?'O Narrador resolve Vontade nos alvos que experimentaram a vocação.':effect?'Efeito ativado.':'Característica aplicada.';
+  try{await postNauticalNotice(actor,{title,text,category:'feature',flags:{'oprpg-native':{actorUUID:actor.uuid,operation,requestId}}});}catch(error){return {committed:true,deliveryError:error.message,operation};}
   return {requestId,action,ifrit,operation,remaining:resources.filter(resource=>resource.id.startsWith('blackleg:'))};
  });
 }

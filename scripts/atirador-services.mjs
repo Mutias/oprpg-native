@@ -138,6 +138,9 @@ export function performAtirador(actor,action,{path='',weaponId='',targetUUID=nul
     if(action==='set-path'){
       if(!Object.hasOwn(ATIRADOR_PATHS,path))throw new Error('Escolha Caminho do Duelista ou Caminho do Sniper.');
       state.path=path;
+      if(path==='duelista'&&(!actor.system.defense?.calculation||actor.system.defense.calculation==='normal')){
+        actorUpdates['system.defense.calculation']='auto';
+      }
     }else if(action==='adrenaline'){
       if(level<5)throw new Error('Carga de Adrenalina exige Atirador nível 5.');
       if(atiradorEffect(actor,'adrenalina'))throw new Error('Carga de Adrenalina já está ativa.');

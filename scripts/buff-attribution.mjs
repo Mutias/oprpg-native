@@ -64,7 +64,7 @@ import {
  karateEffect
 } from './karate-rules.mjs';
 import {hakiRank,hakiEnabled,hakiParameter,hakiEffect} from './haki-rules.mjs';
-import {ATIRADOR} from './atirador-rules.mjs';
+import {ATIRADOR,atiradorHasGunFuDefense} from './atirador-rules.mjs';
 import {AVENTUREIRO} from './aventureiro-rules.mjs';
 import {BRUTAMONTES,brutamontesLevel,brutamontesState,brutamontesDemonMax,brutamontesVitalityBonus} from './brutamontes-rules.mjs';
 import {ESPADACHIM,ESPADACHIM_POSTURES,espadachimLevel,espadachimState,espadachimActivePostures,espadachimVitalityBonus,espadachimStolenPP} from './espadachim-rules.mjs';
@@ -274,7 +274,7 @@ export function attackRollBreakdown(actor, item, activity, resolution, options =
    surfaceNotes.push(note);
   }
  }
- for (const key of ['espadachimNotes', 'lutadorNotes', 'ninjaNotes', 'okamaNotes', 'samuraiNotes']) {
+ for (const key of ['espadachimNotes', 'lutadorNotes', 'ninjaNotes', 'okamaNotes', 'samuraiNotes', 'npcHakiNotes']) {
   if (Array.isArray(resolution[key]) && resolution[key].length) {
    for (const note of resolution[key]) {
     notes.push(note);
@@ -374,7 +374,7 @@ export function damageRollBreakdown(actor, item, selected, options = {}) {
  if (Array.isArray(resolution.brutamontesNotes)) {
   for (const note of resolution.brutamontesNotes) notes.push(note);
  }
- for (const key of ['espadachimNotes', 'lutadorNotes', 'ninjaNotes', 'okamaNotes', 'samuraiNotes']) {
+ for (const key of ['espadachimNotes', 'lutadorNotes', 'ninjaNotes', 'okamaNotes', 'samuraiNotes', 'npcHakiNotes']) {
   if (Array.isArray(resolution[key])) {
    for (const note of resolution[key]) notes.push(note);
   }
@@ -1101,6 +1101,16 @@ export function activeCharacterBuffs(actor) {
    name: 'Haki do Armamento · Chama do Armamento',
    sourceCategory: 'Haki · Armamento',
    buffSummary: 'Adiciona dados extras iguais ao grau nas técnicas com dano',
+   isEffect: false
+  });
+ }
+
+ if (atiradorHasGunFuDefense(actor) && !basicAbility(actor, 'corpo-de-guerreiro')) {
+  buffs.push({
+   id: 'atirador:gun-fu-corpo-guerreiro',
+   name: 'Gun-Fu · Corpo de Guerreiro (Defesa Aprimorada)',
+   sourceCategory: 'Atirador · Duelista',
+   buffSummary: 'CR = 10 + Destreza (mín. 1) + Constituição (máx. ⌊nível/2⌋) sem armadura enquanto empunha arma favorita',
    isEffect: false
   });
  }

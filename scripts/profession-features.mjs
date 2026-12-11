@@ -1,5 +1,5 @@
 import {PROFESSION_BOOK} from './profession-book-text.mjs';
-import {contentArtwork} from './content-art.mjs';
+import {contentArtwork,catalogArtwork} from './content-art.mjs';
 
 export const PROFESSION_RANKS={professional:'Profissional',specialist:'Especialista',master:'Mestre',grandMaster:'Grão-Mestre'};
 export const professionMeta=item=>item?.flags?.['oprpg-native']?.profession;
@@ -88,6 +88,7 @@ export function professionFeatures(profession){
    if(preset.cost)parameters.push(p('cost-'+index,'Bellys · '+preset.name,preset.cost));
   }
   const uses=config.uses>0?{value:config.uses,max:config.uses,recovery:config.recovery??'long'}:undefined;
-  return {id:`profession-feature-${profession.system.identifier}-${section.id}`,type:'feature',name:section.name,img:contentArtwork(profession),system:{identifier:`profession-${profession.system.identifier}-${section.id}`,origin:'official',contentVersion:'2.1',rulesReviewed:true,source:`Jogador 2.1, p.${section.page}`,description:section.html,tags:['profession:'+profession.system.identifier],...(uses?{uses}:{}),activity:{activation:config.action==='reference'?'passive':'other'},resolution:{kind:'utility'}},effects:parameters.length?[professionEffect(section.name,parameters)]:[],flags:{'oprpg-native':{professionReviewed:true,classEffectsVersion:1,profession:{kind:'feature',profession:profession.system.identifier,feature:section.id,...config}}}};
+  const featureImg=catalogArtwork({type:'feature',system:{identifier:`profession-${profession.system.identifier}-${section.id}`}})??contentArtwork(profession);
+  return {id:`profession-feature-${profession.system.identifier}-${section.id}`,type:'feature',name:section.name,img:featureImg,system:{identifier:`profession-${profession.system.identifier}-${section.id}`,origin:'official',contentVersion:'2.1',rulesReviewed:true,source:`Jogador 2.1, p.${section.page}`,description:section.html,tags:['profession:'+profession.system.identifier],...(uses?{uses}:{}),activity:{activation:config.action==='reference'?'passive':'other'},resolution:{kind:'utility'}},effects:parameters.length?[professionEffect(section.name,parameters)]:[],flags:{'oprpg-native':{professionReviewed:true,classEffectsVersion:1,profession:{kind:'feature',profession:profession.system.identifier,feature:section.id,...config}}}};
  });
 }

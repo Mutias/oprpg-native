@@ -2,7 +2,7 @@
   "id": "oprpg-native",
   "title": "One Piece RPG",
   "description": "OP RPG nativo: ficha clássica, árvore de Haki, raças e estilos oficiais, descrições das regras e imagens de conteúdo.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "url": "https://github.com/Mutias/oprpg-native",
   "manifest": "https://github.com/Mutias/oprpg-native/releases/latest/download/system.json",
   "download": "https://github.com/Mutias/oprpg-native/releases/latest/download/oprpg-native.zip",
@@ -63,5 +63,63 @@
   },
   "socket": false,
   "initiative": "1d20 + @initiative",
-  "packs": []
+  "packs": [
+    {
+      "name": "manual-dos-inimigos",
+      "label": "Manual dos Inimigos",
+      "path": "packs/manual-dos-inimigos",
+      "type": "Actor",
+      "system": "oprpg-native",
+      "ownership": {
+        "PLAYER": "NONE",
+        "ASSISTANT": "OWNER"
+      }
+    },
+    {
+      "name": "equipamentos-e-armas",
+      "label": "Armas, Equipamentos & Tesouros",
+      "path": "packs/equipamentos-e-armas",
+      "type": "Item",
+      "system": "oprpg-native",
+      "ownership": {
+        "PLAYER": "OBSERVER",
+        "ASSISTANT": "OWNER"
+      }
+    },
+    {
+      "name": "personagem-e-progressao",
+      "label": "Personagem & Progressão",
+      "path": "packs/personagem-e-progressao",
+      "type": "Item",
+      "system": "oprpg-native",
+      "ownership": {
+        "PLAYER": "OBSERVER",
+        "ASSISTANT": "OWNER"
+      }
+    },
+    {
+      "name": "tecnicas-haki-e-frutas",
+      "label": "Técnicas, Haki & Akuma no Mi",
+      "path": "packs/tecnicas-haki-e-frutas",
+      "type": "Item",
+      "system": "oprpg-native",
+      "ownership": {
+        "PLAYER": "OBSERVER",
+        "ASSISTANT": "OWNER"
+      }
+    }
+  ],
+  "packFolders": [
+    {
+      "name": "One Piece RPG",
+      "sorting": "m",
+      "color": "#7a2e22",
+      "packs": [
+        "personagem-e-progressao",
+        "tecnicas-haki-e-frutas",
+        "equipamentos-e-armas",
+        "manual-dos-inimigos"
+      ]
+    }
+  ]
 }

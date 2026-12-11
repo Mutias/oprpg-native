@@ -2541,7 +2541,7 @@ export const CYBORG_CATALOG = [
     "id": "equipment-cyborg-combustivel",
     "name": "Combustível de Motor · 10 L",
     "type": "equipment",
-    "img": "icons/skills/trades/electronics-tech-circuit-blue.webp",
+    "img": "icons/sundries/survival/fuel-canister-green.webp",
     "system": {
       "identifier": "cyborg-combustivel",
       "source": "Jogador 2.1 pp.66–71",
@@ -2573,7 +2573,7 @@ export const CYBORG_CATALOG = [
     "id": "weapon-cyborg-corporal",
     "name": "Corporal (Ciborgue)",
     "type": "weapon",
-    "img": "icons/skills/trades/electronics-tech-circuit-blue.webp",
+    "img": "icons/weapons/fist/claw-gauntlet-gray.webp",
     "system": {
       "identifier": "cyborg-corporal",
       "source": "Jogador 2.1 pp.66–71",

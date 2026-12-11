@@ -1,4 +1,5 @@
 import {actorCommand,healInside} from './services.mjs';
+import {postNauticalNotice} from './nautical-chat-card.mjs';
 import {
   OKAMA_RESOURCES,
   GOLPES_SENSIVEIS,
@@ -10,14 +11,7 @@ import {
 const esc=v=>foundry.utils.escapeHTML(String(v??''));
 
 async function postOkamaCard(actor,title,text,roll=null){
-  if(typeof globalThis.ChatMessage==='undefined')return null;
-  const data={
-    speaker:ChatMessage.getSpeaker({actor}),
-    content:`<article class="oprpg-chat"><h3>${esc(title)}</h3><p>${esc(text)}</p></article>`,
-    ...(roll?{rolls:[roll.toJSON()]}:{})
-  };
-  ChatMessage.applyMode?.(data);
-  return ChatMessage.create(data);
+  return postNauticalNotice(actor,{title,text,roll,category:'feature'});
 }
 
 function reserve(resources,id,name,max,recovery='long',spend=1){

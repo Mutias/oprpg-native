@@ -4,6 +4,7 @@ import {karateFeatureDC,karateFeature,karateItem,karateLevel,karateTrait,karateE
 import {attackResult} from './engine.mjs';
 import {actorCommand} from './services.mjs';
 import {consumeSheetRollToken,issueSheetRollToken} from './chat-auth.mjs';
+import {postNauticalNotice} from './nautical-chat-card.mjs';
 import {combatContext,activationPlan} from './combat-rules.mjs';
 import {conditionSet,conditionModifiers} from './conditions.mjs';
 
@@ -130,8 +131,12 @@ export async function performKarate(actor,action,options={}){
     try{await actor.update(updates);}catch(error){if(created.length)await actor.deleteEmbeddedDocuments('ActiveEffect',created.map(effect=>effect.id));throw error;}
     if(operation?.resolution.kind==='attack'){const debuff=karateEffect(actor,'counter-disadvantage');if(debuff)await actor.deleteEmbeddedDocuments('ActiveEffect',[debuff.id]);const shizurase=karateEffect(actor,'shizurase');if(shizurase)await actor.deleteEmbeddedDocuments('ActiveEffect',[shizurase.id]);}
     if(action==='strength')return actor.rollAttribute('strength',{save:options.kind==='save',advantage:true,sheetToken:authorized?issueSheetRollToken():null});
-    const content=`<article class="oprpg-chat"><h3>${foundry.utils.escapeHTML(item.name)}</h3><p>${effectData?foundry.utils.escapeHTML(effectData.name)+' ativo. ':''}${cost} PP gastos${operation?.karate?.pcSpent?`; ${operation.karate.pcSpent} PC gastos`:''}${operation?.karate?.pcGained?'; +1 PC após executar':''}.</p>${operation?.activity.damageFormula?`<p>Dano: ${foundry.utils.escapeHTML(operation.activity.damageFormula)}${operation.resolution.addAttributeToDamage?' + Força':''}.</p>`:''}${operation?.resolution.push?`<p>Empurrão na falha: até ${operation.resolution.push} m; confirme o destino no mapa.</p>`:''}</article>`;
-    try{const data={speaker:ChatMessage.getSpeaker({actor}),content,flavor:content,flags:{'oprpg-native':{actorUUID:actor.uuid,operation,requestId}}};if(roll)await roll.toMessage(data,{messageMode:game.settings.get('core','messageMode')});else{ChatMessage.applyMode(data);await ChatMessage.create(data);}}catch(error){return {committed:true,deliveryError:error.message,operation};}
+    const lines=[
+      `${effectData?`${effectData.name} ativo. `:''}${cost} PP gastos${operation?.karate?.pcSpent?`; ${operation.karate.pcSpent} PC gastos`:''}${operation?.karate?.pcGained?'; +1 PC após executar':''}.`,
+      ...(operation?.activity.damageFormula?[`Dano: ${operation.activity.damageFormula}${operation.resolution.addAttributeToDamage?' + Força':''}.`]:[]),
+      ...(operation?.resolution.push?[`Empurrão na falha: até ${operation.resolution.push} m; confirme o destino no mapa.`]:[])
+    ];
+    try{await postNauticalNotice(actor,{title:item.name,lines,roll,category:'feature',flags:{'oprpg-native':{actorUUID:actor.uuid,operation,requestId}}});}catch(error){return {committed:true,deliveryError:error.message,operation};}
     return {operation,committed:true};
   });
 }
