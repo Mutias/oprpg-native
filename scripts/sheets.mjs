@@ -546,6 +546,12 @@ export class OPRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     if(this.item.type==='hakiTalent')system.hakiTalent=hakiTalentConfig(this.item);
     const damage=system.activity?.damageFormula?(this.item.actor?damagePreview(this.item,this.selectedVariant).damage:system.activity.damageFormula+' · '+(DAMAGE_TYPES[system.resolution?.damageType]??'')):'';
     const descriptionFacts=[{label:system.resolution?.kind==='healing'?'Cura':'Dano',value:damage},...(system.activity?.activation!=='passive'?[{label:'Ativação',value:ACTIVATIONS[system.activity?.activation]}]:[]),{label:'PP base',value:system.activity?.powerCost>0?String(system.activity.powerCost):''},{label:'Alcance',value:system.weapon?.properties?.includes(system.activity?.range)?'':system.activity?.range},{label:'Duração',value:system.activity?.duration},{label:'Propriedades',value:system.weapon?.properties?.join(' · ')}].filter(row=>row.value&&row.value!=='—');
+    const canSetSecondarySave=['technique','auxiliary'].includes(this.item.type)&&system.resolution?.kind==='attack';
+    const preset=this.item.flags?.['oprpg-native'];
+    const defaultSave=preset?.swordsmanProfiles?.[this.selectedVariant??'primary']?.resolution?.secondarySaveAttribute??(!this.selectedVariant&&preset?.bookTechnique?.resolution?.secondarySaveAttribute);
+    const secondary=system.resolution?.secondarySaveAttribute??'auto';
+    const hasSecondarySave=canSetSecondarySave&&(secondary==='auto'?Boolean(defaultSave):secondary!=='none');
+    const secondarySaveAttributes=canSetSecondarySave?selectOptions({auto:defaultSave?'Padrão · '+ATTRIBUTES[defaultSave]:'Padrão da técnica',none:'Nenhuma',...ATTRIBUTES},secondary):null;
     const selectedWeaponExpertise=this.item.type==='weapon'?resolveWeaponExpertise(this.item,this.item.actor):null;
     const currentExpertiseId=String(system.weapon?.expertiseId??'');
     const weaponExpertiseOptions=WEAPON_EXPERTISE_OPTIONS.map(option=>({
@@ -604,7 +610,7 @@ export class OPRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     }
     return {...context, item: this.item,itemImage:contentArtwork(this.item), system, editable: this.item.isOwner&&this.editMode!==false, category: CATEGORIES[this.item.type],
       isWeapon: this.item.type === 'weapon', weaponExpertiseOptions, selectedWeaponExpertise, weaponDetails,
-      descriptionFacts,
+      descriptionFacts,secondarySaveAttributes,showSaveDC:system.resolution?.kind==='save'||hasSecondarySave,
       itemRules:(source.rules??[]).map((rule,index)=>({...rule,index,kindLabel:RULE_KINDS[rule.kind]??rule.kind,keyLabel:ATTRIBUTES[rule.key]??SKILLS[rule.key]?.label??DAMAGE_TYPES[rule.key]??rule.key})),isTraining:this.item.type==="training",hasAdvancement:["species","style","background","training","feature"].includes(this.item.type),advancementSteps:(source.advancements??[]).map((step,index)=>({...step,index,scopeLabel:step.scope==="character"?"personagem":"estilo"})),trainingExceptions:(source.training?.modifiers??[]).map((rule,index)=>({...rule,index,name:rule.target})),
       isSpecies: this.item.type === "species", isTechnique: this.item.type === "technique", hasActivity: Boolean(system.activity),
       isHakiTalent:this.item.type==="hakiTalent",isOfficialHaki:this.item.type==="hakiTalent"&&system.hakiTalent!==source.hakiTalent,hakiFocus:selectOptions({armament:"Armamento",observation:"Observação",king:"Rei"},system.hakiTalent?.focus),hakiStages:selectOptions({Latente:"Latente",Inexperiente:"Inexperiente",Treinado:"Treinado",Perito:"Perito"},system.hakiTalent?.minimumStage),
@@ -613,7 +619,7 @@ export class OPRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       activityPath:variantIndex<0?"system.activity":`system.variants.${variantIndex}.activity`,resolutionPath:variantIndex<0?"system.resolution":`system.variants.${variantIndex}.resolution`,
       variants:(source.variants??[]).map(variant=>({id:variant.id,name:variant.name,selected:variant.id===this.selectedVariant})),hasSelectedVariant:variantIndex>=0,
       variantNamePath:`system.variants.${variantIndex}.name`,variantLabel:variantIndex>=0?source.variants[variantIndex].name:"",
-      resolutionKinds:selectOptions({attack:"Ataque",save:"Impor salvaguarda",healing:"Cura",utility:"Utilitária / passiva"},system.resolution?.kind),
+      resolutionKinds:selectOptions({attack:hasSecondarySave?"Ataque + salvaguarda":"Ataque",save:"Impor salvaguarda",healing:"Cura",utility:"Utilitária / passiva"},system.resolution?.kind),
       saveAttributes:selectOptions(ATTRIBUTES,system.resolution?.saveAttribute),saveOutcomes:selectOptions({none:"Sem dano no sucesso",half:"Metade do dano no sucesso"},system.resolution?.onSave),
       rechargeThresholds:[4,5,6].map(value=>({value,label:value===6?'6':value+'+',selected:value===system.uses?.rechargeThreshold})),
       recoveries:selectOptions(RECOVERY_OPTIONS,system.uses?.recovery),isIntervalRecovery:system.uses?.recovery==='interval',isDiceRecharge:system.uses?.recovery==='recharge',intervalUnits:selectOptions({seconds:'Segundos',minutes:'Minutos',hours:'Horas',days:'Dias'},system.uses?.intervalUnit),

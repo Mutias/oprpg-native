@@ -47,7 +47,11 @@ export function rokushikiActivity(item,activity,resolution){
  activity={...activity,attribute:item.type==='weapon'?activity.attribute:rokushikiPrimary(actor?.system)};
  if(item.type==='technique')activity.rokushikiGrade=id==='madara'?5:item.system.grade;
  if(item.system.identifier==='rokushiki-corporal'&&actor)activity.damageFormula=actor.system.combat.unarmedDamage;
- resolution={...resolution,...profile?.resolution,saveDC:actor?rokushikiDC(actor):null};
+ resolution={...resolution,...profile?.resolution};
+ resolution.saveDC??=actor?rokushikiDC(actor):null;
+ if(item.system.identifier==='tobu-shigan'&&resolution.kind==='attack'&&(!activity.area?.shape||activity.area.shape==='auto')){
+  activity.area={...activity.area,shape:'none'};
+ }
  if(item.system.identifier==='shigan'&&rokushikiSpecializations(actor?.system).includes('shigan')){
   activity.damageFormula='5d10';resolution.saveDisadvantage=true;
  }

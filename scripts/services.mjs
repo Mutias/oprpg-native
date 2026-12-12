@@ -1,6 +1,6 @@
 import {basicActivity,applyBasicDifficulty,basicParameter,basicAbility,basicEffect,basicRetreatEligible,basicCriticalAllowed,basicMeleeRound,basicDamageFloor} from './basic-rules.mjs';
 import {buildChatRollMeta,consumeSheetRollToken,createAuthorizedChatMessage,sendAuthorizedRollMessage} from './chat-auth.mjs';
-import {bookTechniqueResolution} from './technique-book.mjs';
+import {bookTechniqueResolution,bookVariantMinimum} from './technique-book.mjs';
 import {expandedMasteryMitigation,masteryOutgoingComponents,masteryStatuses,masteryCommonSource,masteryMelee} from './mastery-expanded-rules.mjs';
 import {expandedMasteryAfterUseInside,gainMalandragemInside,clearExpandedMasteryRestInside,masteryDistance} from './mastery-expanded-runtime.mjs';
 import {hakiRestInside} from './haki-special.mjs';
@@ -77,7 +77,12 @@ export function activityFor(item,variantId=null,swordsman={}) {
   const profile=item.flags?.['oprpg-native']?.swordsmanProfiles?.[variant?.id??'primary']??{};
   const source=swordsman.weaponId?{...raw,swordsmanWeaponId:swordsman.weaponId,...profile.activity}:{...raw,...profile.activity};
   let activity=source?.proficiencyMode==='style'?{...source,proficient:weaponProficient(item.actor,item)}:source;
-  let resolution={...(variant?.resolution??item.system.resolution),...bookTechniqueResolution(item,variantId),...profile.resolution};
+  const {secondarySaveAttribute,...storedResolution}=variant?.resolution??item.system.resolution??{};
+  let resolution={...storedResolution,...bookTechniqueResolution(item,variantId),...profile.resolution};
+  if(item.system.origin==='official'&&item.system.identifier==='trueno-bastardo'){
+    if(!variantId)delete resolution.saveDisadvantage;
+    if(variantId==='cone')resolution.saveDisadvantage=true;
+  }
   const ammo=resolveAmmunitionItem(item.actor,source,item);
   if(item.type==='weapon'&&resolution.kind==='attack'&&ammo?.system.ammunitionDamage){activity={...activity,damageFormula:ammo.system.ammunitionDamage};resolution={...resolution,damageType:ammo.system.ammunitionType};}
   if(item.type==='weapon'&&resolution.kind==='attack'){
@@ -102,10 +107,17 @@ export function activityFor(item,variantId=null,swordsman={}) {
   ({activity,resolution}=masteryActivity(item,activity,resolution));
   if(!resolution.masteryNativeOnly)({activity,resolution}=hakiActivity(masteryCommonSource(item),activity,resolution));
   const fruit=fruitActivity(item,activity,resolution);({activity,resolution}=fruit);
+  if(secondarySaveAttribute&&secondarySaveAttribute!=='auto'){
+    if(secondarySaveAttribute==='none'){
+      resolution.secondarySaveDisabled=true;
+      resolution.secondarySaveAttribute=null;
+    }else resolution.secondarySaveAttribute=secondarySaveAttribute;
+  }
   const basic=basicActivity(item,activity,resolution);({activity,resolution}=basic);
   resolution.effectAttackBonus=resolution.masteryNativeOnly?0:(resolution.effectAttackBonus??0)+effectAttackBonus(item.actor,item);
   const rawExtraDamageComponents=[...basic.components,...(resolution.masteryComponents??[]).map(c=>c.masterySameType?{...c,type:resolution.damageType}:c),...fruit.components,...individualityDamage(item,activity,resolution),...cyborg.components,...guerrilla.components,...leg.components??[],...atirador.components,...aventura.components,...brutamontes.components,...espadachim.components,...lutador.components,...ninja.components,...okama.components,...samurai.components,...npcHaki.components,...configuredDamageComponents(item,variant?.id??'primary'),...(resolution?.swordsmanIttoryuDamage?[{formula:String(resolution.swordsmanIttoryuDamage),type:'slashing',label:'Ittoryu · Foco Único',swordsman:true,excludeFromCritical:true}]:[]),...(resolution?.swordsmanStrongDamage?[{formula:String(resolution.swordsmanStrongDamage),type:'slashing',label:'Empunhadura · Lâmina Forte',swordsman:true,excludeFromCritical:true}]:[]),...(!resolution?.swordsmanIttoryuDamage&&!resolution?.swordsmanStrongDamage&&resolution?.swordsmanFlatDamage?[{formula:String(resolution.swordsmanFlatDamage),type:'slashing',label:'Ittoryu / Lâmina Forte',swordsman:true,excludeFromCritical:true}]:[]),...(item.type==='weapon'&&swordsmanWielded(item.actor).some(entry=>entry.item.id===item.id)&&swordsmanEffect(item.actor,'demon')?[{formula:classParameter(item.actor,'espadachim-careca','aura-demoniaca','damage','1d10'),type:resolution.damageType,label:'Aura Demoníaca · Espadachim',swordsman:true}]:[])];
   const extraDamageComponents=resolution.masteryNativeOnly?rawExtraDamageComponents:applyInternalDestructionToComponents(item.actor,rawExtraDamageComponents);
+  if(item.actor&&item.type==='weapon'&&['escopeta','metralhadora'].includes(item.system.identifier)&&hasLearnedTraining(item.actor,'gangster'))activity={...activity,area:{...(activity.area??{}),shape:'cone',distance:item.system.identifier==='escopeta'?4.5:9}};
   const result={activity,resolution,name:variant?`${item.name} — ${variant.name}`:item.name,id:variant?.id??'primary',extraDamageComponents};
   if(item.actor?.system){
     result.attackBreakdown=attackRollBreakdown(item.actor,item,activity,resolution);
@@ -394,6 +406,8 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
   if(!activity) throw new Error("Sem atividade.");
   if(!requestId) throw new Error("Identificador de operação obrigatório.");
   return actorCommand(actor,async()=>{
+    const minimum=bookVariantMinimum(item,variantId);
+    if(minimum)throw new Error(`Esta atividade exige nível ${minimum} de personagem.`);
     ({activity,resolution,name,id:activityId,extraDamageComponents}=activityFor(item,variantId,swordsman));
     const lifecycle=lifecycleOf(actor);
     if(reviewedKarate(item)){const required=variantId==='yabusame'?6:item.system.levelRequirement;if(karateLevel(actor.system)<required)throw new Error('Nível de Carateca abaixo do requisito.');}
@@ -416,7 +430,6 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if(item.type==='weapon'&&resolution.kind==='attack'){const setup=weaponAttackSetup(item,actor,{attributeOverride:blacklegKick(item)?blacklegPrimary(actor.system):attributeOverride,twoHands,throwing,targetDistance,additionalReach:blacklegKick(item)&&blacklegLevel(actor.system)>=14&&blackleg.spectre==='reach'?1.5:0,baseFormula:resolution.swordsmanOriginalFormula??activity.damageFormula});const stable=swordsmanStableDamage(item,setup.damageFormula,{throwing});resolution={...resolution,damageType:stable.type??resolution.swordsmanOriginalType??resolution.damageType,swordsmanCriticalFormula:swordsmanCriticalFormula(item,stable.formula)};activity={...activity,attribute:setup.attribute,damageFormula:stable.formula};disadvantage||=setup.disadvantage;}
     else if(item.type==='weapon'&&weaponProperties(item).twoHands&&activity.activation==='action'&&!twoHands&&!masteryTrait(actor,'devorador-de-montanhas'))throw new Error('Confirme a empunhadura com duas mãos.');
     if(item.type==='technique'&&!variantId&&actor.getFlag?.('oprpg-native','tecnicaAsId')===item.id){if(resolution.kind==='attack')advantage=true;resolution={...resolution,tecnicaAs:true};}
-    if(item.type==='weapon'&&['escopeta','metralhadora'].includes(item.system.identifier)&&hasLearnedTraining(actor,'gangster'))activity={...activity,area:{...(activity.area??{}),shape:'cone',distance:item.system.identifier==='escopeta'?4.5:9}};
     if(!resolution.masteryNativeOnly)({activity,resolution}=hakiActivity(masteryCommonSource(item),activity,resolution));
     const sword=swordActivityPlan(item,activity,resolution,{context,options:{...swordsman,throwing,targetActorUUID},resources,releasePrepared});({activity,resolution,resources}=sword);advantage||=sword.advantage;
     const leg=blacklegActivityPlan(item,activity,resolution,{context,options:{...blackleg,targetActorUUID},prepare});({activity,resolution}=leg);advantage||=resolution.blacklegAdvantage;

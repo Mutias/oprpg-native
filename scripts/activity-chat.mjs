@@ -12,7 +12,7 @@ import {
 import {masteryOutgoingComponents} from './mastery-expanded-rules.mjs';
 import {expandedMasteryTargetInside} from './mastery-expanded-runtime.mjs';
 import {fruitDamageComponents,applyFruitTarget} from './fruit-effects.mjs';
-import {CATEGORIES,ACTIVATIONS} from './rules.mjs';
+import {CATEGORIES,ACTIVATIONS,ATTRIBUTES} from './rules.mjs';
 import {DAMAGE_TYPES,attackResult} from './engine.mjs';
 import {fruitActivity} from './mastery-rules.mjs';
 import {areaResultsHTML,syncAreaReceiptDamage} from './area-automation.mjs';
@@ -77,6 +77,7 @@ export async function applyActivityDamage(message,multiplier=1){
   if(!message?.isContentVisible)throw new Error('Cartão indisponível.');
   const flags=message.flags?.['oprpg-native'],operation=flags?.operation;
   if(!operation?.requestId||operation.prepared||flags.card?.blindControl||operation.resolution?.kind==='healing')throw new Error('Este cartão não contém dano disponível.');
+  if(operation.resolution.cyborgMissiles===3)throw new Error('Use Resolver alvos para distribuir os três mísseis.');
   if(flags.area&&operation.resolution.kind==='save'){const {requestAreaAction}=await import('./area-automation.mjs');return requestAreaAction(message,'damage',multiplier);}
   const components=activityDamageComponents(operation,flags.damage,1),targets=markedActivityTargets();
   if(operation.resolution.masteryMaximumTargets&&targets.length>operation.resolution.masteryMaximumTargets)throw new Error('Este ataque consumiu flechas para no máximo '+operation.resolution.masteryMaximumTargets+' alvos.');
@@ -104,7 +105,15 @@ export function refreshActivityTargets(element=null){
     const hit=root.querySelector('[data-op-hits]');if(hit&&targets.length)hit.innerHTML=targetResultsHTML(attackTargetResults(flags.operation,targets));else if(hit)hit.innerHTML=targetResultsHTML(flags.card?.targetResults??[]);
     const label=root.querySelector('[data-op-targets]');if(label)label.textContent=targets.length?`Alvos: ${targets.map(token=>token.name??token.actor.name).join(', ')}`:'Marque os alvos pela mira.';
     const apply=root.querySelector('[data-op-chat="apply"]');
-    if(apply){const automated=flags.area&&flags.operation.resolution.kind==='save',source=game.actors.get(flags.actorUUID?.split('.')[1]),permitted=targets.length&&(automated?(game.user.isGM||source?.isOwner)&&flags.area.saves&&!flags.area.processing&&!flags.area.action:targets.every(token=>token.actor.isOwner&&token.actor.type!=='ship'));apply.disabled=!permitted||targets.every(token=>damageApplied(token.actor,flags.operation));apply.title=automated?'Aplicar dano conforme as salvaguardas registradas':targets.some(token=>!token.actor.isOwner)?'O mestre pode aplicar este dano aos alvos.':'Aplicar dano aos alvos marcados';}
+    if(apply){
+      const automated=flags.area&&flags.operation.resolution.kind==='save';
+      const invalidTarget=automated&&[...game.user.targets].some(token=>!flags.area.saves?.some(save=>save.tokenUUID===token.document?.uuid&&save.actorUUID===token.actor?.uuid));
+      const permitted=automated
+        ? (game.user.isGM||flags.actorUUID&&fromUuidSync(flags.actorUUID)?.isOwner)&&flags.area.saves&&!flags.area.processing&&!flags.area.action
+        : targets.every(token=>token.actor.isOwner&&token.actor.type!=='ship');
+      apply.disabled=!permitted||invalidTarget||targets.every(token=>damageApplied(token.actor,flags.operation));
+      apply.title=invalidTarget?'Marque apenas alvos com salvaguarda registrada nesta área.':automated?'Aplicar dano conforme as salvaguardas registradas':targets.some(token=>!token.actor.isOwner)?'O mestre pode aplicar este dano aos alvos.':'Aplicar dano aos alvos marcados';
+    }
   }
 }
 
@@ -376,6 +385,12 @@ function buildDamageNauticalSection(damage,kind,typeSummary){
   return `<div class="op-nautical-stage op-damage-stage"><section aria-label="${label}"><div class="op-damage-compact">${headHTML}${trayHTML}</div></section></div>`;
 }
 
+function cardSave(resolution,card){
+  const attribute=resolution.kind==='save'?resolution.saveAttribute:resolution.kind==='attack'?resolution.secondarySaveAttribute:null;
+  const dc=resolution.saveDC??card.saveDC;
+  if(!Object.hasOwn(ATTRIBUTES,attribute)||!Number.isFinite(dc))return null;
+  return {attribute,dc,label:`Salvaguarda de ${ATTRIBUTES[attribute]} · CD ${dc}`};
+}
 export function activityCardHTML(card,operation=null,damage=[],area=null,damageEdits=[]){
   const activity=operation?.activity??card.activity,resolution=operation?.resolution??card.resolution,attack=operation?.attack;
   const used=Boolean(operation),hasDamage=Boolean(activity.damageFormula?.trim())&&!operation?.prepared,rolled=damage.length>0;
@@ -393,7 +408,10 @@ export function activityCardHTML(card,operation=null,damage=[],area=null,damageE
   const portrait=cardMeta?.actorImg||card.actorImg||operation?.actorImg||card.img||'icons/svg/mystery-man.svg';
   const rollerHTML=rollerBadgeHTML({actorName,rollerId:cardMeta?.userId||card.rollerId||'',rollerName:cardMeta?.userName||card.rollerName||'',rollerColor:cardMeta?.userColor||card.rollerColor||''});
   const subtitle=cleanActionSubtitle(cat,'',card.name);
-  const saveFact=resolution.kind==='save'?`Salvaguarda · CD ${resolution.saveDC??card.saveDC}`:ACTIVATIONS[activity.activation];
+  const save=cardSave(resolution,card);
+  const saveFact=save?.label??ACTIVATIONS[activity.activation];
+  const saveButton=save&&used&&!operation.prepared&&!area&&!card.readOnly&&!card.blindControl
+    ?`<button type="button" class="op-nautical-action-btn" data-op-chat="save" title="Rolar pelo token selecionado ou pelo personagem vinculado"><span>${esc(save.label)}</span></button>`:'';
   const factsLine=`${saveFact} · ${activity.range||'Alcance não informado'} · ${card.cost??0} PP${used?' gastos':''}`;
 
   const useButton=!used&&!card.readOnly?`<button type="button" class="op-nautical-action-btn" data-op-chat="use"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i><span>${resolution.kind==='attack'?'Rolar acerto':'Usar'}</span><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button>`:'';
@@ -460,9 +478,11 @@ export function activityCardHTML(card,operation=null,damage=[],area=null,damageE
 
   const hitsHTML=visibleAttack?`<div class="op-chat-hits" data-op-hits>${targetResultsHTML(card.targetResults??[])}</div>`:'';
   const areaHTML=!card.blindControl?areaResultsHTML(area,operation):'';
-  const applyBarHTML=damage.length&&operation?.requestId&&resolution.kind!=='healing'&&!card.blindControl
+  const areaConditionOnly=area?.saves&&used&&!hasDamage&&!operation.prepared&&!card.blindControl&&
+    (resolution.status||resolution.statusOnSuccess||resolution.secondaryStatus);
+  const applyBarHTML=damage.length&&operation?.requestId&&resolution.kind!=='healing'&&resolution.cyborgMissiles!==3&&!card.blindControl
     ?`<div class="op-chat-apply"><div class="op-chat-fractions" role="group" aria-label="Parcela do dano"><button type="button" data-op-scale="1" aria-pressed="true" title="Dano integral">1×</button><button type="button" data-op-scale="0.5" aria-pressed="false" title="Metade do dano">½</button><button type="button" data-op-scale="0.25" aria-pressed="false" title="Um quarto do dano">¼</button></div><span class="op-chat-apply-total" title="O dano base recebe os resultados de salvaguarda individualmente.">${area?'Base':'Total'} <b data-op-damage-total>${activityDamageComponents(operation,damage).reduce((sum,part)=>sum+part.amount,0)}</b></span><button type="button" data-op-chat="apply" disabled>Aplicar</button></div><p class="op-chat-targets" data-op-targets>Marque os alvos pela mira.</p><p class="op-chat-feedback" role="status" aria-live="polite"></p>`
-    :'';
+    :areaConditionOnly?'<div class="op-chat-apply"><button type="button" data-op-chat="apply" disabled>Aplicar efeitos</button></div><p class="op-chat-targets" data-op-targets>Marque os alvos pela mira.</p><p class="op-chat-feedback" role="status" aria-live="polite"></p>':'';
 
   const statusLines=[];
   if(card.blindControl)statusLines.push('Resultados enviados em segredo ao Narrador.');
@@ -502,8 +522,8 @@ export function activityCardHTML(card,operation=null,damage=[],area=null,damageE
     ?`<details class="op-chat-drawer op-chat-desc-drawer" data-op-description-drawer><summary><i class="fa-solid fa-scroll" aria-hidden="true"></i><span>Descrição</span></summary><div class="op-chat-drawer-body op-nautical-description">${cleanDesc}</div></details>`
     :'';
 
-  const footerHTML=modeSelectHTML||useButton||damageButton
-    ?`<footer class="op-nautical-footer">${modeSelectHTML}${useButton}${damageButton}</footer>`
+  const footerHTML=modeSelectHTML||useButton||damageButton||saveButton
+    ?`<footer class="op-nautical-footer">${modeSelectHTML}${useButton}${saveButton}${damageButton}</footer>`
     :'';
 
   return `<article class="op-activity-chat op-nautical-card ${cardStateCls}"${actorId?` data-op-actor-id="${esc(actorId)}"`:''} aria-label="${esc(card.name)}">
@@ -1123,6 +1143,21 @@ export async function openDamageOptionsDialog(message,item=null){
 
 export async function operateActivityCard(message,action,{mode=null,critical=false,multiplier=1}={}){
   if(!message?.isContentVisible)throw new Error('Cartão indisponível.');
+  if(action==='save'){
+    const {card,operation,area}=message.flags?.['oprpg-native']??{};
+    const save=operation&&card&&cardSave(operation.resolution,card);
+    if(!isAuthenticatedChatMessage(message)||!save||area||operation.prepared||card.blindControl||card.readOnly)throw new Error('Salvaguarda indisponível.');
+    const {chatResourceActors}=await import('./chat-resources.mjs');
+    const actors=chatResourceActors();
+    if(actors.length!==1)throw new Error('Selecione um único token sob seu controle ou vincule uma ficha ao perfil.');
+    const {savingThrow}=await import('./target-resolution.mjs');
+    const result=await savingThrow(actors[0],save.attribute,save.dc,{
+      advantage:mode==='advantage',disadvantage:mode==='disadvantage'||operation.resolution.saveDisadvantage,
+      automaticFailure:operation.resolution.kind==='save'&&operation.resolution.automaticFailure,sheetToken:issueSheetRollToken()
+    });
+    if(!result.roll)ui.notifications.info(`${actors[0].name} · ${save.label} · ${result.success?'Sucesso':'Falha'} sem rolagem`);
+    return result;
+  }
   if(action==='apply'){
     if(!isAuthenticatedChatMessage(message))throw new Error('Cartão não autenticado.');
     return applyActivityDamage(message,multiplier);
@@ -1154,12 +1189,19 @@ export async function operateActivityCard(message,action,{mode=null,critical=fal
       if(flags.operation)return;
       const {ensureArmamentFlameForItem}=await import('./activity-use-ui.mjs');
       if(!await ensureArmamentFlameForItem(item))return null;
+      let placed=false;
+      if(flags.card.resolution.kind==='attack'){
+        const {prepareAreaPlacement}=await import('./area-automation.mjs');
+        const placement=await prepareAreaPlacement(item,{...flags.card.activity,fruitTargetUUIDs:flags.card.resolution.fruitTargetUUIDs},flags.activityId);
+        if(placement.cancelled)return;
+        placed=placement.required;
+      }
       if(flags.card.resolution.kind==='save'){const {positionActivityArea,requestAreaAction}=await import('./area-automation.mjs');const area=await positionActivityArea(message,item);if(area.cancelled)return;if(area.required)return requestAreaAction(message);}
       const {useActivity}=await import('./services.mjs');
       const targets=[...(game.user.targets??[])],target=targets.length===1?targets[0].actor:null;
       const resolvedAdv=mode===null?Boolean(flags.card.options?.advantage):mode==='advantage';
       const resolvedDis=mode===null?Boolean(flags.card.options?.disadvantage):mode==='disadvantage';
-      const result=await useActivity(item,{...flags.card.options,requestId:flags.card.options.requestId,advantage:resolvedAdv,disadvantage:resolvedDis,targetActorUUID:flags.card.options.targetActorUUID??target?.uuid??null,suppressChat:true,sheetToken:issueSheetRollToken()});
+      const result=await useActivity(item,{...flags.card.options,requestId:flags.card.options.requestId,advantage:resolvedAdv,disadvantage:resolvedDis,targetActorUUID:placed?target?.uuid??null:flags.card.options.targetActorUUID??target?.uuid??null,suppressChat:true,sheetToken:issueSheetRollToken()});
       if(result.duplicate)throw new Error('Este uso já foi cobrado. Não repita a atividade; consulte a última jogada da ficha.');
       if(result.operation)await deliverActivityCard(item,{...result,message});
       if(message.flags['oprpg-native'].area&&result.operation&&!result.operation.prepared){const {requestAreaAction}=await import('./area-automation.mjs');await requestAreaAction(message);}
@@ -1244,7 +1286,7 @@ export async function bindActivityCard(message,html){
   integrateFoundryChatChrome(message,host,root,preservedChrome);
   for(const button of root.querySelectorAll('[data-op-chat]')){
     const op=button.dataset.opChat;
-    if(op==='apply')continue;
+    if(op==='apply'||op==='save')continue;
     if(op==='options'){
       if(!(actor?.isOwner||globalThis.game?.user?.isGM))button.disabled=true;
       continue;

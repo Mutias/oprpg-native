@@ -40,7 +40,17 @@ export function cyborgActivity(item,activity,resolution){
  const actor=item.actor,level=cyborgLevel(actor?.system),proto=Boolean(actor?.getFlag?.('oprpg-native','cyborgProtoOwner')),components=[];
  if(!level&&!proto)return {activity,resolution,components};
  const profile=item.flags?.['oprpg-native']?.cyborgProfiles?.[activity.blacklegVariant??'primary'];
- if(cyborgReviewed(item)){const primary=proto?actor.getFlag('oprpg-native','cyborgProtoPrimary'):cyborgPrimary(actor.system);activity={...activity,...profile?.activity,...(item.type!=='weapon'?{attribute:primary}:{})};resolution={...resolution,...profile?.resolution,saveDC:8+actor.system.proficiency.bonus+actor.system.attributes[primary].modifier};}
+ if(cyborgReviewed(item)){
+  const primary=proto?actor.getFlag('oprpg-native','cyborgProtoPrimary'):cyborgPrimary(actor.system);
+  activity={...activity,...profile?.activity,...(item.type!=='weapon'?{attribute:primary}:{})};
+  resolution={...resolution,...profile?.resolution};
+  resolution.saveDC??=8+actor.system.proficiency.bonus+actor.system.attributes[primary].modifier;
+  // Aqui, "Linha" descreve o alcance de alvos escolhidos no livro (pp. 70–71).
+  const singleLine=['buster-gun','soco-foguete','rocket-launcher','metralhadora-portatil'].includes(item.system.identifier);
+  if(singleLine&&resolution.kind==='attack'&&(!activity.area?.shape||activity.area.shape==='auto')){
+   activity.area={...activity.area,shape:'none'};
+  }
+ }
  if(cyborgCorporal(item)){
   const armored=cyborgEffect(actor,'armor')||cyborgState(actor).virtual?.mode==='pilot';
   const die=cyborgModification(actor,'strong-hammer')?classParameter(actor,CYBORG,'cyborg-mod-strong-hammer',cyborgGiga(actor)?'gigaDie':'normalDie',cyborgGiga(actor)?12:10):0;

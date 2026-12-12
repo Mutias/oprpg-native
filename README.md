@@ -1,4 +1,4 @@
-# One Piece RPG — v1.1.0 (Foundry VTT V14)
+# One Piece RPG — v1.1.2 (Foundry VTT V14)
 
 Sistema completo e independente de **One Piece RPG** para **Foundry VTT V14** (`id: oprpg-native`, compatível com `14.367`).
 
@@ -11,6 +11,15 @@ https://github.com/Mutias/oprpg-native/releases/latest/download/system.json
 ```
 
 Sempre que uma nova release for publicada no GitHub, basta clicar em **Update** dentro do próprio Foundry VTT.
+
+## Novidades da versão 1.1.2
+
+- Revisão das técnicas dos estilos e do Manual dos Inimigos, com correções de dano, munição, alcance, salvaguardas e requisitos de nível. Alguns efeitos especiais ainda são resolvidos manualmente.
+- Técnicas podem combinar ataque e salvaguarda. O cartão mostra o atributo e a CD e permite rolar pelo token controlado ou pela ficha vinculada ao perfil.
+- Ataques em área abrem o posicionamento no grid antes do gasto. As salvaguardas consideram os tokens inteiramente dentro da área, com seleção de alvos quando a técnica permite.
+- Os PA são cumulativos. O despertar prematuro concede 2 PA comuns e 2 da aptidão, com +2 PA comuns por nível até o 7º, +5 no 8º e +12 por nível a partir do 9º.
+- Força Magnífica na opção Desarmado / Corporal soma um passo ao dano de armas marciais. Com dano desarmado base de 1d6, uma tonfa causa 1d10.
+- Correções no destino do dano, cura e PV temporários pelo chat, na exibição da progressão do Espadachim e na preservação dos dados da tripulação.
 
 ## Novidades da Versão 1.1.0
 

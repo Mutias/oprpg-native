@@ -12,9 +12,11 @@ export function warriorUnarmedDamage(actor){
  const level=actor.system.progression.level,faces=classParameter(actor,'basic-defense','corpo-de-guerreiro','unarmedDie',level>=16?10:level>=11?8:level>=6?6:4);
  return faces>0?'1d'+faces:null;
 }
-export function basicCommonDamage(actor,formula,{ranged=false,identifier='',unarmed=false}={}){
+export function basicCommonDamage(actor,formula,{ranged=false,identifier='',unarmed=false,martial=false}={}){
  const choices=basicAbility(actor,'quebrador-de-regras')?.getFlag?.('oprpg-native','basicChoices')??{};
- const magnificent=choices.choices?.includes('strength')&&(unarmed?choices.weapon==='unarmed':choices.weapon===identifier);
+ const magnificent=choices.choices?.includes('strength')&&(
+  choices.weapon==='unarmed'?unarmed||martial:!unarmed&&choices.weapon===identifier
+ );
  let result=formula;
  const step=value=>{const match=value.match(/^(1d(?:4|6|8|10|12)|1)(?=\s|$|[+-])(.*)$/);return match?martialDamage(match[1],{allow2d6:actor.system.combat.martial2d6})+match[2]:value;};
  if(ranged&&basicAbility(actor,'mira-treinada')&&basicParameter(actor,'mira-treinada','enabled',1)>0)result=step(result);

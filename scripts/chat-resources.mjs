@@ -19,9 +19,8 @@ export async function resolveChatActivity(message,kind='resolve'){
 const esc=value=>foundry.utils.escapeHTML(String(value??''));
 export function chatResourceActors(){
   const controlled=typeof canvas==='undefined'?[]:canvas?.tokens?.controlled??[];
-  const selected=controlled.map(token=>token.actor).filter(actor=>actor?.isOwner&&actor.type!=='ship');
-  const actors=selected.length?selected:game.user.character?.isOwner?[game.user.character]:[];
-  return [...new Map(actors.filter(actor=>actor.type!=='ship').map(actor=>[actor.uuid,actor])).values()];
+  const actors=controlled.length?controlled.map(token=>token.actor):[game.user.character];
+  return [...new Map(actors.filter(actor=>actor?.isOwner&&actor.type!=='ship').map(actor=>[actor.uuid,actor])).values()];
 }
 export async function applyChatResource(kind,message){
   if(!message?.isContentVisible)throw new Error('Rolagem indisponível.');

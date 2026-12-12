@@ -30,6 +30,7 @@ const markers={
   ['Controle do Fio','2º NÍVEL — CONTROLE DO FIO',2],
   ['Transição de Postura','4º NÍVEL — TRANSIÇÃO DE POSTURA',4],
   ['Corte de Contenção','6º NÍVEL — CORTE DE CONTENÇÃO',6],
+  ['Equilíbrio do Espadachim','6º NÍVEL — EQUILÍBRIO DO ESPADACHIM',6],
   ['Leitura de Aberturas','8º NÍVEL — LEITURA DE ABERTURAS',8],
   ['Corte Deliberado','10º NÍVEL — CORTE DELIBERADO',10],
   ['Cortar Mundos','Ao aplicar essa característica',2,true]
@@ -98,7 +99,9 @@ export function splitClassRule(text,id,{level=Infinity,baseLevel=1,benefits=[],s
    if(end>=0)text=text.slice(0,end)+(level>=15?' Pode ser usada até 3 vezes por descanso longo, mas apenas uma vez por encontro.':' Após usar esta característica, você não poderá usá-la novamente até o término de um descanso longo.');
   }
  }
- if(id==='consciencia-expandida')text=text.slice(Math.max(0,text.indexOf('A partir do 2º nível')));
+ if(id==='consciencia-expandida')text=text.slice(Math.max(0,text.indexOf('A partir do 2º nível')))
+  .replace('Espadachim , essa','Espadachim, essa')
+  .replace(/ CORTAR MUNDOS Nível Tamanho do Objeto ou Construção .*?1 minuto/u,'');
  if(id==='empunhadura')text=text.replace(/4 AUMENTO NO VALOR DE ATRIBUTO \(AVA\) HONRA DE UM ESPADACHIM AURA BESTIAL /u,'');
  if(id==='pernas-fortes-maos-gentis')text=text.replace(/KICKER Nível Tamanho[\s\S]*?(?=Além disso,)/u,'');
  for(const [key,stop]of [['analise-aprofundada','PONTOS DE ROKUSHIKI'],['mestre-ciborgue','A partir do 19º nível']])if(id===key&&text.includes(stop))text=text.slice(0,text.indexOf(stop));

@@ -51,9 +51,10 @@ export function blacklegMoved(actor,context){const movement=blacklegState(actor)
 export function blacklegActivity(item,activity,resolution){
  const actor=item.actor,level=blacklegLevel(actor?.system),own=blacklegItem(item);if(!level)return {activity,resolution,components:[]};
  if(own){
-  activity={...activity,attribute:blacklegPrimary(actor.system)};resolution={...resolution,saveDC:8+(actor.system.proficiency?.bonus??0)+(actor.system.attributes?.[activity.attribute]?.modifier??0)};
+  activity={...activity,attribute:blacklegPrimary(actor.system)};resolution={...resolution};
   const profile=item.flags['oprpg-native'].blacklegProfiles?.[activity.blacklegVariant??'primary'];
   if(profile){activity={...activity,...profile.activity};resolution={...resolution,...profile.resolution};}
+  resolution.saveDC??=8+(actor.system.proficiency?.bonus??0)+(actor.system.attributes?.[activity.attribute]?.modifier??0);
  }
  if(blacklegKick(item)){
   activity.damageFormula=actor.system.combat.unarmedDamage;

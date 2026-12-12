@@ -1,3 +1,4 @@
+import {ATTRIBUTES} from './rules.mjs';
 import {masteryOutgoingComponents,masteryStatuses} from './mastery-expanded-rules.mjs';
 import {expandedMasteryTargetInside,expandedMasteryFailureInside} from './mastery-expanded-runtime.mjs';
 import {fruitDamageComponents,applyFruitTarget} from './fruit-effects.mjs';
@@ -47,13 +48,13 @@ export async function savingThrowInside(actor,attribute,dc,{advantage=false,disa
     else if(!conditions.automaticFailure){const aura=applicableLeaderAura(actor);roll=await new Roll(`${advantage===disadvantage?'1d20':advantage?'2d20kh':'2d20kl'} + ${value.saveTotal+bonus}${aura?' + '+aura.dice:''}`).evaluate();success=roll.total>=dc;}
     if(!success&&useLegendary&&!conditions.automaticFailure){const remaining=actor.system.npcFeatures?.legendaryResistance?.value??0;if(remaining<1)throw new Error('Sem resistências lendárias.');await actor.update({'system.npcFeatures.legendaryResistance.value':remaining-1});success=true;}
     if(roll&&createMessage)try{
-      if(authorized)await sendAuthorizedRollMessage(roll,{speaker:ChatMessage.getSpeaker({actor}),flavor:`Salvaguarda · CD ${dc} · ${success?'sucesso':'falha'}`,flags:{'oprpg-native':{rollCard:{category:'save',title:`Salvaguarda (${attribute})`,actorName:actor.name,actorImg:actor.img,advantage,disadvantage,sources:[{value:`CD ${dc}`,source:'Dificuldade da salvaguarda'}],sourceNotes:[success?'Sucesso':'Falha']}}}},{rollMode:game.settings.get('core','rollMode')});
+      if(authorized)await sendAuthorizedRollMessage(roll,{speaker:ChatMessage.getSpeaker({actor}),flavor:`Salvaguarda · CD ${dc} · ${success?'sucesso':'falha'}`,flags:{'oprpg-native':{rollCard:{category:'save',title:`Salvaguarda (${ATTRIBUTES[attribute]})`,actorName:actor.name,actorImg:actor.img,advantage,disadvantage,sources:[{value:`CD ${dc}`,source:'Dificuldade da salvaguarda'}],sourceNotes:[success?'Sucesso':'Falha']}}}},{rollMode:game.settings.get('core','rollMode')});
       else await roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:`Salvaguarda · CD ${dc} · ${success?'sucesso':'falha'}`},{rollMode:game.settings.get('core','rollMode')});
     }catch{}
     if(!success)await expandedMasteryFailureInside(actor,'save:'+foundry.utils.randomID());
     return {success,roll,automaticFailure:conditions.automaticFailure};
 }
-export async function resolveAgainstTargets(item,operation,{targets,damage,legendaryTargets=[],statuses=[],distance=null,coverage='none',area=false,extraDamage=[],collision=false,overlapOrder=null,structures=false,disasterResults={},acceptMiss=false,frontalAttack=false,psychicDamage=null,swordDefenseUUID=null,neverTargets=[],savedSaves=[]}){
+export async function resolveAgainstTargets(item,operation,{targets,damage,legendaryTargets=[],statuses=[],distance=null,coverage='none',area=false,extraDamage=[],collision=false,overlapOrder=null,structures=false,disasterResults={},acceptMiss=false,frontalAttack=false,psychicDamage=null,swordDefenseUUID=null,neverTargets=[],savedSaves=[],areaDamage=null}){
   if(!game.user.isGM)throw new Error('O Narrador confirma a aplicação aos alvos.');
   if(!operation?.requestId||operation.itemUUID!==item.uuid)throw new Error('Operação de origem inválida.');
   if(operation.prepared)throw new Error('Libere a técnica antes de aplicar ao alvo.');
@@ -106,7 +107,7 @@ export async function resolveAgainstTargets(item,operation,{targets,damage,legen
       hit=false;amount=0;await target.deleteEmbeddedDocuments('ActiveEffect',[utsugi.id]);
       try{await extra.toMessage({speaker:ChatMessage.getSpeaker({actor:target}),flavor:'Tekkai Utsugi · dano Contundente adicional; turno do atacante encerrado'});}catch{}
     }
-    let secondaryPassed=Boolean((source.secondaryOnFailure||source.cyborgSecondaryOnFailure)&&success)||source.pushMaximumTargetSize==='large'&&['huge','immense'].includes(target.system.environment?.sizeCategory);if(hit&&!source.masteryGalactic&&!source.masteryDamageOnly&&source.secondarySaveAttribute&&!secondaryPassed){const secondary=await savingThrowInside(target,source.secondarySaveAttribute,source.saveDC,{disadvantage:source.saveDisadvantage,useLegendary:legendaryTargets.includes(target.uuid)});secondaryPassed=secondary.success;if(source.damageOnSecondaryFailure&&secondaryPassed)amount=0;}
+    let secondaryPassed=Boolean(source.secondarySaveDisabled)||Boolean((source.secondaryOnFailure||source.cyborgSecondaryOnFailure)&&success)||source.pushMaximumTargetSize==='large'&&['huge','immense'].includes(target.system.environment?.sizeCategory);if(hit&&!source.masteryGalactic&&!source.masteryDamageOnly&&source.secondarySaveAttribute&&!secondaryPassed){const secondary=await savingThrowInside(target,source.secondarySaveAttribute,source.saveDC,{disadvantage:source.saveDisadvantage,useLegendary:legendaryTargets.includes(target.uuid)});secondaryPassed=secondary.success;if(source.damageOnSecondaryFailure&&secondaryPassed)amount=0;}
     if(hit&&!source.masteryGalactic&&!source.masteryDamageOnly&&!success&&collision&&source.blacklegCollision){const roll=await new Roll(source.blacklegCollision).evaluate();amount+=roll.total;try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:item.actor}),flavor:'Anti-Manner · colisão confirmada'});}catch{}}
     if(hit&&!secondaryPassed&&collision&&source.cyborgCollision){const roll=await new Roll(source.cyborgCollision).evaluate();amount+=roll.total;await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:item.actor}),flavor:'Canhão de Vento · colisão'});}
     if(hit&&!secondaryPassed&&collision&&source.guerrilheiroCollision){const roll=await new Roll(source.guerrilheiroCollision).evaluate();amount+=roll.total;try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:item.actor}),flavor:'Great Impact · colisão'});}catch{}}
@@ -123,7 +124,8 @@ export async function resolveAgainstTargets(item,operation,{targets,damage,legen
     else {let components=[{type:source.damageType,amount,immunityHalf:source.immunityHalf,bypassTemporaryHP:source.bypassTemporaryHP,ignoreShieldResistance:source.ignoreShieldResistance,masteryUnreduced:source.masteryUnreduced,ignoreResistance:source.ignoreResistance,ignoreNonHakiResistance:source.ignoreNonHakiResistance},...(operation.extraDamageComponents??[]).map((value,index)=>({type:value.type,immunityHalf:value.immunityHalf,bypassTemporaryHP:value.bypassTemporaryHP,ignoreShieldResistance:value.ignoreShieldResistance,masteryUnreduced:value.masteryUnreduced,ignoreResistance:value.ignoreResistance,ignoreImmunity:value.ignoreImmunity,ignoreNonHakiResistance:value.ignoreNonHakiResistance,blacklegHell:value.blacklegHell,amount:source.kind==='save'?Math.floor(extraDamage[index]*saveDamageFactor(target,source.saveAttribute,source.onSave,success,{ignoreEvasion:source.masteryNoEvasion}))*multiplier:!hit&&!acceptedMiss?0:extraDamage[index]*multiplier}))];
       if(infernalReduction)for(const component of components.slice(1)){const taken=Math.min(component.amount,infernalReduction*multiplier);component.amount-=taken;infernalReduction-=taken/multiplier;}
       components=masteryOutgoingComponents(item.actor,fruitDamageComponents(operation,components));
-      if(source.cyborgProtoHalf)components=components.map(c=>({...c,amount:Math.floor(c.amount/2)}));
+      if(areaDamage)components=areaDamage(target,success).map(component=>({...component,amount:source.damageOnSecondaryFailure&&secondaryPassed?0:component.amount}));
+      else if(source.cyborgProtoHalf)components=components.map(c=>({...c,amount:Math.floor(c.amount/2)}));
       if(neverTargets.includes(target.uuid)){
         const context=combatContext(game.combat,target),state=swordsmanState(target),round=context?`${context.encounter}:${context.round}`:null;
         if(!hit||source.kind!=='attack'||!swordsmanLearned(target,'nunca-recuar'))throw new Error('Nunca Recuar exige a manobra aprendida e um ataque recebido com dano para resolver.');

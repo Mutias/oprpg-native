@@ -27,30 +27,39 @@ export function hakiTalentConfig(item){
  const official=item.system.origin==='official'&&HAKI_CATALOG.find(entry=>entry.system.identifier===item.system.identifier);
  return official?{...current,...official.system.hakiTalent,rank:current.rank??0}:current;
 }
-export function awakeningBaseTarget(level){
- const lv=Number(level)||1;
- return lv<8?2:lv===8?5:12;
+export function awakeningBaseTarget(level,firstLevel=level){
+ const lv=Math.max(1,Number(level)||1);
+ const earlyLevels=Math.max(0,Math.min(lv,7)-Math.max(1,Number(firstLevel)||1)+1);
+ return 2*earlyLevels+(lv>=8?5+12*(lv-8):0);
 }
 export function affinityAmbitionAvailable(actor,focus){
  const haki=actor.system?.haki,state=actor.getFlag?.('oprpg-native','hakiState')??{};
  if(!haki?.awakened||state.awakeningAffinityFocus!==focus)return 0;
  return Math.max(0,(state.awakeningAffinityGranted??0)-(state.awakeningAffinitySpent??0));
 }
-export function synchronizeAwakeningAmbition(actor){return actorCommand(actor,()=>synchronizeAwakeningAmbitionInside(actor));}
-export async function synchronizeAwakeningAmbitionInside(actor){
+export function synchronizeAwakeningAmbition(actor,previousLevel){return actorCommand(actor,()=>synchronizeAwakeningAmbitionInside(actor,previousLevel));}
+export function awakeningGrant(actor,previousLevel){
+ const state=actor.getFlag?.('oprpg-native','hakiState')??{};
+ const level=actor.system.progression?.level??1;
+ const before=state.awakeningBaseGranted??0;
+ // Antigas fichas com 2 PA comprovam um despertar prematuro, mas não o nível exato.
+ const firstLevel=state.awakeningLevel??(before===2?Math.min(7,previousLevel??level):level);
+ const target=awakeningBaseTarget(level,firstLevel);
+ return {firstLevel,baseDelta:Math.max(0,target-before),affinityGranted:state.awakeningAffinityGranted?0:2};
+}
+export async function synchronizeAwakeningAmbitionInside(actor,previousLevel){
  const haki=actor.system?.haki;
- if(!haki?.awakened)return {baseDelta:0,affinityGranted:0};
+ if(!haki||(!haki.awakened&&(actor.system.progression?.level??1)<8))return {baseDelta:0,affinityGranted:0};
  const state=structuredClone(actor.getFlag?.('oprpg-native','hakiState')??{});
- const target=awakeningBaseTarget(actor.system?.progression?.level??1);
- const baseBefore=state.awakeningBaseGranted??0;
- const baseDelta=Math.max(0,target-baseBefore);
- const affinityGranted=state.awakeningAffinityGranted?0:2;
- if(!baseDelta&&!affinityGranted)return {baseDelta:0,affinityGranted:0};
+ const {firstLevel,baseDelta,affinityGranted:affinity}=awakeningGrant(actor,previousLevel);
+ const affinityGranted=haki.awakened?affinity:0;
+ if(!baseDelta&&!affinityGranted&&state.awakeningLevel!=null)return {baseDelta:0,affinityGranted:0};
+ state.awakeningLevel=firstLevel;
  const changes={};
  if(baseDelta){
   const incoming=haki.unspent+baseDelta;
-  changes['system.haki.unspent']=Math.min(20,incoming);
-  state.awakeningBaseGranted=target;
+  changes['system.haki.unspent']=haki.awakened?Math.min(20,incoming):incoming;
+  state.awakeningBaseGranted=(state.awakeningBaseGranted??0)+baseDelta;
  }
  if(affinityGranted){
   state.awakeningAffinityFocus=haki.affinity||'armament';

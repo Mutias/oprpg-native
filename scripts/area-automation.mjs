@@ -1,6 +1,6 @@
 import {expandedMasteryTargetInside} from './mastery-expanded-runtime.mjs';
 import {AREA_SHAPES,areaPlan,nativeAreaShape,areaTokens,saveDamageFactor} from './area-rules.mjs';
-import {savingThrow} from './target-resolution.mjs';
+import {resolveAgainstTargets,savingThrow} from './target-resolution.mjs';
 import {damageActor} from './services.mjs';
 import {ATTRIBUTES} from './rules.mjs';
 import {guerrilheiroEffect} from './guerrilheiro-rules.mjs';
@@ -18,6 +18,12 @@ export async function syncAreaReceiptDamage(message,damage){
  return true;
 }
 const affected= (target,sourceUUID)=>!target.getFlag('oprpg-native','cyborgProtoOwner')&&(!guerrilheiroEffect(target,'crater')||target.uuid===sourceUUID);
+function choosesAreaTargets(item,activityId){
+ if(item.system?.origin!=='official')return false;
+ const tags=item.system.tags??[],id=item.system.identifier;
+ return (id==='death-blossom'&&tags.includes('style:atirador'))||
+  (id==='death-wink'&&activityId==='galaxy-wink'&&tags.includes('style:okama-kenpo'));
+}
 export function areaResultsHTML(area,operation){
  if(!area)return '';
  const source=operation?.resolution;
@@ -33,11 +39,11 @@ async function configureArea(item,activity,activityId){
  await item.update({[index<0?'system.activity.area':`system.variants.${index}.activity.area`]:choice});
  return plan;
 }
-export async function prepareAreaPlacement(item,activity,activityId='primary'){
+export async function prepareAreaPlacement(item,activity,activityId='primary',{save=false}={}){
  let plan=areaPlan(activity);
  if(!plan)return {required:false};
  if(typeof canvas==='undefined'||!canvas.ready)throw new Error('Abra uma cena com grid para posicionar a área.');
- if(!game.users.activeGM&&!game.user.isGM)throw new Error('Um mestre precisa estar conectado para resolver os alvos automaticamente.');
+ if(save&&!game.users.activeGM&&!game.user.isGM)throw new Error('Um mestre precisa estar conectado para resolver os alvos automaticamente.');
  plan=await configureArea(item,activity,activityId);if(!plan)return {cancelled:true};
  const token=item.actor.getActiveTokens?.().find(token=>token.scene?.id===canvas.scene.id)?.document;
  const shape=nativeAreaShape(plan,canvas.dimensions.distancePixels,token);
@@ -52,8 +58,19 @@ export async function prepareAreaPlacement(item,activity,activityId='primary'){
 }
 export async function positionActivityArea(message,item){
  const flags=message.flags['oprpg-native'];
- const prepared=await prepareAreaPlacement(item,{...flags.card.activity,fruitTargetUUIDs:flags.card.resolution?.fruitTargetUUIDs},flags.activityId);
+ const prepared=await prepareAreaPlacement(item,{...flags.card.activity,fruitTargetUUIDs:flags.card.resolution?.fruitTargetUUIDs},flags.activityId,{save:true});
  if(!prepared.required)return prepared;
+ if(choosesAreaTargets(item,flags.activityId)&&game.user.targets.size){
+  const candidates=[...game.user.targets];
+  const selected=await foundry.applications.api.DialogV2.prompt({
+   window:{title:'Escolher alvos da técnica'},
+   content:candidates.map(token=>`<label><input type="checkbox" name="${esc(token.document.uuid)}" checked> ${esc(token.name)}</label>`).join(''),
+   ok:{label:'Confirmar alvos',callback:(_event,_button,app)=>new FormData(app.element.querySelector('form'))},
+   rejectClose:false
+  });
+  if(!selected)return {cancelled:true};
+  for(const token of candidates)if(!selected.has(token.document.uuid))token.setTarget(false);
+ }
  await message.update({'flags.oprpg-native.area':prepared.area});
  return {required:true};
 }
@@ -105,7 +122,13 @@ async function processAreaAction(message,userId){
  state.processing=true;state.error=null;await persist();
  if(action.kind==='saves'&&!operation.prepared){
   state.saves??=[];state.saveRequester=action.requester;
-  if(!state.targets){state.targets=areaTokens(region,{surgicalControl:operation.activity.surgicalControl}).filter(token=>(state.shape!=='emanation'||token.uuid!==state.sourceTokenUUID)&&affected(token.actor,actor.uuid)&&(!operation.resolution.fruitTargetUUIDs||operation.resolution.fruitTargetUUIDs.includes(token.actor.uuid))).map(token=>token.uuid);await persist();}
+  if(!state.targets){
+   const chosen=choosesAreaTargets(item,operation.activityId)?new Set(Array.isArray(action.tokens)?action.tokens:[]):null;
+   state.targets=areaTokens(region,{surgicalControl:operation.activity.surgicalControl})
+    .filter(token=>(!chosen||chosen.has(token.uuid))&&(state.shape!=='emanation'||token.uuid!==state.sourceTokenUUID)&&affected(token.actor,actor.uuid)&&(!operation.resolution.fruitTargetUUIDs||operation.resolution.fruitTargetUUIDs.includes(token.actor.uuid)))
+    .map(token=>token.uuid);
+   await persist();
+  }
   const candidates=(await Promise.all(state.targets.map(uuid=>fromUuid(uuid)))).filter(token=>token?.actor);
   operation.basicTargetCount=new Set(candidates.map(t=>t.actor.uuid)).size;
   await receipt.update({'flags.oprpg-native.internalAreaReceipt.operation':operation});await message.update({'flags.oprpg-native.operation.basicTargetCount':operation.basicTargetCount});
@@ -126,16 +149,32 @@ async function processAreaAction(message,userId){
   const selected=state.saves.filter(save=>action.tokens.includes(save.tokenUUID));
   if(selected.length!==new Set(action.tokens).size)throw new Error('Há alvos sem salvaguarda desta área. Use somente os alvos já testados.');
   const {activityDamageComponents,activityDamageOptions,recordActivityDamage}=await import('./activity-chat.mjs'),damage=receipt.flags['oprpg-native'].internalAreaReceipt.damage;
-  if(!damage)throw new Error('Role o dano no cartão antes de aplicar.');
-  if(JSON.stringify(flags.damage)!==JSON.stringify(damage))await recordActivityDamage(message,damage);
+  if(!damage&&operation.activity.damageFormula?.trim())throw new Error('Role o dano no cartão antes de aplicar.');
+  if(damage&&JSON.stringify(flags.damage)!==JSON.stringify(damage))await recordActivityDamage(message,damage);
   state.applied??=[];
   for(const save of selected){
    const token=await fromUuid(save.tokenUUID),target=token?.actor;if(!target||target.uuid!==save.actorUUID)throw new Error('Um alvo da área não está mais disponível.');
    if(state.applied.some(result=>result.actorUUID===target.uuid))continue;
-   const factor=saveDamageFactor(target,operation.resolution.saveAttribute,operation.resolution.onSave,save.success,{ignoreEvasion:operation.resolution.masteryNoEvasion});
-   const components=activityDamageComponents(operation,damage,action.multiplier).map(component=>({...component,amount:Math.floor(component.amount*factor)}));
-   const result=affected(target,actor.uuid)&&components.some(component=>component.amount>0)?await damageActor(target,activityDamageOptions(operation,item,components,{area:true})):{total:0,prevented:true};
-   if(!result.duplicate)await expandedMasteryTargetInside(item,target,operation,{hit:true,success:save.success,damage:result.total??0});
+   let result={total:0,prevented:true};
+   if(affected(target,actor.uuid)){
+    const source=operation.resolution;
+    const hasConditions=source.status||source.statusOnSuccess||source.secondarySaveAttribute||source.secondaryStatus;
+    const areaDamage=(defender,success)=>{
+     if(!damage?.length)return [];
+     const factor=saveDamageFactor(defender,source.saveAttribute,source.onSave,success,{ignoreEvasion:source.masteryNoEvasion});
+     return activityDamageComponents(operation,damage,action.multiplier).map(component=>({...component,amount:Math.floor(component.amount*factor)}));
+    };
+    if(hasConditions&&target.type!=='ship'){
+     // Reuse the recorded primary save. The resolver handles secondary saves and timed effects.
+     const extraDamage=(operation.extraDamageComponents??[]).map(()=>0);
+     const [resolved]=await resolveAgainstTargets(item,operation,{targets:[target],damage:0,extraDamage,area:true,savedSaves:[save],areaDamage});
+     result=resolved.result??{duplicate:resolved.duplicate,total:0};
+    }else{
+     const components=areaDamage(target,save.success);
+     if(components.some(component=>component.amount>0))result=await damageActor(target,activityDamageOptions(operation,item,components,{area:true}));
+     if(!result.duplicate)await expandedMasteryTargetInside(item,target,operation,{hit:true,success:save.success,damage:result.total??0});
+    }
+   }
    state.applied.push({actorUUID:target.uuid,name:save.name,total:result.total??0,duplicate:Boolean(result.duplicate)});
    await persist();
   }

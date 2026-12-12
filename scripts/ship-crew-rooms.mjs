@@ -838,7 +838,7 @@ export function assignCrewMember(system, memberData, actor = null) {
     : -1;
   if (existingIdx >= 0) {
     const mergedRoles = [...new Set([...current[existingIdx].roles, ...next.roles])];
-    current[existingIdx] = normalizeRosterEntry({ ...current[existingIdx], ...next, id: current[existingIdx].id, roles: mergedRoles }, actor);
+    current[existingIdx] = normalizeRosterEntry({ ...current[existingIdx], ...memberData, id: current[existingIdx].id, roles: mergedRoles }, actor);
   } else {
     current.push(next);
   }

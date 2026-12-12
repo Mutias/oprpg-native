@@ -126,9 +126,41 @@ export function npcHakiItemRules(system){
   return rules;
 }
 
+const BESTIARY_IMMEDIATE_SAVES=Object.freeze({
+  'laser-palm':{attribute:'constitution',status:'burned'},
+  'golpe-covarde':{attribute:'constitution',status:'bleeding'},
+  'tiro-covarde':{attribute:'constitution'},
+  'shigan-oren':{attribute:'constitution'},
+  'power-thrust':{attribute:'strength'}
+});
+
+function bestiaryTechnique(item,activity,resolution){
+  if(item.system?.origin!=='official'||item.system.source!=='OP RPG — Manual dos Inimigos'||!['technique','auxiliary'].includes(item.type))return {activity,resolution};
+  const {identifier,description=''}=item.system;
+  const text=description.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+  if(!activity.area?.shape||activity.area.shape==='auto'){
+    if(/Efeito alvo [úu]nico|alcance [^.]+, um alvo/i.test(text)){
+      activity={...activity,area:{...activity.area,shape:'none'}};
+    }else{
+      const lineWidth=text.match(/(?:\(Linha\)\s*e\s*|comprimento\s*e\s*)(\d+(?:[,.]\d+)?)\s*metros?\s+de largura/i);
+      if(lineWidth)activity={...activity,area:{...activity.area,shape:'line',width:Number(lineWidth[1].replace(',','.'))}};
+    }
+  }
+  if(identifier==='geppo'&&resolution.kind==='save'&&!activity.damageFormula&&/Ao receber dano/i.test(text)){
+    resolution={...resolution,kind:'utility'};
+  }
+  const immediateSave=BESTIARY_IMMEDIATE_SAVES[identifier];
+  if(immediateSave&&resolution.kind==='attack'&&!resolution.secondarySaveAttribute&&!resolution.secondarySaveDisabled){
+    const dc=text.match(/Salvaguarda de (?:Constitui[çc][ãa]o|For[çc]a)\s+CD\s+(\d+)/i);
+    if(dc)resolution={...resolution,saveDC:resolution.saveDC??Number(dc[1]),secondarySaveAttribute:immediateSave.attribute,...(immediateSave.status?{secondaryStatus:immediateSave.status}:{})};
+  }
+  return {activity,resolution};
+}
+
 export function npcHakiActivity(item,activity,resolution){
   const actor=item?.actor;
   if(!actor||actor.type!=='npc'||!resolution)return {activity,resolution,components:[]};
+  ({activity,resolution}=bestiaryTechnique(item,activity,resolution));
   const st=npcHakiState(actor);
   const components=[];
   const notes=[...(resolution.npcHakiNotes??[])];

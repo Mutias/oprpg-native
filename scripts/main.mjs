@@ -76,7 +76,14 @@ Hooks.once('ready',async()=>{if(game.users.activeGM?.id!==game.user.id)return;tr
 Hooks.once('ready',async()=>{if(game.users.activeGM?.id!==game.user.id)return;try{const actors=new Map([...game.actors,...[...game.scenes].flatMap(s=>s.tokens.filter(t=>!t.actorLink).map(t=>t.actor).filter(Boolean))].map(a=>[a.uuid,a]));await refreshProvidedArtwork(actors.values(),game.items);}catch(error){console.error('OP RPG: falha ao atualizar ícones fornecidos.',error);}});
 
 Hooks.on('createItem',async(item,_options,userId)=>{
- if(userId!==game.user.id||!item.actor?.isOwner||!item.system.tags?.includes('basic-ability'))return;
+ if(userId!==game.user.id||!item.actor?.isOwner)return;
+ if(['technique','auxiliary'].includes(item.type)){
+  try{
+   await synchronizeBookTechniques([{items:[item],updateEmbeddedDocuments:(...args)=>item.actor.updateEmbeddedDocuments(...args)}],CATALOG);
+  }catch(error){console.error('OP RPG: falha ao atualizar a técnica adicionada.',error);}
+  return;
+ }
+ if(!item.system.tags?.includes('basic-ability'))return;
  if(['corpo-de-guerreiro','defesa-ofensiva'].includes(item.system.identifier))await item.actor.update({'system.defense.calculation':'auto','flags.oprpg-native.basicDefenseAuto':true});
  if(item.system.identifier==='quebrador-de-regras'){const {promptPendingRuleBreaker}=await import('./basic-services.mjs');void promptPendingRuleBreaker(item.actor);}
 });

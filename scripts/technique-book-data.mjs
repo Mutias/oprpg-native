@@ -1,5 +1,5 @@
 // Player-supplied Jogador 2.1 and Estilos Exclusivos 2.1; reviewed text/configuration.
-export const TECHNIQUE_BOOK_DATA = {
+const bookTechniques = {
   "technique-death-blossom-atirador-duelista": {
     "description": "<div class=\"op-book-text\"><p>Você executa disparos contra as criaturas ao seu redor, escolhendo quais delas estão dentro do alcance da Técnica. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza, com desvantagem. Sofrendo todo o dano se falhar ou metade desse da no se obtiver sucesso. &lt;Gun Powder Party &gt; No 6º nível , você pode usar esta Técnica como uma de 3º Grau , seu dano aumenta para 6d6 de dano Contundente ou Perfurante e custa 5 PP.</p><p>2 Pontos de Poder Duração Instantâneo Alcance Arma, Esfera Requisito Arma Favorita, 8 Munições (Qualquer), Ação Poderosa Dano 2d6 de dano Contundente ou Perfurante Ataque Combinado Impossível</p></div>",
     "activity": {
@@ -904,7 +904,7 @@ export const TECHNIQUE_BOOK_DATA = {
       "saveAttribute": "constitution",
       "addAttributeToAttack": true,
       "secondarySaveAttribute": "constitution",
-      "saveDisadvantage": true
+      "secondaryStatus": "bleeding"
     },
     "page": 77
   },
@@ -2442,3 +2442,73 @@ export const TECHNIQUE_BOOK_DATA = {
     "page": 102
   }
 };
+
+// "Linha" nas tabelas também indica a distância de um alvo único. Nesses
+// casos não deve acionar seleção de todos os tokens ao longo do caminho.
+const singleTarget = {area:{shape:'none'}};
+export const TECHNIQUE_AUDIT_CORRECTIONS = {
+  'technique-death-blossom-atirador-duelista':{
+    variants:{'gun-powder-party':{activity:{ammunitionCost:8},resolution:{saveDisadvantage:true}}}
+  },
+  'auxiliary-ultimo-recurso-atirador-duelista':{activity:singleTarget},
+  'technique-covering-atirador-duelista':{activity:singleTarget},
+  'technique-quick-fire-atirador-duelista':{activity:singleTarget},
+  'technique-stunning-shot-atirador-duelista':{activity:singleTarget},
+  'technique-execucao-atirador-duelista':{activity:singleTarget},
+  'technique-tiro-de-advertencia-atirador-sniper':{activity:singleTarget},
+  'technique-tiro-certeiro-atirador-sniper':{activity:singleTarget,resolution:{autoHit:true}},
+  'technique-mira-cruel-atirador-sniper':{activity:singleTarget},
+  'technique-zona-do-atirador-atirador-sniper':{activity:singleTarget},
+  'technique-headshot-atirador-sniper':{activity:singleTarget},
+  'technique-whiplash-aventureiro':{
+    variants:{'golpe-focado':{
+      name:'Golpe focado · alvo único',
+      activity:{...singleTarget,range:'Até 6 metros',damageFormula:'2d10'},
+      resolution:{kind:'attack',damageType:'slashing',addAttributeToAttack:true,secondarySaveAttribute:'constitution'}
+    }}
+  },
+  'technique-sonic-boom-aventureiro':{activity:{area:{shape:'circle',distance:6}}},
+  'auxiliary-prison-whip-aventureiro':{activity:singleTarget},
+  'technique-power-whip-aventureiro':{activity:singleTarget},
+  'technique-laco-de-dominacao-aventureiro':{activity:singleTarget,resolution:{saveDisadvantage:false}},
+  'technique-pain-whip-aventureiro':{activity:singleTarget},
+  'technique-nari-kabura-brutamontes':{activity:singleTarget,variants:{'kongo-kabura':{activity:singleTarget}}},
+  'technique-hakai-brutamontes':{resolution:{onSave:'half'}},
+  'technique-ittoryu-baki-espadachim':{activity:singleTarget,variants:{yakkodori:{activity:singleTarget}}},
+  'technique-hana-shuriken-ninja':{activity:singleTarget},
+  'technique-ninpo-ryuka-no-jutsu-ninja':{resolution:{damageType:'fire'}},
+  'technique-ninpo-kazekiri-no-jutsu-ninja':{activity:singleTarget},
+  'technique-ninpo-goukakyuu-no-jutsu-ninja':{
+    activity:{area:{shape:'circle',distance:9}},
+    resolution:{damageType:'fire',saveDisadvantage:true}
+  },
+  'technique-ninpo-kintama-tsubushi-ninja':{activity:singleTarget},
+  'technique-death-wink-okama-kenpo':{activity:singleTarget},
+  'auxiliary-furia-okama-okama-kenpo':{activity:singleTarget},
+  'technique-kiri-zutsumi-samurai':{activity:singleTarget,variants:{fuujin:{activity:singleTarget}}},
+  'technique-togen-shirataki-samurai':{activity:singleTarget}
+};
+
+export const TECHNIQUE_BOOK_DATA = Object.fromEntries(Object.entries(bookTechniques).map(([id,source])=>{
+  const corrected=TECHNIQUE_AUDIT_CORRECTIONS[id];
+  if(!corrected)return [id,source];
+  const activity={...source.activity,...corrected.activity};
+  const resolution={...source.resolution,...corrected.resolution};
+  const result={...source,activity,resolution};
+  if(corrected.variants){
+    const variants=new Map((source.variants??[]).map(variant=>[variant.id,variant]));
+    for(const [variantId,changes] of Object.entries(corrected.variants)){
+      const existing=variants.get(variantId);
+      if(!existing&&!changes.name)continue;
+      const variant=existing??{id:variantId,activity};
+      variants.set(variantId,{
+        ...variant,
+        ...changes,
+        activity:{...variant.activity,...changes.activity},
+        resolution:{...variant.resolution,...changes.resolution}
+      });
+    }
+    result.variants=[...variants.values()];
+  }
+  return [id,result];
+}));

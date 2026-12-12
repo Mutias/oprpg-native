@@ -33,6 +33,7 @@ import {validateDamageComponent} from './damage-formula.mjs';
 import {featureUseStatus,confirmConsumeUseDialog,isManagedLimitedFeature,useLimitedFeature} from './feature-uses.mjs';
 import {isManagedTrainingFeature,useTrainingFeature} from './training-catalog-rules.mjs';
 import {issueSheetRollToken,transferSheetTokenToSession} from './chat-auth.mjs';
+import {bookVariantMinimum} from './technique-book.mjs';
 
 export const DIRECT_ACTIVITY_TYPES=new Set(['weapon','technique','auxiliary']);
 
@@ -53,6 +54,7 @@ export function getItemActivities(item){
     });
   }
   for(const variant of variants){
+    if(bookVariantMinimum(item,variant.id))continue;
     list.push({
       id:variant.id,
       variantId:variant.id,

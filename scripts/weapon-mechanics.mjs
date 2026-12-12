@@ -192,7 +192,7 @@ export function weaponAttackSetup(item,actor,{attributeOverride=null,twoHands=fa
   if(cyborgAssimilated(item))formula='2d6';
   if(actor.statuses?.has('empowered')&&!properties.ranged&&!throwing&&['1','1d4','1d6','1d8','1d10'].includes(formula))formula='1d12';
   if(!properties.ranged&&!throwing&&(actor.items??[]).some(entry=>['guerreiro-nato','pequeno-gigante'].includes(entry.system.identifier)&&entry.system.training?.state==='learned')&&['1','1d4','1d6','1d8','1d10'].includes(formula))formula='1d12';
-  formula=basicCommonDamage(actor,formula,{ranged:properties.ranged||throwing,identifier:item.system.identifier});
+  formula=basicCommonDamage(actor,formula,{ranged:properties.ranged||throwing,identifier:item.system.identifier,martial:properties.martial});
   return {attribute,damageFormula:formula,disadvantage:properties.heavy&&!masteryTrait(actor,'devorador-de-montanhas')&&['tiny','small'].includes(size),siege:properties.siege};
 }
 

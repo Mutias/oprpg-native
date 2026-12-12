@@ -53,7 +53,16 @@ export function guerrilheiroItemRules(system){
 export function guerrilheiroActivity(item,activity,resolution){
  const actor=item.actor,level=guerrilheiroLevel(actor?.system),components=[];if(!level)return {activity,resolution,components};
  const own=item.flags?.['oprpg-native']?.guerrilheiroReviewed,profile=item.flags?.['oprpg-native']?.guerrilheiroProfiles?.[activity.blacklegVariant??'primary'];
- if(own){activity={...activity,...profile?.activity,attribute:guerrilheiroPrimary(actor.system)};resolution={...resolution,...profile?.resolution,saveDC:8+actor.system.proficiency.bonus+actor.system.attributes[guerrilheiroPrimary(actor.system)].modifier};}
+ if(own){
+  const attribute=guerrilheiroPrimary(actor.system);
+  activity={...activity,...profile?.activity,attribute};
+  resolution={...resolution,...profile?.resolution};
+  resolution.saveDC??=8+actor.system.proficiency.bonus+actor.system.attributes[attribute].modifier;
+  // Genkotsu Meteor, Ryusei Ken e Killer Bowling lançam contra uma criatura.
+  if(['genkotsu-meteor','killer-bowling'].includes(item.system.identifier)&&resolution.kind==='attack'&&(!activity.area?.shape||activity.area.shape==='auto')){
+   activity.area={...activity.area,shape:'none'};
+  }
+ }
  const points=Math.min(poMaximum(actor.system),Math.max(0,actor.system.resources?.find(resource=>resource.id===PO_ID)?.value??0));
  if(item.type==='weapon'){
   const effects=activeAptitude(actor,item),state=guerrilheiroState(actor),ranged=item.system.weapon?.normalRange>0;

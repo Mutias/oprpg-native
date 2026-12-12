@@ -73,7 +73,10 @@ export function swordsmanActivity(item,activity,resolution){
   activity={...activity};resolution={...resolution};
   if(revisedSwordsman(item)&&['technique','auxiliary'].includes(item.type)){
     activity.attribute=swordsmanPrimary(actor.system);
-    resolution.saveDC=8+(actor.system.proficiency?.bonus??0)+(actor.system.attributes?.[activity.attribute]?.modifier??0);
+    resolution.saveDC??=8+(actor.system.proficiency?.bonus??0)+(actor.system.attributes?.[activity.attribute]?.modifier??0);
+    if(item.system.identifier==='ittoryu-baki'&&resolution.kind==='attack'&&(!activity.area?.shape||activity.area.shape==='auto')){
+      activity.area={...activity.area,shape:'none'};
+    }
   }
   if(swordTechnique(item,activity)){
     const wielded=swordsmanWielded(actor),selected=wielded.find(entry=>entry.item.id===activity.swordsmanWeaponId)?.item??(wielded.length===1?wielded[0].item:null);

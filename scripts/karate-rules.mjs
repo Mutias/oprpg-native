@@ -62,9 +62,12 @@ export function karateActivity(item,activity,resolution,variantId){
     if(item.type==='technique'&&activity.range!=='Toque'&&karateTrait(actor,'ultramarine'))activity.damageFormula=activity.damageFormula.replace(/^(\d+)d(\d+)/,(_all,count,faces)=>`${Number(count)+classParameter(actor,KARATE,'mizugokoro','ultramarine',2)}d${faces}`);
     if(item.type==='technique'&&karateEffect(actor,'giganteum'))resolution.saveDisadvantage=true;
     if(item.type==='technique'&&activity.range==='Toque'&&karateFeature(actor,'umidaiko',10))Object.assign(resolution,{ignoreResistanceImmunity:true,ignoreReductions:true,bypassTemporaryHP:true});
-    const dc=karateFeatureDC(actor);if(resolution.kind==='save')resolution.saveDC=dc;
+    const dc=resolution.saveDC??karateFeatureDC(actor);if(resolution.kind==='save')resolution.saveDC=dc;
     const id=item.system.identifier;
-    if(id==='uchimizu'&&variantId!=='yabusame')Object.assign(resolution,{secondarySaveAttribute:'constitution',secondaryStatus:'bleeding',saveDC:dc});
+    if(id==='uchimizu'&&variantId!=='yabusame'){
+      Object.assign(resolution,{secondarySaveAttribute:'constitution',secondaryStatus:'bleeding',saveDC:dc});
+      if(resolution.kind==='attack'&&(!activity.area?.shape||activity.area.shape==='auto'))activity.area={...activity.area,shape:'none'};
+    }
     if(id==='mawashigeri')Object.assign(resolution,{secondarySaveAttribute:'strength',saveDC:dc,push:6});
     if(id==='yarinami')resolution.structureMultiplier=2;
     if(id==='shizurase')resolution.shizurase=true;
