@@ -32,18 +32,20 @@ export function isLutadorUnarmed(item){
   return text.includes('desarmad')||text.includes('soco')||text.includes('punho')||props.some(p=>p.includes('desarmad'));
 }
 
+export const lutadorPositionCap=level=>level>=10?3:level>=6?2:level>=3?1:0;
+
 export function lutadorActivePositions(actor){
   const level=lutadorLevel(actor?.system);
   if(level<3)return [];
-  const cap=level>=6?2:1;
+  const cap=lutadorPositionCap(level);
   return (lutadorState(actor).positions??[]).filter(id=>LUTADOR_POSITIONS.some(p=>p.id===id)).slice(0,cap);
 }
 
 export function lutadorBrutalDiceMax(actor){
   const level=lutadorLevel(actor?.system);
   if(level<6)return 0;
-  const strMod=Math.max(0,Number(actor?.system?.attributes?.strength?.modifier)||0);
-  return Math.floor(level/2)+strMod;
+  const strMod=Number(actor?.system?.attributes?.strength?.modifier)||0;
+  return Math.max(0,Math.floor(level/2)+strMod);
 }
 
 export function lutadorUnarmedDie(actor){
@@ -63,7 +65,7 @@ export function lutadorItemRules(system){
   }
   const positions=lutadorActivePositions(actor);
   if(positions.includes('imparavel')){
-    for(const cond of ['Amedrontado','Atordoado','Letárgico','Sonolento']){
+    for(const cond of ['frightened','stunned','lethargic','sleepy']){
       add('conditionImmunity',cond,1,'Posição Imparável · Lutador');
     }
   }
@@ -87,13 +89,15 @@ export function lutadorActivity(item,activity,resolution){
 
   if(level>=2&&isMeleeWeapon&&isUnarmed){
     notes.push('Mãos Letais / Truque Sujo (1 e 20 críticos)');
-    if((actor.statuses?.has?.('prone')||actor.getFlag?.('oprpg-native','targetProne'))){
+    const targets=[...(globalThis.game?.user?.targets??[])];
+    if(targets.length===1&&targets[0].actor?.statuses?.has('prone')){
       resolution={...resolution,criticalThreshold:Math.min(resolution.criticalThreshold??20,17)};
       notes.push('Tiro de Meta (crítico 17–20 vs Caído)');
     }
   }
 
   if(positions.includes('descuidado')&&isMeleeWeapon){
+    resolution={...resolution,styleAdvantage:true};
     notes.push('Posição Descuidado (vantagem em ataques corpo a corpo)');
   }
   if(positions.includes('fanatico')&&isMeleeWeapon&&isUnarmed){

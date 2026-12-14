@@ -707,3 +707,44 @@
 .oprpg-native .op-picker .op-choice-description{padding:10px 14px;margin-top:4px;border-top:1px solid #71603b66;}
 .oprpg-native .op-choice-description>summary{margin-bottom:12px;color:#d9bf7c;cursor:pointer;}
 .oprpg-native .op-choice-description p{white-space:normal;}
+
+/* Caderno Compacto — Progressão e origens */
+.oprpg-native.op-prog-dialog .op-prog-shell{--ease-out:cubic-bezier(0.23,1,0.32,1);display:flex;flex-direction:column;gap:10px;color:#e7dfcc;}
+.oprpg-native.op-prog-dialog .op-prog-ribbon{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:5px;background:#110d16;border:1px solid rgba(143,114,46,.34);font-size:12px;}
+.oprpg-native.op-prog-dialog .op-prog-ribbon-metrics{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.oprpg-native.op-prog-dialog .op-prog-ribbon b{color:#f3d67e;}
+.oprpg-native.op-prog-dialog .op-prog-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:600;line-height:1.3;white-space:nowrap;}
+.oprpg-native.op-prog-dialog .op-prog-badge--warn{background:rgba(224,159,69,.16);border:1px solid rgba(224,159,69,.4);color:#f3bd6c;}
+.oprpg-native.op-prog-dialog .op-prog-tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:3px;border-radius:6px;background:#110d16;border:1px solid rgba(225,189,99,.16);}
+.oprpg-native.op-prog-dialog .op-prog-tab-indicator{position:absolute;top:3px;left:3px;height:calc(100% - 6px);width:calc(25% - 1.5px);border-radius:4px;background:#1c1524;border:1px solid rgba(225,189,99,.34);transition:transform 220ms var(--ease-out);pointer-events:none;}
+.oprpg-native.op-prog-dialog .op-prog-tab{position:relative;z-index:1;border:0;background:transparent;color:#bfb39a;font:inherit;font-weight:600;font-size:12px;padding:6px 4px;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:0;box-shadow:none;transition:transform 150ms var(--ease-out),opacity 150ms var(--ease-out);}
+.oprpg-native.op-prog-dialog .op-prog-tab:active{transform:scale(0.97);}
+.oprpg-native.op-prog-dialog .op-prog-tab[data-active]{color:#f3d67e;}
+.oprpg-native.op-prog-dialog .op-prog-tab-dot{width:6px;height:6px;border-radius:50%;background:#e09f45;}
+.oprpg-native.op-prog-dialog .op-prog-ledger{display:flex;flex-direction:column;border:1px solid rgba(225,189,99,.16);border-radius:6px;background:#1c1524;overflow:hidden;}
+.oprpg-native.op-prog-dialog .op-prog-ledger[hidden]{display:none;}
+.oprpg-native.op-prog-dialog .op-prog-ledger--scroll{max-height:260px;overflow-y:auto;}
+.oprpg-native.op-prog-dialog .op-prog-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;border-bottom:1px solid rgba(255,255,255,.05);}
+.oprpg-native.op-prog-dialog .op-prog-row:last-child{border-bottom:0;}
+.oprpg-native.op-prog-dialog .op-prog-row--tight{padding:7px 11px;}
+.oprpg-native.op-prog-dialog .op-prog-row-main{display:flex;align-items:center;gap:10px;min-width:0;}
+.oprpg-native.op-prog-dialog .op-prog-icon{width:30px;height:30px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:rgba(225,189,99,.1);border:1px solid rgba(225,189,99,.24);color:#f3d67e;font-size:13px;}
+.oprpg-native.op-prog-dialog .op-prog-icon--warn{background:rgba(224,159,69,.16);border-color:rgba(224,159,69,.4);color:#f3bd6c;}
+.oprpg-native.op-prog-dialog .op-prog-icon--danger{background:rgba(140,47,39,.22);border-color:rgba(200,90,74,.45);color:#e07a6b;}
+.oprpg-native.op-prog-dialog .op-prog-icon--muted{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12);color:#bfb39a;}
+.oprpg-native.op-prog-dialog .op-prog-index{font-size:11px;color:#e1bd63;font-weight:700;min-width:20px;}
+.oprpg-native.op-prog-dialog .op-prog-title{font-weight:600;font-size:12.5px;color:#e7dfcc;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.oprpg-native.op-prog-dialog .op-prog-sub{font-size:11px;color:#bfb39a;}
+.oprpg-native.op-prog-dialog .op-prog-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 10px;min-height:0;border-radius:5px;border:1px solid rgba(143,114,46,.34);background:#15101b;color:#e7dfcc;font:inherit;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;box-shadow:none;transition:transform 160ms var(--ease-out),opacity 160ms var(--ease-out);}
+.oprpg-native.op-prog-dialog .op-prog-btn:active{transform:scale(0.97);}
+.oprpg-native.op-prog-dialog .op-prog-btn::after{content:"";position:absolute;inset:0;border-radius:5px;background:rgba(255,255,255,.06);opacity:0;pointer-events:none;transition:opacity 160ms var(--ease-out);}
+.oprpg-native.op-prog-dialog .op-prog-btn--primary{background:#e1bd63;border-color:#f3d67e;color:#16101b;}
+.oprpg-native.op-prog-dialog .op-prog-btn--danger{background:rgba(140,47,39,.22);border-color:rgba(200,90,74,.45);color:#f3c8c2;}
+.oprpg-native.op-prog-dialog .op-prog-btn--danger-solid{background:#9f362a;border-color:#c85a4a;color:#fff3f0;}
+.oprpg-native.op-prog-dialog .op-prog-revert-box{padding:10px 11px;background:#110d16;border-top:1px solid rgba(200,90,74,.45);display:flex;flex-direction:column;gap:8px;}
+.oprpg-native.op-prog-dialog .op-prog-select{width:100%;padding:6px 9px;border-radius:5px;border:1px solid rgba(143,114,46,.34);background:#15101b;color:#e7dfcc;font:inherit;font-size:12.5px;}
+.oprpg-native.op-prog-dialog .op-prog-revert-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.oprpg-native.op-prog-dialog .op-prog-revert-foot .op-prog-sub{flex:1;}
+.oprpg-native.op-prog-dialog :is(.op-prog-tab,.op-prog-btn,.op-prog-select):focus-visible{outline:2px solid #f3d67e;outline-offset:2px;}
+@media (hover:hover) and (pointer:fine){.oprpg-native.op-prog-dialog .op-prog-btn:hover::after{opacity:1;}}
+@media (prefers-reduced-motion:reduce){.oprpg-native.op-prog-dialog :is(.op-prog-tab,.op-prog-tab-indicator,.op-prog-btn,.op-prog-btn::after){transition:none;}}

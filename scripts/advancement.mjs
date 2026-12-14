@@ -67,6 +67,7 @@ export const MULTISTYLE_REQUIREMENTS=Object.freeze({atirador:[{attributes:['dext
 export function checkRequirements(system,requirements=[]) {
  return requirements.every(group=>group.attributes.some(id=>Number(system.attributes?.[id]?.base)>=group.minimum));
 }
+export const displayStyleName=name=>name==='Espadachim Revisado · Careca'?'Espadachim Revisado':name;
 export function primaryStyle(system) {
  const styles=system.progression?.styles??[];
  return styles.find(style=>style.key===system.progression.primaryStyle)||[...styles].sort((a,b)=>b.levels-a.levels)[0]||null;
@@ -95,8 +96,9 @@ export function validateChoices(steps,choices,system) {
    if(step.kind==='attribute') {
     if(!Object.hasOwn(ATTRIBUTES,key))throw new Error('Atributo desconhecido.');
     const amount=integer(step.amount,1,10,'Aumento');projected[key]+=amount;
-    const caps=[...(system.progression?.receipts??[]).flatMap(receipt=>receipt.benefits??[]),...benefits].filter(benefit=>benefit.kind==='trait'&&(benefit.key==='Limite 30: '+ATTRIBUTES[key]||step.id==='rokushiki-master-attributes'&&benefit.key==='Rokushiki · limite 30: '+ATTRIBUTES[key]));
-    const cap=Math.max(step.cap||20,key==='will'&&system.haki?.kingGift?26:0,step.id!=='mestre-atributos'&&caps.length?30:0);
+    const master=step.id==='mestre-atributos'||step.id.endsWith('-master-attributes');
+    const raised=master&&[...(system.progression?.receipts??[]).flatMap(receipt=>receipt.benefits??[]),...benefits].some(benefit=>benefit.kind==='trait'&&(benefit.key==='Limite 30: '+ATTRIBUTES[key]||step.id==='rokushiki-master-attributes'&&benefit.key==='Rokushiki · limite 30: '+ATTRIBUTES[key]));
+    const cap=Math.max(step.cap||20,key==='will'&&system.haki?.kingGift?26:0,raised?30:0);
     if(projected[key]>cap)throw new Error(`${ATTRIBUTES[key]} ultrapassa o limite ${cap}.`);
     benefits.push({kind:'attribute',key,amount});
    }else if(step.kind==='skill') {
@@ -118,7 +120,7 @@ export function validateChoices(steps,choices,system) {
  for(const benefit of benefits.filter(b=>b.kind==='item')) {
   const item=contentReference(benefit.key,library);
   const path=item?.system.tags?.find(tag=>tag.startsWith('path:'));
-  if(path&&paths.length&&!paths.includes(path))throw new Error('A técnica não pertence ao caminho escolhido.');
+  if(path&&paths.length&&!paths.includes(path)&&!benefits.some(b=>b.key==='catalog:feature-rei-atirador-atirador-44')&&!system.progression?.styles?.some(s=>s.identifier==='atirador'&&s.levels>=11))throw new Error('A técnica não pertence ao caminho escolhido.');
  }
  const basicName=b=>{const item=b.kind==='trait'?library.find(item=>item.system.tags?.includes('basic-ability')&&identifier(item.name)===identifier(b.key)):b.kind==='item'?contentReference(b.key,library):null;return item?.system.tags?.includes('basic-ability')?(item.system.identifier||identifier(item.name)):null;};
  const oldBasic=(system.progression?.receipts??[]).flatMap(r=>r.benefits??[]).map(basicName).filter(Boolean);
@@ -169,12 +171,33 @@ export function levelSteps(system,style,{multiStyle=false,attributeModes={}}={})
   const count=first?(style.system.skillCount||2):1;
   steps.unshift({id:'style-skills',label:'Perícias do estilo',kind:'skill',count,options:filterAvailableSkillOptions(system,{kind:'skill',count,options:style.system.skillProficiencies}).options,allowRepeat:false,amount:1,cap:20});
  }
- const knownStyles=[...styles.map(style=>style.identifier),key];
- const paths=(system.progression?.receipts??[]).flatMap(r=>r.benefits??[]).filter(b=>b.kind==='trait'&&b.key.startsWith('Caminho do ')).map(b=>'path:'+identifier(b.key));
- for(const type of ['carateca-homem-peixe',SWORDSMAN,'black-leg','guerrilheiro','ciborgue','rokushiki'].includes(key)?[]:['technique','auxiliary']) {
+ const knownStyles=new Set([...styles.map(style=>style.identifier),key]);
+ const ownedBenefits=(system.progression?.receipts??[]).flatMap(r=>r.benefits??[]);
+ const paths=ownedBenefits.filter(b=>b.kind==='trait'&&b.key.startsWith('Caminho do ')).map(b=>'path:'+identifier(b.key));
+ const shooterLevel=key==='atirador'?styleLevel:styles.find(s=>s.identifier==='atirador')?.levels??0;
+ const standard=item=>['technique','auxiliary'].includes(item?.type)&&!item.flags?.['oprpg-native']?.rokushikiCore&&Object.hasOwn(TECHNIQUE_LEVELS,item.system.levelRequirement);
+ if(knownStyles.size>1){
+  // Multiestilo (p. 113): só as técnicas da tabela passam a seguir o nível total.
+  for(let i=steps.length-1;i>=0;i--){
+   const step=steps[i];
+   if(step.kind==='item'&&step.options?.length&&step.options.every(ref=>standard(contentReference(ref,library))))steps.splice(i,1);
+  }
+ }
+ if(key==='atirador'&&styleLevel===11){
+  const missing=library.filter(i=>standard(i)&&i.uuid.startsWith('catalog:')&&i.system.tags?.includes('style:atirador')&&i.system.levelRequirement<next&&!ownedBenefits.some(b=>b.key===i.uuid)&&![...(system.parent?.items??[])].some(item=>item.type===i.type&&item.system.identifier===i.system.identifier));
+  if(missing.length)steps.push({id:'rei-atirador-tecnicas',label:'Rei Atirador · técnicas dos dois caminhos',kind:'item',count:missing.length,options:missing.map(i=>i.uuid),amount:1,allowRepeat:false});
+ }
+ if(knownStyles.size>1||!['carateca-homem-peixe',SWORDSMAN,'black-leg','guerrilheiro','ciborgue','rokushiki'].includes(key))for(const type of ['technique','auxiliary']){
   if(type==='technique'&&!TECHNIQUE_LEVELS[next]||type==='auxiliary'&&![1,6,12].includes(next))continue;
-  const eligible=library.filter(item=>!item.system.tags?.includes('style:carateca-homem-peixe')&&!item.system.tags?.includes('style:black-leg')&&!item.system.tags?.includes('style:guerrilheiro')&&!item.system.tags?.includes('style:ciborgue')&&!item.system.tags?.includes('style:rokushiki')&&item.type===type&&(type==='technique'?item.system.grade===TECHNIQUE_LEVELS[next]:item.system.levelRequirement===next)&&item.system.tags?.some(tag=>knownStyles.includes(tag.replace('style:','')))&&(!paths.length||!item.system.tags.some(tag=>tag.startsWith('path:'))||item.system.tags.some(tag=>paths.includes(tag))));
-  if(eligible.length)steps.push({id:`${type}-${next}`,label:type==='technique'?`Técnica de combate — ${TECHNIQUE_LEVELS[next]}º grau`:'Técnica auxiliar',kind:'item',count:1,options:eligible.map(item=>item.uuid),allowRepeat:false,amount:1,cap:20});
+  const eligible=library.filter(item=>item.type===type&&item.system.tags?.some(tag=>tag.startsWith('style:')&&knownStyles.has(tag.slice(6)))&&
+   !item.flags?.['oprpg-native']?.rokushikiCore&&(type==='technique'?item.system.grade===TECHNIQUE_LEVELS[next]:item.system.levelRequirement===next)&&
+   (!item.uuid.startsWith('catalog:')||standard(item))&&(shooterLevel>=11||!paths.length||!item.system.tags.some(tag=>tag.startsWith('path:'))||item.system.tags.some(tag=>paths.includes(tag))));
+  const count=key==='atirador'&&shooterLevel>=11&&knownStyles.size===1?2:1;
+  if(eligible.length)steps.push({id:`${type}-${next}`,label:type==='technique'?`Técnica de combate — ${TECHNIQUE_LEVELS[next]}º grau`:'Técnica auxiliar',kind:'item',count,options:eligible.map(item=>item.uuid),allowRepeat:false,amount:1,cap:20});
+ }
+ if(styleLevel===18&&['atirador','aventureiro','brutamontes','espadachim','lutador','ninja','okama-kenpo','samurai','guerrilheiro'].includes(key)){
+  steps.push({id:'mestre-limites',label:'Dois atributos com limite 30',kind:'trait',count:2,amount:1,options:Object.values(ATTRIBUTES).map(label=>'Limite 30: '+label)},
+   {id:'mestre-atributos',label:style.name+' · distribuir seis pontos',kind:'attribute',count:6,amount:1,options:Object.keys(ATTRIBUTES),cap:24,allowRepeat:true});
  }
  if(key==='guerrilheiro'){
   const owned=new Set((system.progression?.receipts??[]).flatMap(r=>r.benefits??[]).map(b=>b.key));
@@ -187,7 +210,6 @@ export function levelSteps(system,style,{multiStyle=false,attributeModes={}}={})
    const eligible=library.filter(item=>item.type==='training'&&item.system.training&&(repeatableTraining(item)||!owned.has(item.uuid)&&![...(system.parent?.items??[])].some(known=>known.type==='training'&&known.system.identifier===item.system.identifier&&['learned','inProgress'].includes(known.system.training?.state)))&&(/p\.(?:177|178|179|180|183|184|185|186)\b/.test(item.system.source??'')||/pp\.183/.test(item.system.source??''))&&checkRequirements(system,item.system.training.requirements));
    choice('guerrilheiro-training','Aprendizado Impetuoso · sem PT ou tempo','item',1,eligible.map(item=>item.uuid));
   }
-  if(styleLevel===18){choice('mestre-limites','Dois atributos com limite 30','trait',2,Object.values(ATTRIBUTES).map(label=>'Limite 30: '+label));choice('mestre-atributos','Mestre Guerrilheiro · distribuir seis pontos','attribute',6,Object.keys(ATTRIBUTES),{cap:24,allowRepeat:true});}
  }
  if(key==='ciborgue'){
   const owned=(system.parent?.items??[]),benefits=(system.progression?.receipts??[]).flatMap(r=>r.benefits??[]);

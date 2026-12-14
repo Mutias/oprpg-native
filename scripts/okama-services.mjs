@@ -1,3 +1,4 @@
+import {conditionSet} from './conditions.mjs';
 import {actorCommand,healInside} from './services.mjs';
 import {postNauticalNotice} from './nautical-chat-card.mjs';
 import {
@@ -34,7 +35,7 @@ export async function useOkamaProtectFriend(actor,{humanoid=true,blockedAll=fals
   return actorCommand(actor,async()=>{
     const dice=okamaProtectionDice(level);
     const roll=await new Roll(`${dice} + ${level}`).evaluate();
-    const gained=humanoid?(blockedAll?4:2):0;
+    const gained=humanoid?Math.max(0,Math.min(actor.system.power.max-actor.system.power.value,blockedAll?4:2)):0;
     const nextPP=Math.min(actor.system.power.max,actor.system.power.value+gained);
     if(gained>0)await actor.update({'system.power.value':nextPP});
     await postOkamaCard(actor,'Protegendo um Amigo',`Redução de dano de ${roll.total} (${dice} + ${level})${gained?` · ganhou ${gained} PP`:''}${blockedAll?' · contra-ataque desarmado liberado!':''}.`,roll);
@@ -46,6 +47,7 @@ export async function useOkamaResilience(actor){
   const level=okamaLevel(actor?.system);
   if(level<2)throw new Error('Resistência Okama exige nível 2+.');
   return actorCommand(actor,async()=>{
+    if(conditionSet(actor.statuses,actor.system.vitality).has('unconscious'))throw new Error('Resistência Okama exige estar consciente.');
     const die=level>=10?'1d12':'1d6';
     const roll=await new Roll(die).evaluate();
     await healInside(actor,roll.total);
@@ -73,7 +75,7 @@ export async function useOkamaGambaray(actor,{mode='heal'}={}){
 export async function useOkamaFriendshipPower(actor,alliesCount=1){
   const level=okamaLevel(actor?.system);
   if(level<3)throw new Error('Poder da Amizade exige nível 3+.');
-  const allies=Math.max(1,Math.trunc(Number(alliesCount)||1));
+  const allies=Math.max(0,Math.trunc(Number(alliesCount)||0));
   return actorCommand(actor,async()=>{
     const temp=Math.min(60,allies*10);
     await actor.update({'system.vitality.temporary':Math.max(actor.system.vitality.temporary??0,temp)});
@@ -113,7 +115,9 @@ export async function useOkamaDestroyerHit(actor,{ppSpend=1,conditionId=null}={}
   const pp=Math.min(5,Math.max(1,Math.trunc(Number(ppSpend)||1)));
   if(actor.system.power.value<pp)throw new Error(`Acerto Destruidor: PP insuficientes (${pp} PP).`);
   const cond=conditionId?GOLPES_SENSIVEIS.find(c=>c.id===conditionId):null;
-  const diceCount=Math.max(0,pp-(cond?.reduction??0));
+  if(conditionId&&!cond)throw new Error('Golpe Sensível inválido.');
+  if(cond&&pp<cond.reduction)throw new Error(cond.name+' exige ao menos '+cond.reduction+' PP.');
+  const diceCount=pp-(cond?.reduction??0);
   return actorCommand(actor,async()=>{
     const roll=diceCount>0?await new Roll(`${diceCount}d8`).evaluate():null;
     await actor.update({'system.power.value':actor.system.power.value-pp});
@@ -164,6 +168,8 @@ export async function spendOkamaPoint(actor,optionId,{payHP=false}={}){
   if(!opt)throw new Error('Opção de Friends For Life inválida.');
   return actorCommand(actor,async()=>{
     const resources=(actor.system.resources??[]).map(r=>({...r}));
+    if(conditionSet(actor.statuses,actor.system.vitality).has('incapacitated'))throw new Error('Friends For Life indisponível enquanto incapacitado.');
+    if(!payHP&&!resources.some(r=>r.id===OKAMA_RESOURCES.points&&r.value>0))throw new Error('Sem Pontos de Okama.');
     reserve(resources,OKAMA_RESOURCES.encounterUses,'Friends For Life · Limite do Encontro',10,'none',1);
     const updates={'system.resources':resources};
     if(payHP){

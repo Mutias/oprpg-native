@@ -3,7 +3,6 @@ import {hakiTalentConfig} from './haki.mjs';
 import {synchronizeClassEffects} from './class-effects.mjs';
 import {canEditTableContent} from './content-policy.mjs';
 import {WEAPON_BOOK_RULES} from './weapon-book-rules.mjs';
-import {enrichedItemDescription} from './item-description.mjs';
 import {professionDialog} from './subsystem-ui.mjs';
 import {issueSheetDialogSession} from './chat-auth.mjs';
 import {nativePrompt} from './dialog-ui.mjs';
@@ -98,6 +97,7 @@ export class OriginalLayoutItemSheet extends OPRPGItemSheet {
     context.scalable=this.item.actor?scalableFeatureForItem(this.item,this.item.actor):null;
     context.hasClassEffects=this.item.getFlag('oprpg-native','classEffectsVersion')===1;
     context.weaponBookRules=this.item.type==='weapon'?WEAPON_BOOK_RULES:null;
+    const {enrichedItemDescription}=await import('./item-description.mjs');
     context.descriptionHTML=await enrichedItemDescription(this.item);
     context.showDialConfig=['equipment','weapon'].includes(this.item.type)||Boolean(this.item.system.dial?.model);
     context.dialModels=options(Object.fromEntries(Object.keys(DIALS).map(key=>[key,key.toUpperCase()+' DIAL'])),this.item.system.dial?.model);context.isGM=game.user.isGM;context.isLegendary=this.item.type==='legendary';context.itemEffects=[...(this.item.effects??[])].map(effect=>({id:effect.id,name:effect.name,parameters:effect.flags?.['oprpg-native']?.classAutomation?.parameters,rules:effect.flags?.['oprpg-native']?.classAutomation?.rules,disabled:effect.disabled,status:effect.disabled?'Desativado':effect.isSuppressed?'Suprimido / expirado':'Ativo'}));

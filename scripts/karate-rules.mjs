@@ -46,6 +46,14 @@ export function karateGrabs(source){
   const actors=new Map([...(globalThis.game?.actors??[]),...(globalThis.game?.combat?.turns??[]).map(turn=>turn.actor).filter(Boolean)].map(actor=>[actor.uuid,actor]));
   return [...actors.values()].filter(actor=>[...(actor.effects??[])].some(effect=>!effect.disabled&&!effect.isSuppressed&&effect.flags?.['oprpg-native']?.karate?.kind==='hinowara'&&effect.flags['oprpg-native'].karate.sourceUUID===source?.uuid));
 }
+export function karateFollowupAttack(previous,epoch){
+ if(!previous?.unarmed||!previous.attack||previous.epoch!==epoch)return null;
+ const target=[...(globalThis.game?.user?.targets??[])].map(token=>token.actor).find(target=>target&&target.uuid===previous.targetActorUUID);
+ if(previous.attack.hit===false)return null;
+ if(previous.attack.hit===true)return previous;
+ if(target&&previous.attack.natural!==1&&previous.attack.total>=target.system.defense.rating)return previous;
+ return null;
+}
 export function seikenDice(level,alternate=false){return `${level>=9?9:level>=6?6:level>=3?2:1}d${alternate?10:6}`;}
 export function karateActivity(item,activity,resolution,variantId){
   if(!reviewedKarate(item)||!item.actor)return {activity,resolution};
@@ -72,7 +80,8 @@ export function karateActivity(item,activity,resolution,variantId){
     if(id==='yarinami')resolution.structureMultiplier=2;
     if(id==='shizurase')resolution.shizurase=true;
     if(id==='dai-uzu')Object.assign(resolution,{kind:'save',saveAttribute:'strength',saveDC:dc,whirlpool:true});
-    if(['mawashigeri','soshark'].includes(id))resolution.maximumTargetSize='large';
+    if(id==='mawashigeri')resolution.pushMaximumTargetSize='large';
+    if(id==='soshark')resolution.maximumTargetSize='large';
     if(id==='soshark')Object.assign(resolution,{secondarySaveAttribute:'strength',secondaryStatus:'grappled',saveDC:dc,damageOnSecondaryFailure:true,repeatSave:true});
     if(id==='gyojin-karate-ogi-buraikan')Object.assign(resolution,{secondarySaveAttribute:'constitution',secondaryStatus:'lethargic',saveDC:dc,repeatSave:true,statusSeconds:60});
     if(id==='gyojin-karate-ogi-onigawara-seiken'&&variantId==='execucao')resolution.executeBelow=100;

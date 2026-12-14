@@ -155,6 +155,102 @@ export const FRUIT_BOOK = {
       "damageType": "Cortante",
       "rules": "WING POINT \nExclusivo para animais que possuem asas  ou algo semelhante. Altera sua forma física para o melhor proveito de um \ngolpe com asas, alterando seu formato e características. \n Controle Alado (Traço Realçado): Quando na forma híbrida, o usuário consegue manter todos os seus braços ao \nmesmo tempo que cria e usa suas asas perfeitamente. Você recebe vantagem na sua primeira jogada de ataque \n(comum) em cada turno, desde que esteja voando. \n \n2º \nGrau \nWING POINT: RAZOR WIND (PODE SER EXECUTADA A PARTIR DO 3º NÍVEL) \nVocê balança suas asas contra seus inimigos e cria uma poderosa onda de vento cortante contra eles. Toda criatura dentro da área da \nTécnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso.  \n4 \nPontos de Poder \nDuração Instantâneo \nAlcance Até 15 metros, Cone \nRequisito Akuma no Mi (Zoan), Ação Poderosa \nDano 4d6 de dano Cortante \nAtaque Combinado Possível",
       "activation": "powerful"
+    },
+    {
+      "id": "battle",
+      "name": "Battle Point",
+      "page": 0,
+      "minimum": 9,
+      "activity": "Battle Hunger",
+      "pp": 8,
+      "formula": "",
+      "damageType": "",
+      "rules": "BATTLE POINT \nUma transformação exclusiva para criaturas sedentas por combate. Você assume uma postura corporal ou transforma \nseu corpo em um semblante inspirador e implacável, elevando a moral dos seus aliados. \n Warcry (Traço Realçado): Com uma ação bônus, você realiza um grito que encoraja todas as criaturas aliadas a \naté 9 metros de você (e que possam te ouvir). Até o final do próximo turno de cada criatura afetada, todas as jogadas \nde ataque (comum) delas recebem vantagem. \n Você pode usar esta característica até 5 vezes, recuperando todos os usos ao término de um descanso curto ou \nlongo. \n \n4º \nGrau \nBATTLE POINT: BATTLE HUNGER (PODE SER EXECUTADA A PARTIR DO 9º NÍVEL) \nVocê transborda de sede por um bom e velho combate físico e força seu corpo até os próprios limites. Enquanto a técnica durar, você recebe as seguintes características: \n Você recebe +2 de acerto em jogadas de ataque (comum) corpo a corpo; \n Você recebe 2d10 Pontos de Vida temporários; \n Ao usar a ação “Atacar”, você pode realizar um ataque adicional, mas apenas uma vez por rodada; \n Você fica incapaz de realizar “Técnicas” que tenham uma “Ação Poderosa” como requisito; \n Esta técnica é encerrada caso você não realize uma jogada de ataque (comum ou Técnicas) ou não seja alvo de um ataque até o final do seu turno. \n8 \nPontos de Poder \nDuração Até 1 minuto \nAlcance Pessoal \nRequisito Akuma no Mi (Zoan), Ação Poderosa \nDano Nenhum \nAtaque Combinado Impossível",
+      "activation": "powerful"
+    },
+    {
+      "id": "corpse",
+      "name": "Corpse Point",
+      "page": 0,
+      "minimum": 1,
+      "activity": "Corpse Party",
+      "pp": 1,
+      "formula": "2d10",
+      "damageType": "Contundente",
+      "rules": "CORPSE POINT \nExclusivo para mortos-vivos, altera sua forma física para um corpo decadente, mas que continua se movendo conforme \na sua vontade. \n Fall Apart (Traço Realçado): Quando estiver na forma híbrida ou animal, você consegue separar qualquer parte \ndo seu corpo com uma ação bônus ou usando uma reação ao receber qualquer tipo de dano. Cada parte separada \nrecebe as seguintes características: \n Recebe 6 metros de movimento, geralmente se arrastando pelo chão; \n Pode realizar 1 jogada de ataque (comum), causando 1d8 + 3 de dano Contundente, Cortante ou Perfurante; \n Possui a mesma ordem de iniciativa que você; \n A parte separada pode se unir novamente a você, sem exigir nenhuma ação; \n A parte separada compartilha a mesma visão que você. \n \n1º \nGrau \nCORPSE POINT: CORPSE PARTY (PODE SER EXECUTADA A PARTIR DO 1º NÍVEL) \nUma parte separada do seu corpo consegue realizar uma jogada de ataque (Técnicas) corpo a corpo contra uma criatura que esteja a até 1,5 metro da parte atacante. \n1 \nPontos de Poder \nDuração Instantâneo \nAlcance Toque \nRequisito Akuma no Mi (Zoan), Ação Poderosa \nDano 2d10 de dano Contundente, Cortante ou Perfurante \nAtaque Combinado Possível",
+      "activation": "powerful"
+    },
+    {
+      "id": "hungry",
+      "name": "Hungry Point",
+      "page": 0,
+      "minimum": 3,
+      "activity": "Bite of the Dead",
+      "pp": 4,
+      "formula": "2d10",
+      "damageType": "Perfurante",
+      "rules": "HUNGRY POINT \nExclusivo para mortos-vivos, apresenta um grande aumento na força das suas mandíbulas, potencializando suas \nmordidas. Porém, enquanto estiver neste estado, sua fome insaciável controla sua vontade e nubla seus pensamentos. \n Brains... (Traço Realçado): Ao usar uma ação bônus, durante 1 minuto, você recebe um ataque corpo a corpo \nespecial com mordida, que causa 4d6 + seu modificador de Força de dano Perfurante. Esse ataque sempre será usado, \nsubstituindo seus ataques comuns. \n Enquanto este traço estiver ativo, você não diferencia inimigos de aliados. O alvo do seu ataque será sempre a \ncriatura viva mais próxima de você, usando todo o seu movimento para chegar até ela. \n No caso de criaturas na mesma distância, você escolhe a que for mais inteligente (com maior valor de habilidade \nde Sabedoria). Além disso, você ignora criaturas com valor de habilidade de Sabedoria igual ou menor que 9. \n \n2º \nGrau \nHUNGRY POINT: BITE OF THE DEAD (PODE SER EXECUTADA A PARTIR DO 3º NÍVEL) \nVocê realiza uma mordida brutal contra uma criatura, fazendo uma jogada de ataque (Técnicas) corpo a corpo. Caso uma criatura atingida por esta técnica morra em até 1 minuto após ter sido afetada por ela pela última vez, ela se torna um zumbi. \n Uma criatura zumbificada por esta técnica recebe as seguintes características: \n A criatura zumbificada recebe as mesmas características do Aspecto Inato “Aspecto Morto-Vivo”; \n A criatura zumbificada recebe as mesmas características da Manifestação de Poder “Forma Decadente”; \n A criatura zumbificada recebe as mesmas características do Traço Realçado “Brains...”; \n A criatura zumbificada só pode realizar uma jogada de ataque (comum) por turno; \n A criatura zumbificada estará com 0 Pontos de Vida e manterá todas as características presentes em sua ficha, com exceção das modificadas por esta técnica; \n A criatura zumbificada não atacará você nem outro zumbi; \n A zumbificação dura por até 1 minuto. Após isso, a criatura estará morta. \n4 \nPontos de Poder \nDuração Instantâneo \nAlcance Toque \nRequisito Akuma no Mi (Zoan), Ação Poderosa \nDano 2d10 de dano Perfurante \nAtaque Combinado Impossível",
+      "activation": "powerful"
+    },
+    {
+      "id": "walking-dead",
+      "name": "Walking Dead Point",
+      "page": 0,
+      "minimum": 0,
+      "activity": "Night Stalker",
+      "pp": 0,
+      "formula": "",
+      "damageType": "",
+      "rules": "WALKING DEAD POINT \nExclusivo para mortos-vivos, altera sua forma para uma criatura com movimentos lentos e desajeitados, mas capaz de \nsurpreender qualquer criatura. \n Night Stalker (Traço Realçado): Desde que você esteja em um local escuro e fora do campo de visão de qualquer \ncriatura, você pode usar uma ação bônus para se “teleportar” para até 1,5 metro de qualquer criatura que possa ver. \nAo fazer isso, sua próxima jogada de ataque (comum) contra essa criatura recebe vantagem. \n Living Dead Parade (Traço Realçado): Seu deslocamento normal se torna 7,5 metros e não pode ser aumentado \nde nenhuma forma, nem reduzido por terreno difícil. Além disso, seu aspecto grotesco de andar não provoca reações \nde nenhum tipo, mesmo as que ignorem esse tipo de característica, como “Ataque de Oportunidade Superior”.",
+      "activation": "bonus"
+    },
+    {
+      "id": "prehistoric",
+      "name": "Prehistoric Point",
+      "page": 0,
+      "minimum": 9,
+      "activity": "Tempuraudon",
+      "pp": 8,
+      "formula": "8d10",
+      "damageType": "Perfurante",
+      "rules": "PREHISTORIC POINT \nExclusivo para animais pré-históricos e extintos. Você altera sua forma física para assumir táticas de caça e \nhabilidades esquecidas há milhões de anos. Essas capacidades são imprevisíveis e tão absurdas que nenhum ser da \natualidade acreditaria no que está vendo, pois parecem fisicamente inexplicáveis. \n Bizarre Hunter (Traço Realçado): Ao executar uma técnica recebida pelo “Prehistoric Point”, na primeira vez \nem um encontro de combate, recebem as seguintes características: \n Jogadas de ataque (Técnicas) recebem uma margem de crítico 15-20; \n Técnicas que impõem Salvaguardas, dão o máximo de dano possível pelos dados. \n Técnicas recebidas pelo “Prehistoric Point” continuam recebendo vantagem em suas jogadas de ataque e impondo \ndesvantagem em Salvaguardas, mesmo não sendo a primeira vez no encontro. \n \n4º \nGrau \nPREHISTORIC POINT: TEMPURAUDON (PODE SER EXECUTADA A PARTIR DO 9º NÍVEL) \nVocê puxa a crista da cabeça para trás, esticando sua face e retraindo o bico para dentro do rosto. Em seguida, solta a crista e projeta sua cabeça para a frente em uma velocidade impressionante. A força do impulso lança sua cabeça a uma distância várias vezes maior que o próprio tamanho, atingindo uma criatura com um poderoso ataque corpo a corpo desarmado. \nAlternativamente: Você pode distribuir o dano da investida entre todas as criaturas à sua frente, causando 8d8 de dano em uma área de 9 metros de comprimento e 1,5 metros de largura. Todas as criaturas dentro da área da técnica devem fazer uma Salvaguarda de Destreza, sofrendo todo o dano em caso de falha, ou metade do dano em caso de sucesso. \n8 \nPontos de Poder \nDuração Instantâneo \nAlcance Até 27 metros, Linha \nRequisito Akuma no Mi (Zoan), Ação Poderosa \nDano 8d10 de dano Perfurante \nAtaque Combinado Possível",
+      "activation": "powerful"
+    },
+    {
+      "id": "immortal",
+      "name": "Immortal Point",
+      "page": 0,
+      "minimum": 0,
+      "activity": "Eternity",
+      "pp": 0,
+      "formula": "",
+      "damageType": "",
+      "rules": "IMMORTAL POINT \nUma transformação possível para divindades imortais. Altera seu corpo para quebrar o círculo da vida e da morte, \nquebrando as regras naturais da existência. \n Eternity (Traço Realçado): Em qualquer forma, você recebe as seguintes características: \n Você não envelhece ou sofre efeitos do envelhecimento; \n Seu máximo de Pontos de Vida aumenta em 80 pontos; \n Quando você recebe um dano que zeraria seus Pontos de Vida, você pode usar sua reação para, ao final do turno do inimigo que infligiu o dano, retornar a 1 Ponto de Vida. Ferimentos e dores são levados em consideração, normalmente. \n Quando você estiver com 0 Pontos de Vida, após 30 minutos, você retorna com 1 Nível de Exaustão e metade dos seus Pontos de Vida recuperados.",
+      "activation": "passive"
+    },
+    {
+      "id": "trunk",
+      "name": "Trunk Point",
+      "page": 0,
+      "minimum": 6,
+      "activity": "Bigan",
+      "pp": 6,
+      "formula": "3d10",
+      "damageType": "Contundente",
+      "rules": "TRUNK POINT \nUma transformação possível apenas para usuários de animais que possuem tromba. Aumentando a força, tamanho e \ncontrole da tromba do animal ao máximo. \n Arma de Tromba (Traço Aprimorado): Quando na forma híbrida ou animal, ao realizar suas técnicas, quando \nvocê usar sua tromba para executar o ataque, aumente em 2 dados o dano a técnica. \n \n3º \nGrau \nTRUNK POINT: BIGAN (PODE SER EXECUTADA A PARTIR DO 6º NÍVEL) \nVocê realiza uma estocada com sua tromba em uma jogada de ataque (Técnicas) corpo-a-corpo contra uma criatura. O impacto empurra a criatura Grande ou menor para um espaço desocupado a até 9 metros de distância dela, caso ela não passe em uma Salvaguarda de Força. \n Durante o empurrão, se a criatura bater em um objeto ou estrutura com mais de 1,5 metro de raio, ela receberá 3d8 de dano extra. \n6 \nPontos de Poder \nDuração Instantâneo \nAlcance Toque \nRequisito Akuma no Mi (Zoan), Ação Poderosa \nDano 3d10 de dano Contundente \nAtaque Combinado Possível",
+      "activation": "powerful"
+    },
+    {
+      "id": "tusk",
+      "name": "Tusk Point",
+      "page": 0,
+      "minimum": 9,
+      "activity": "Stampede",
+      "pp": 8,
+      "formula": "8d8",
+      "damageType": "Perfurante",
+      "rules": "TUSK POINT \nUma transformação possível apenas para usuários de animais que possuem presas. Aumentando a dureza, tamanho e \nalcance das presas do animal ao máximo. \n Presas Tornado (Traço Aprimorado): Quando na forma híbrida ou animal, ao fazer uma jogada de ataque \n(comum) corpo a corpo desarmado, o seu alcance se torna até 3 metros e você pode escolher duas criaturas que \nestejam a até 3 metros uma da outra para sofrer a mesma jogada de ataque. \n \n4º \nGrau \nTUSK POINT: STAMPEDE (PODE SER EXECUTADA A PARTIR DO 9º NÍVEL) \nVocê se move velozmente pelo espaço dentro do alcance da técnica, usando suas poderosas presas como arma, causando dano em todas as criaturas que estiverem no caminho que você passar. Toda a criatura dentro da área da técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso. \n8 \nPontos de Poder \nDuração Instantâneo \nAlcance Até 9 metros de comprimento e 1,5 metros de largura \nRequisito Akuma no Mi (Zoan), Ação Poderosa \nDano 8d8 de dano Perfurante \nAtaque Combinado Impossível",
+      "activation": "powerful"
     }
   ],
   "manifestations": [

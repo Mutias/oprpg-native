@@ -26,8 +26,8 @@ import {karateEffectData} from './karate-services.mjs';
 import {actorCommand,damageActor,damageInside,healInside,damageRollPlan} from './services.mjs';
 import {professionBenefit} from './profession-services.mjs';
 import {actorNumbers} from './actor-numbers.mjs';
-import {conditionSet,conditionModifiers} from './conditions.mjs';
-import {itemRuleAdvantage} from './item-rules.mjs';
+import {CONDITIONS,conditionSet,conditionModifiers} from './conditions.mjs';
+import {activeItemRules,itemRuleAdvantage} from './item-rules.mjs';
 import {applicableLeaderAura} from './auras.mjs';
 import {timedBoundary,lifecycleOf} from './lifecycle.mjs';
 export async function savingThrow(actor,attribute,dc,{advantage=false,disadvantage=false,useLegendary=false,bonus=0,automaticFailure=false,createMessage=true,sheetToken=null}={}){
@@ -54,11 +54,62 @@ export async function savingThrowInside(actor,attribute,dc,{advantage=false,disa
     if(!success)await expandedMasteryFailureInside(actor,'save:'+foundry.utils.randomID());
     return {success,roll,automaticFailure:conditions.automaticFailure};
 }
+// These conditions keep the end criteria printed in their own rules.
+const ownConditionDuration=new Set(['grappled','drunk','enraged','burned','bleeding','suffocated']);
+
+export async function applyTechniqueConditions(item,operation,target,{hit,success,cover=0,area=false,rollSave=savingThrowInside}){
+  const source=operation.resolution;
+  if(!hit||target.type==='ship'||!source.targetConditions?.length)return [];
+  const conditions=source.targetConditions.filter(row=>(!area||row?.area!==false)&&Object.hasOwn(CONDITIONS,row?.status)&&Object.hasOwn(ATTRIBUTES,row?.saveAttribute)&&Number.isInteger(row.seconds)&&row.seconds>=0&&row.seconds<=60);
+  if(!conditions.length)return [];
+  const dc=source.saveDC??(item.actor.type==='npc'?item.actor.system.saveDifficulty:8+item.actor.system.attributes[operation.activity.attribute].modifier+item.actor.system.proficiency.bonus);
+  const results=new Map(source.kind==='save'?[[source.saveAttribute,success]]:[]);
+  const concentration=lifecycleOf(item.actor).concentration,applied=[],timers=[];
+  const immunities=new Set(activeItemRules(target.system,[...(target.items??[])]).filter(rule=>rule.kind==='conditionImmunity'&&rule.value>0).map(rule=>rule.key));
+  for(const {status,saveAttribute,seconds}of conditions){
+    if(!results.has(saveAttribute)){
+      const save=await rollSave(target,saveAttribute,dc,{disadvantage:source.saveDisadvantage,bonus:saveAttribute==='dexterity'?cover:0});
+      results.set(saveAttribute,save.success);
+    }
+    if(results.get(saveAttribute)||immunities.has(status))continue;
+    if(target.effects?.some(effect=>effect.flags?.['oprpg-native']?.operation===operation.requestId&&effect.statuses?.has(status)))continue;
+    const flags={operation:operation.requestId};
+    if(seconds)flags.techniqueCondition={until:game.time.worldTime+seconds,saveAttribute,dc};
+    if(operation.activity.concentration&&concentration){flags.concentrationSource=item.actor.uuid;flags.concentrationId=concentration.id;}
+    const [effect]=await target.createEmbeddedDocuments('ActiveEffect',[{
+      name:`${operation.name??item.name} · ${CONDITIONS[status]}`,statuses:[status],system:{changes:[]},flags:{'oprpg-native':flags}
+    }]);
+    if(!effect)continue;
+    applied.push(CONDITIONS[status]);
+    if(!seconds&&!ownConditionDuration.has(status)){
+      const boundary=timedBoundary(game.combat,item.actor,{point:'start'})??timedBoundary(game.combat,target,{point:'end'})??{time:game.time.worldTime+6};
+      timers.push({...boundary,effectId:effect.id});
+    }
+  }
+  if(timers.length){
+    const state=lifecycleOf(target);state.timers=[...(state.timers??[]),...timers];
+    await target.update({'flags.oprpg-native.lifecycle':state});
+  }
+  return applied;
+}
+
+export async function repeatTechniqueConditionsInside(actor,ended,rollSave=savingThrowInside){
+  for(const effect of [...actor.effects]){
+    const condition=effect.flags?.['oprpg-native']?.techniqueCondition;
+    if(effect.disabled||effect.isSuppressed||!condition||condition.lastTurn===ended||condition.until<=game.time.worldTime)continue;
+    await effect.update({'flags.oprpg-native.techniqueCondition.lastTurn':ended});
+    if((await rollSave(actor,condition.saveAttribute,condition.dc)).success)await actor.deleteEmbeddedDocuments('ActiveEffect',[effect.id]);
+  }
+}
 export async function resolveAgainstTargets(item,operation,{targets,damage,legendaryTargets=[],statuses=[],distance=null,coverage='none',area=false,extraDamage=[],collision=false,overlapOrder=null,structures=false,disasterResults={},acceptMiss=false,frontalAttack=false,psychicDamage=null,swordDefenseUUID=null,neverTargets=[],savedSaves=[],areaDamage=null}){
   if(!game.user.isGM)throw new Error('O Narrador confirma a aplicação aos alvos.');
   if(!operation?.requestId||operation.itemUUID!==item.uuid)throw new Error('Operação de origem inválida.');
   if(operation.prepared)throw new Error('Libere a técnica antes de aplicar ao alvo.');
   if(operation.resolution.masteryGalactic)area=true;
+  if(!area&&operation.resolution.targetConditions?.length){
+    if(targets.length!==1)throw new Error('Marque um único alvo para esta técnica.');
+    if(operation.targetActorUUID&&targets[0].uuid!==operation.targetActorUUID)throw new Error('Marque o alvo original desta técnica.');
+  }
   if(!Number.isInteger(damage)||damage<0)throw new Error('Dano inválido.');
   if(extraDamage.length!==(operation.extraDamageComponents??[]).length||extraDamage.some(amount=>!Number.isInteger(amount)||amount<0))throw new Error('Informe separadamente o valor de cada componente de dano adicional.');
   if(!['none','half','threeQuarters','total'].includes(coverage))throw new Error('Cobertura desconhecida.');
@@ -73,6 +124,9 @@ export async function resolveAgainstTargets(item,operation,{targets,damage,legen
   if(shield?.flags['oprpg-native'].swordsman.against==='manual')await shield.update({'flags.oprpg-native.swordsman.against':operation.requestId});
   if(psychicDamage!==null&&(!Number.isInteger(psychicDamage)||psychicDamage<0))throw new Error('A conversão Psíquica exige um valor inteiro não negativo.');
   if(source.whirlpool&&lifecycleOf(item.actor).concentration?.id!==operation.requestId)throw new Error('A concentração do Dai Uzu já foi encerrada.');
+  if(operation.karate?.stun&&targets.some(target=>target.uuid!==operation.targetActorUUID))throw new Error('Ataque Atordoante só se aplica ao alvo atingido pelo ataque desarmado.');
+  if((operation.karate?.wave||operation.karate?.secondary)&&targets.some(target=>target.uuid===operation.karate.primaryTargetUUID))throw new Error('A onda só se aplica a outros alvos.');
+  if(operation.karate?.secondary&&targets.length!==1)throw new Error('Samegawara pode atingir somente um alvo adicional.');
   for(const target of targets){
     results.push(await actorCommand(target,async()=>{
     const marks=target.getFlag('oprpg-native','resolvedActivities')??[];
@@ -88,7 +142,7 @@ export async function resolveAgainstTargets(item,operation,{targets,damage,legen
     if((source.masteryGalactic||source.masteryCoverage)&&['half','total'].includes(coverage)){amount=0;success=true;hit=false;}
     else if(source.kind==='save'){
       const dc=source.saveDC??(item.actor.type==='npc'?item.actor.system.saveDifficulty:8+item.actor.system.attributes[operation.activity.attribute].modifier+item.actor.system.proficiency.bonus);
-      const recorded=savedSaves.find(save=>save.actorUUID===target.uuid&&save.attribute===source.saveAttribute&&save.dc===dc);const save=recorded??await savingThrowInside(target,source.saveAttribute,dc,{automaticFailure:source.automaticFailure,disadvantage:source.saveDisadvantage,useLegendary:legendaryTargets.includes(target.uuid),bonus:source.saveAttribute==='dexterity'?cover:0});success=save.success;if(recorded&&!recorded.automaticFailure&&!success&&legendaryTargets.includes(target.uuid)){const remaining=target.system.npcFeatures?.legendaryResistance?.value??0;if(remaining<1)throw new Error('Sem resistências lendárias.');await target.update({'system.npcFeatures.legendaryResistance.value':remaining-1});success=true;}amount=Math.floor(damage*saveDamageFactor(target,source.saveAttribute,source.onSave,success,{ignoreEvasion:source.masteryNoEvasion}));
+      const recorded=savedSaves.find(save=>save.actorUUID===target.uuid&&save.attribute===source.saveAttribute&&save.dc===dc);const save=recorded??await savingThrowInside(target,source.saveAttribute,dc,{automaticFailure:source.automaticFailure,disadvantage:source.saveDisadvantage,useLegendary:legendaryTargets.includes(target.uuid),bonus:source.saveAttribute==='dexterity'?cover:0});success=save.success;if(recorded&&!recorded.automaticFailure&&!success&&legendaryTargets.includes(target.uuid)){const remaining=target.system.npcFeatures?.legendaryResistance?.value??0;if(remaining<1)throw new Error('Sem resistências lendárias.');await target.update({'system.npcFeatures.legendaryResistance.value':remaining-1});success=true;}amount=Math.floor(damage*saveDamageFactor(target,source.saveAttribute,source.onSave,success,{ignoreEvasion:source.masteryNoEvasion||source.guerrilheiroIgnoreEvasion}));
     }else if(source.kind==='attack'){
       const attack=operation.attack;if(!attack)throw new Error('Ataque ainda não foi rolado.');hit=source.autoHit||source.atiradorNeverMiss||attack.automatic||attack.natural===20||attack.natural!==1&&attack.total>=target.system.defense.rating+cover;
       const expertise=target.getFlag('oprpg-native','expertise');if(expertise?.kind==='autoMiss'){if(attack.natural!==20)hit=false;await target.update({'flags.oprpg-native.expertise':null});}if(!hit&&acceptMiss&&swordsmanLearned(target,'honra-de-um-espadachim'))acceptedMiss=true;if(!hit&&source.masteryInfernalMiss!==undefined){hit=true;const taken=Math.min(amount,source.masteryInfernalMiss);amount-=taken;infernalReduction=source.masteryInfernalMiss-taken;}else if(!hit&&!acceptedMiss)amount=attack.natural!==1?source.cyborgMissDamage??source.guerrilheiroMissDamage??0:0;
@@ -121,10 +175,10 @@ export async function resolveAgainstTargets(item,operation,{targets,damage,legen
       if(professionBenefit(target,'chef-meal')){const plan=damageRollPlan(item,operation,{snapshot:true});if(plan.roll.dice.length)amount=Math.floor((await plan.roll.evaluate({maximize:true})).total);}
       result=await healInside(target,amount);
     }
-    else {let components=[{type:source.damageType,amount,immunityHalf:source.immunityHalf,bypassTemporaryHP:source.bypassTemporaryHP,ignoreShieldResistance:source.ignoreShieldResistance,masteryUnreduced:source.masteryUnreduced,ignoreResistance:source.ignoreResistance,ignoreNonHakiResistance:source.ignoreNonHakiResistance},...(operation.extraDamageComponents??[]).map((value,index)=>({type:value.type,immunityHalf:value.immunityHalf,bypassTemporaryHP:value.bypassTemporaryHP,ignoreShieldResistance:value.ignoreShieldResistance,masteryUnreduced:value.masteryUnreduced,ignoreResistance:value.ignoreResistance,ignoreImmunity:value.ignoreImmunity,ignoreNonHakiResistance:value.ignoreNonHakiResistance,blacklegHell:value.blacklegHell,amount:source.kind==='save'?Math.floor(extraDamage[index]*saveDamageFactor(target,source.saveAttribute,source.onSave,success,{ignoreEvasion:source.masteryNoEvasion}))*multiplier:!hit&&!acceptedMiss?0:extraDamage[index]*multiplier}))];
+    else {let components=[{type:source.damageType,amount,immunityHalf:source.immunityHalf,bypassTemporaryHP:source.bypassTemporaryHP,ignoreShieldResistance:source.ignoreShieldResistance,masteryUnreduced:source.masteryUnreduced,ignoreResistance:source.ignoreResistance,ignoreNonHakiResistance:source.ignoreNonHakiResistance},...(operation.extraDamageComponents??[]).map((value,index)=>({type:value.type,immunityHalf:value.immunityHalf,bypassTemporaryHP:value.bypassTemporaryHP,ignoreShieldResistance:value.ignoreShieldResistance,masteryUnreduced:value.masteryUnreduced,ignoreResistance:value.ignoreResistance,ignoreImmunity:value.ignoreImmunity,ignoreNonHakiResistance:value.ignoreNonHakiResistance,blacklegHell:value.blacklegHell,amount:source.kind==='save'?Math.floor(extraDamage[index]*saveDamageFactor(target,source.saveAttribute,source.onSave,success,{ignoreEvasion:source.masteryNoEvasion||source.guerrilheiroIgnoreEvasion}))*multiplier:!hit&&!acceptedMiss?0:extraDamage[index]*multiplier}))];
       if(infernalReduction)for(const component of components.slice(1)){const taken=Math.min(component.amount,infernalReduction*multiplier);component.amount-=taken;infernalReduction-=taken/multiplier;}
       components=masteryOutgoingComponents(item.actor,fruitDamageComponents(operation,components));
-      if(areaDamage)components=areaDamage(target,success).map(component=>({...component,amount:source.damageOnSecondaryFailure&&secondaryPassed?0:component.amount}));
+      if(areaDamage)components=areaDamage(target,success).map(component=>({...component,amount:source.damageOnSecondaryFailure&&secondaryPassed||source.kind==='attack'&&!hit&&!acceptedMiss?0:component.amount}));
       else if(source.cyborgProtoHalf)components=components.map(c=>({...c,amount:Math.floor(c.amount/2)}));
       if(neverTargets.includes(target.uuid)){
         const context=combatContext(game.combat,target),state=swordsmanState(target),round=context?`${context.encounter}:${context.round}`:null;
@@ -149,6 +203,7 @@ export async function resolveAgainstTargets(item,operation,{targets,damage,legen
       const [effect]=await target.createEmbeddedDocuments('ActiveEffect',[{name:`${item.name??'Ataque desarmado'} · condições`,statuses:applied,system:{changes:[]},flags:{'oprpg-native':{...(unbreakable?{hakiUnbreakable:true}:{}),operation:operation.requestId,...(source.repeatSave&&!secondaryPassed?{karate:{kind:item.system.identifier==='soshark'?'soshark':'buraikan',until:game.time.worldTime+60,sourceUUID:item.actor.uuid,saveAttribute:source.secondarySaveAttribute,saveDC:source.saveDC,saveDisadvantage:source.saveDisadvantage,damageFormula:operation.activity.damageFormula,damageType:source.damageType,damageOptions:{ignoreResistanceImmunity:source.ignoreResistanceImmunity,ignoreReductions:source.ignoreReductions,bypassTemporaryHP:source.bypassTemporaryHP}}}:{}),...(operation.karate?.move==='hinowara'?{karate:{kind:'hinowara',sourceUUID:item.actor.uuid}}:{}),...(operation.activity.concentration&&concentration?{concentrationSource:item.actor.uuid,concentrationId:concentration.id}:{})}}}]);
       if(source.statusNextTurn||source.secondaryStatusNextTurn&&!secondaryPassed){const boundary=timedBoundary(game.combat,target);if(boundary){const state=lifecycleOf(target);state.timers=[...(state.timers??[]),{...boundary,effectId:effect.id}];await target.update({'flags.oprpg-native.lifecycle':state});}}
     }}
+    const techniqueConditions=await applyTechniqueConditions(item,operation,target,{hit,success,cover,area});
     const overclock=cyborgEffect(item.actor,'overclock');if(overclock&&result?.trace?.some((c,i)=>c.final>0&&operation.extraDamageComponents?.[i-1]?.cyborgOverclock)){const old=cyborgEffect(target,'overclock-mark');if(old)await target.deleteEmbeddedDocuments('ActiveEffect',[old.id]);await target.createEmbeddedDocuments('ActiveEffect',[cyborgEffectData('overclock-mark',{name:'Overclock · ataques comuns contra outros têm desvantagem',seconds:Math.max(0,overclock.flags['oprpg-native'].cyborg.until-game.time.worldTime),sourceUUID:item.actor.uuid})]);}
     if(hit&&!secondaryPassed&&source.blacklegNextDisadvantage)await target.createEmbeddedDocuments('ActiveEffect',[blacklegEffectData(target,'next-disadvantage',{name:'Kick Shot · próximo ataque com desvantagem',seconds:86400})]);
     if(hit&&!secondaryPassed&&source.blacklegEnferStop){const boundary=timedBoundary(game.combat,target,{point:'end',next:false});const effect=blacklegEffectData(target,'enfer-stop',{name:'Enfer de Flammes · turno interrompido',seconds:6,boundary});await target.createEmbeddedDocuments('ActiveEffect',[effect]);}
@@ -162,7 +217,7 @@ export async function resolveAgainstTargets(item,operation,{targets,damage,legen
     await applyBlacklegTarget(item,operation,target,{hit,success,secondaryPassed,amount,beforeHP});
     if(hit&&source.guerrilheiroCrater){const boundary=timedBoundary(game.combat,target,{point:'end'});if(boundary)boundary.round+=2;const crater=guerrilheiroEffectData(target,'crater',{name:'Blue Hole · cratera',seconds:18,boundary});crater.statuses=['paralyzed'];await target.createEmbeddedDocuments('ActiveEffect',[crater]);}
     await target.update({'flags.oprpg-native.resolvedActivities':[...marks,operation.requestId].slice(-128)});
-    return {actor:target.uuid,success,hit,amount,result,targetCR:target.system.defense.rating+cover};
+    return {actor:target.uuid,success,hit,amount,result,targetCR:target.system.defense.rating+cover,...(techniqueConditions.length?{techniqueConditions}:{})};
     }));
   }
   for(const reply of rokushikiReplies)await damageActor(item.actor,{components:reply.components,requestId:operation.requestId+':utsugi:'+reply.targetUUID});

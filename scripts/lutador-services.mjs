@@ -1,3 +1,4 @@
+import {conditionSet} from './conditions.mjs';
 import {actorCommand,healInside} from './services.mjs';
 import {postNauticalNotice} from './nautical-chat-card.mjs';
 import {
@@ -6,6 +7,7 @@ import {
   lutadorLevel,
   lutadorState,
   lutadorActivePositions,
+  lutadorPositionCap,
   lutadorBrutalDiceMax,
   lutadorUnarmedDie
 } from './lutador-rules.mjs';
@@ -81,7 +83,7 @@ export async function toggleLutadorPosition(actor,posId){
     if(idx>=0){
       list.splice(idx,1);
     }else{
-      const cap=level>=6?2:1;
+      const cap=lutadorPositionCap(level);
       while(list.length>=cap)list.shift();
       list.push(posId);
     }
@@ -96,9 +98,11 @@ export async function triggerLutadorBattleFocus(actor){
   if(!lutadorActivePositions(actor).includes('foco-batalha'))throw new Error('Ative a posição Foco de Batalha.');
   return actorCommand(actor,async()=>{
     const resources=(actor.system.resources??[]).map(r=>({...r}));
-    const row=reserve(resources,LUTADOR_RESOURCES.battleFocusPP,'Foco de Batalha (PP)',level,'long',Math.min(4,level));
-    const nextPP=Math.min(actor.system.power.max,actor.system.power.value+4);
-    const gained=nextPP-actor.system.power.value;
+    const row=reserve(resources,LUTADOR_RESOURCES.battleFocusPP,'Foco de Batalha (PP)',level,'long',0);
+    const gained=Math.min(4,row.value,actor.system.power.max-actor.system.power.value);
+    if(gained<=0)throw new Error('Sem PP para recuperar ou limite de Foco de Batalha atingido.');
+    row.value-=gained;
+    const nextPP=actor.system.power.value+gained;
     await actor.update({'system.power.value':nextPP,'system.resources':resources});
     await postLutadorCard(actor,'Foco de Batalha',`Recuperou ${gained} PP (limite restante até descanso longo: ${row.value}/${row.max} PP).`);
     return {gained,remaining:row.value};
@@ -127,6 +131,7 @@ export async function useLutadorResilience(actor){
   const level=lutadorLevel(actor?.system);
   if(level<10)throw new Error('Resistência Sobrenatural exige Lutador nível 10+.');
   return actorCommand(actor,async()=>{
+    if(conditionSet(actor.statuses,actor.system.vitality).has('unconscious'))throw new Error('Resistência Sobrenatural exige estar consciente.');
     const con=Number(actor.system.attributes?.constitution?.modifier)||0;
     const roll=await new Roll(`2d10 + ${con}`).evaluate();
     const temp=Math.max(0,roll.total);
@@ -143,11 +148,13 @@ export async function useLutadorEnergy(actor){
   if(level<14)throw new Error('Espírito de Luta exige Lutador nível 14+.');
   return actorCommand(actor,async()=>{
     const resources=(actor.system.resources??[]).map(r=>({...r}));
+    if(actor.system.power.value>=10)throw new Error('Energia Inesgotável exige menos de 10 PP.');
     const row=reserve(resources,LUTADOR_RESOURCES.unquenchableEnergy,'Energia Inesgotável',3,'long',1);
+    row.amountFormula='1';
     const roll=await new Roll('1d20').evaluate();
     const con=Number(actor.system.attributes?.constitution?.modifier)||0;
     const prof=actor.system.attributes?.constitution?.saveProficient?Number(actor.system.proficiency?.bonus)||2:0;
-    const total=roll.total+con+prof;
+    const total=roll.total+(actor.system.attributes?.constitution?.saveTotal??(con+prof));
     const success=total>=12;
     const nextPP=success?Math.max(actor.system.power.value,Math.min(actor.system.power.max,20)):actor.system.power.value;
     await actor.update({'system.power.value':nextPP,'system.resources':resources});
@@ -161,6 +168,7 @@ export async function useLutadorWill(actor){
   if(level<14)throw new Error('Espírito de Luta exige Lutador nível 14+.');
   return actorCommand(actor,async()=>{
     const resources=(actor.system.resources??[]).map(r=>({...r}));
+    if(actor.system.vitality.value!==0||actor.system.vitalityState?.dead)throw new Error('Vontade Inesgotável exige 0 PV sem morrer.');
     const row=reserve(resources,LUTADOR_RESOURCES.unquenchableWill,'Vontade Inesgotável',1,'shortOrLong',1);
     const amount=Math.floor((actor.system.vitality.max??0)/2);
     await healInside(actor,amount);

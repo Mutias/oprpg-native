@@ -1,7 +1,6 @@
 import {basicAbility as defenseFeature} from './basic-rules.mjs';
 import {masteryEffect} from './mastery-rules.mjs';
-import {CATALOG} from './catalog.mjs';
-import {ATTRIBUTES} from './rules.mjs';
+import {ATTRIBUTES,STYLE_PRIMARY_ATTRIBUTES} from './rules.mjs';
 import {classParameter,classEffectRules} from './class-effects.mjs';
 import {activeItemRules} from './item-rules.mjs';
 import {equippedCount} from './equipment-state.mjs';
@@ -23,10 +22,10 @@ export function defenseStyle(actor){
  const benefits=[...(candidateReceipt?.benefits??[]),...styleReceipts.flatMap(row=>row.benefits??[])].filter(row=>row.kind==='trait');
  const primary=benefits.find(row=>/primário: /i.test(row.key))?.key.split(': ').at(-1);
  const chosen=Object.keys(ATTRIBUTES).find(key=>normalized(key)===normalized(primary)||normalized(ATTRIBUTES[key])===normalized(primary));
- const definition=[...(actor.items??[])].find(item=>item.type==='style'&&item.system.identifier===style?.identifier)??CATALOG.find(item=>item.type==='style'&&item.system.identifier===style?.identifier);
+ const definition=[...(actor.items??[])].find(item=>item.type==='style'&&item.system.identifier===style?.identifier)??globalThis.__oprpgCatalog?.find(item=>item.type==='style'&&item.system.identifier===style?.identifier);
  const choices=definition?.system.advancements?.find(step=>/primário/i.test(step.label))?.options??[];
  const fallbackSingle=choices.length===1?Object.keys(ATTRIBUTES).find(key=>normalized(key)===normalized(choices[0].split(': ').at(-1))||normalized(ATTRIBUTES[key])===normalized(choices[0].split(': ').at(-1))):'';
- return {name:style?.name??'Estilo do 1º nível',primary:system.defense.primary||chosen||fallbackSingle||(choices.length>1?'':definition?.system.primaryAttribute)||'',favorite:system.defense.favorite||benefits.find(row=>/arma favorita: /i.test(row.key))?.key.split(': ').at(-1)||''};
+ return {name:style?.name??'Estilo do 1º nível',primary:system.defense.primary||chosen||fallbackSingle||(choices.length>1?'':definition?.system.primaryAttribute??STYLE_PRIMARY_ATTRIBUTES[style?.identifier])||'',favorite:system.defense.favorite||benefits.find(row=>/arma favorita: /i.test(row.key))?.key.split(': ').at(-1)||''};
 }
 export function parryEffect(actor){return [...(actor.effects??[])].find(effect=>effect.flags?.['oprpg-native']?.basicDefense==='parry'&&!effect.disabled&&!effect.isSuppressed);}
 export function defenseProfile(actor,{mode:chosenMode}={}){

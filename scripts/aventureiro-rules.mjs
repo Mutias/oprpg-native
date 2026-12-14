@@ -75,7 +75,7 @@ export function aventureiroCritThreshold(actor,item){
   if(!stacks)return 20;
   const combat=globalThis.game?.combat;
   const encounter=combat?.started?combat.id:null;
-  if(encounter&&state.excitingEncounter&&state.excitingEncounter!==encounter)return 20;
+  if((state.excitingEncounter??null)!==encounter)return 20;
   return Math.max(15,20-stacks);
 }
 
@@ -86,7 +86,7 @@ export function aventureiroItemRules(system){
   if(level>=2){
     add('movement','',15,'Pronto para a Exploração · Aventureiro');
     add('ignoreDifficultTerrain','',1,'Pronto para a Exploração · Aventureiro');
-    if(system.skills?.investigation?.proficient){
+    if(system.skills?.investigation?.proficient||system.progression?.receipts?.some(r=>r.benefits?.some(b=>b.kind==='skill'&&b.key==='investigation'))){
       add('skillMultiplier','investigation',2,'Pronto para a Exploração · Aventureiro');
     }else{
       add('skillProficiency','investigation',1,'Pronto para a Exploração · Aventureiro');
@@ -115,7 +115,18 @@ export function aventureiroActivity(item,activity,resolution){
   if(!level||!actor||!resolution)return {activity,resolution,components:[]};
   const notes=[...(resolution.aventureiroNotes??[])];
 
-  if(level>=3&&isAventureiroWhip(item)){
+  const technique=['technique','auxiliary'].includes(item.type);
+  const requirements=technique?norm(activity.requirements):'';
+  const whip=isAventureiroWhip(item),pistol=isAventureiroPistol(item);
+  if(whip&&level<19)activity={...activity,damageFormula:String(activity.damageFormula??'').replace(/^\s*1d\d+/i,'1d10')};
+  if(whip||requirements.includes('chicote')){
+    resolution={...resolution,ignoreResistanceTypes:[...new Set([...(resolution.ignoreResistanceTypes??[]),'slashing'])]};
+    if(resolution.damageType==='slashing')resolution.immunityHalf=true;
+  }
+  if(pistol)resolution={...resolution,aventureiroTripleCritical:true};
+  if(pistol||requirements.includes('pistola'))resolution={...resolution,atiradorIgnoreCover:true};
+
+  if(level>=3&&whip){
     const margin=aventureiroCritThreshold(actor,item);
     if(margin<(resolution.criticalThreshold??20)){
       resolution={...resolution,criticalThreshold:margin,aventureiroExcitingCrit:margin};
@@ -123,19 +134,15 @@ export function aventureiroActivity(item,activity,resolution){
     }
   }
 
-  if(level>=19&&isAventureiroWhip(item)){
+  if(level>=19&&whip){
     const match=String(activity.damageFormula??'').trim().match(/^\d+d\d+(.*)$/i);
     activity={...activity,damageFormula:`4d8${match?.[1]??''}`};
     notes.push('Arsenal do Desbravador (chicote 4d8)');
   }
 
-  if(level>=19&&['technique','auxiliary'].includes(item.type)&&/instant/i.test(activity.duration??'')){
-    const reqText=norm(`${activity.requirements??''} ${item.system?.description??''} ${item.name??''}`);
-    const isStyleTech=item.system?.tags?.includes?.('style:aventureiro');
-    if(isStyleTech||reqText.includes('chicote')||reqText.includes('pistola')){
-      resolution={...resolution,maximizeDamage:true,aventureiroFatalDomain:true};
-      notes.push('Domínio Fatal (dano maximizado nos dados)');
-    }
+  if(level>=19&&/chicote|pistola/.test(requirements)&&/instant/i.test(activity.duration??'')){
+    resolution={...resolution,maximizeDamage:true,aventureiroFatalDomain:true};
+    notes.push('Domínio Fatal (dano maximizado nos dados)');
   }
 
   if(notes.length)resolution={...resolution,aventureiroNotes:notes};

@@ -1,6 +1,20 @@
-# One Piece RPG — v1.1.2 (Foundry VTT V14)
+# One Piece RPG — v1.2.0 (Foundry VTT V14)
 
-Sistema completo e independente de **One Piece RPG** para **Foundry VTT V14** (`id: oprpg-native`, compatível com `14.367`).
+Sistema completo e independente de **One Piece RPG** para **Foundry VTT V14** (`id: oprpg-native`, compatível e verificado na versão `14.367`). Construído sem dependências externas de outros sistemas, reunindo fichas de **Personagem**, **NPC/Ameaça** e **Navio**, árvore interativa de **Haki**, subsistema completo de **Akuma no Mi**, **HUD de Combate Náutica**, **Chat Card Náutico** e compêndios organizados do **Livro do Jogador 2.1** e **Manual dos Inimigos**.
+
+---
+
+## Visão Geral do Sistema
+
+- **Estilos de Combate (14 completos, níveis 1–20):** Atirador, Aventureiro, Black Leg, Brutamontes, Carateca Homem-Peixe, Ciborgue, Espadachim, Espadachim Revisado, Guerrilheiro, Lutador, Ninja, Okama Kenpo, Rokushiki e Samurai — com painéis táticos dedicados, atribuição de bônus nas rolagens e retratos por estilo.
+- **Árvore Interativa de Haki (Armamento, Observação e Rei):** 40 talentos oficiais com ícones exclusivos, pré-requisitos fiéis ao livro, controle de estágios (**Latente**, **Inexperiente**, **Treinado**, **Perito**), reserva comum, PA adicionais e reservas exclusivas por fonte.
+- **Akuma no Mi Completa:** categorias Paramecia, Zoan (Normal, Ancestral e Mítica) e Logia, editor de Traços Zoan com pesquisa, **21 Zoan Points**, Despertar com bônus em atributos/PV/PP e troca de imagem nativa da fruta.
+- **Progressão Guiada & Criação de Ficha:** fluxo completo começando em Singularidades e Defeitos (70 opções), Raças (com variações e mestiçagem), Antecedentes, Profissões (70 ícones), Maestrias, Treinamentos em Cartas (54 treinos) e reversão segura de níveis e escolhas.
+- **HUD de Combate Náutica & Chat Card Compacto:** barra tática dividida em **Ação**, **Ação Bônus**, **Reação**, **Ação Poderosa** e **Especial**; contador de movimento em quadrados; rolagem Normal/Vantagem/Desvantagem direto no chat com aplicação direta de dano (`1× / ½ / ¼ → Total → Aplicar`) e salvaguardas clicáveis.
+- **Navios & NPCs Simplificados:** ficha de navio com tripulação e compartimentos (Cap. 13) e **74 criaturas oficiais** do Manual dos Inimigos configuradas com leitura rápida em pergaminho, tokens dedicados e Haki de NPCs.
+- **Compêndios Nativos Organizados em Pastas:** `personagem-e-progressao`, `tecnicas-haki-e-frutas` e `equipamentos-e-armas` categorizados por tipo e grau.
+
+---
 
 ## Instalação e Atualização no Foundry VTT
 
@@ -12,7 +26,45 @@ https://github.com/Mutias/oprpg-native/releases/latest/download/system.json
 
 Sempre que uma nova release for publicada no GitHub, basta clicar em **Update** dentro do próprio Foundry VTT.
 
-## Novidades da versão 1.1.2
+**Instalação manual:** extraia a pasta `oprpg-native` para `Data/systems/oprpg-native/` garantindo que `system.json` fique diretamente dentro dela (sem duplicar `oprpg-native/oprpg-native`).
+
+---
+
+## Importar Técnicas do Grand Line Ateliê
+
+1. No Ateliê, baixe a técnica pelo botão **Arquivo Foundry**.
+2. Na ficha do personagem, abra a aba **Técnicas** e clique em **Importar do Ateliê**.
+3. Selecione o arquivo `.json`, confira os dados na prévia e confirme. A forma alternativa aparece como outra atividade do mesmo item.
+
+A importação usa o atributo principal configurado na ficha para a jogada de ataque e para calcular a CD da técnica. Cada salvaguarda continua usando o atributo indicado no Ateliê, e a prévia sinaliza efeitos que exigem resolução manual pela mesa.
+
+---
+
+## Novidades da Versão 1.2.0
+
+### 1. Janela "Progressão e origens" (Caderno Compacto) e Reversão de Itens/Níveis
+- **Novo layout em abas segmentadas:** substitui a antiga lista com botões de rádio e botão *Continuar* por quatro abas diretas (**Evolução**, **Origens**, **Reversões** e **Histórico**) com ações em um clique e barra fixa de resumo (`Nível`, `PT`, estilo principal e pendências).
+- **Reversão de Níveis de Classe:** permite desfazer o último nível aplicado tanto pela aba **Reversões** quanto pelo botão **Reverter nível** na aba **Características**, removendo características, PV, PA e PT recebidos no nível (com pop-up informando o déficit exato de PA/PT caso o personagem já tenha gasto pontos).
+- **Reversão de Itens de Progressão:** nova opção integrada na aba **Reversões** para remover com segurança **Treinamentos** (devolvendo os PT gastos), **Singularidades e Defeitos**, **Raça**, **Antecedente** ou **Profissão**, exibindo o impacto antes da confirmação.
+
+### 2. Auditoria do Sistema de Haki, PA Bônus Exclusivos e Nível em Destaque
+- **PA Bônus Exclusivos por Haki em evidência:** as abas de **Armamento**, **Observação** e **Rei** exibem badges `+X PA exclusivos` quando há reservas vinculadas (**Aptidão de Haki**, **Maestrias**, **Herança Cultural Celestial** ou **Aura do Rei · Leão**).
+- **Painel de saldo e faixa detalhada:** saldo exclusivo dedicado ao lado dos PA livres, listagem clara de cada fonte exclusiva e prévia no botão de compra mostrando que os PA exclusivos são consumidos primeiro e contam integralmente para alcançar os estágios **Treinado (21+ PA)** e **Perito (71+ PA)**.
+- **Nível / Estágio de Haki destacado:** emblema de alta legibilidade (`Latente`, `Inexperiente`, `Treinado`, `Perito`) com barra de marcos e contador de quantos PA faltam para o próximo patamar.
+- **Auditoria completa dos 3 Hakis:** correções no **Haki do Rei** (suscetibilidade de NPCs por estágio e condição `medo` de *Soberania do Rei*), **Haki do Armamento** (teto de **80 PE** no Escudo de Haki ao atingir grau máximo em *Endurecimento Defensivo* e *Armadura Suprema*), **Haki da Observação** (avisos padronizados no chat náutico) e enquadramento corrigido dos **40 ícones de Haki**.
+
+### 3. Auditoria de Akuma no Mi (Livro 2.1) e 8 Novos Zoan Points
+- **21 Zoan Points completos:** adicionados os **8 novos Points** do livro (**Battle**, **Corpse**, **Hungry**, **Walking Dead**, **Prehistoric**, **Immortal**, **Trunk** e **Tusk Point**), com efeitos, traços realçados e técnicas exclusivas de combate integrados à ficha.
+- **Requisito dinâmico pela fruta da ficha:** técnicas de Point substituem automaticamente a fruta de referência do livro pelo nome real da Akuma no Mi cadastrada na ficha do personagem.
+
+### 4. Importação do Grand Line Ateliê, Espadachim Revisado & Performance
+- **Importador nativo do Grand Line Ateliê:** botão **Importar do Ateliê** na aba Técnicas com leitura completa de atividades, danos, salvaguardas e formas alternativas.
+- **Espadachim Revisado & Potencializador:** retrato dedicado adicionado ao **Espadachim Revisado** na ficha; suporte a escolha de tipo de dano em **Potencializador** para técnicas com dano misto; suporte a fórmulas compostas em `swordsmanAddDice`.
+- **Carregamento sob demanda (Lazy Loading) & Paridade:** textos extensos das regras oficiais passam a ser carregados somente quando abertos, acelerando o carregamento inicial no Foundry VTT, além de auditoria geral de integridade entre módulos, compêndios e templates.
+
+---
+
+## Novidades da Versão 1.1.2
 
 - Revisão das técnicas dos estilos e do Manual dos Inimigos, com correções de dano, munição, alcance, salvaguardas e requisitos de nível. Alguns efeitos especiais ainda são resolvidos manualmente.
 - Técnicas podem combinar ataque e salvaguarda. O cartão mostra o atributo e a CD e permite rolar pelo token controlado ou pela ficha vinculada ao perfil.

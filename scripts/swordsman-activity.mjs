@@ -1,5 +1,6 @@
 import {swordsmanLevel,swordsmanState,swordsmanWielded,swordsmanGrip,swordsmanLearned,swordsmanAura,swordsmanEffect,swordTechnique,stolenSwordTechnique,swordsmanAddDice} from './swordsman-rules.mjs';
 import {swordReserve,swordEffectData} from './swordsman-services.mjs';
+import {weaponProperties} from './weapon-mechanics.mjs';
 import {timedBoundary} from './lifecycle.mjs';
 export function swordActivityPlan(item,activity,resolution,{context,options={},resources,releasePrepared=false}={}){
  const actor=item.actor,level=swordsmanLevel(actor.system),state=swordsmanState(actor),wielded=swordsmanWielded(actor),common=item.type==='weapon'&&resolution.kind==='attack'&&wielded.some(entry=>entry.item.id===item.id),technique=swordTechnique(item,activity),own=context?.ownEpoch;
@@ -31,7 +32,9 @@ export function swordActivityPlan(item,activity,resolution,{context,options={},r
   if(mode==='rapidez'){
    if(!swordsmanGrip(actor,item,'gentle'))throw new Error('Rapidez exige Lâmina Gentil com a arma equipada.');activation='bonus';extraAttack=true;
   }else if(mode==='impeto'){
-   if(!swordsmanGrip(actor,item,'strong'))throw new Error('Ímpeto exige Lâmina Forte com a arma equipada.');state.impetusTurn=own;activation='other';extraAttack=true;
+   if(!swordsmanGrip(actor,item,'strong')||weaponProperties(item).ranged)throw new Error('Ímpeto exige uma arma cortante corpo a corpo com Lâmina Forte.');
+   if(!context?.isOwnTurn||state.impetusReadyTurn!==own||state.impetusTurn===own)throw new Error('Ímpeto exige um crítico elegível e só pode ser usado uma vez no seu turno.');
+   state.impetusTurn=own;delete state.impetusReadyTurn;activation='other';extraAttack=true;
   }else if(mode==='counter'){
    if(!swordsmanLearned(actor,'contra-atacar'))throw new Error('Aprenda Contra-Atacar.');activation='reaction';extraAttack=true;
   }else if(mode==='tiger'){

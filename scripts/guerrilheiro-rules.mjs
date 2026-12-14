@@ -1,3 +1,4 @@
+import {areaPlan} from './area-rules.mjs';
 import {equippedWeapons} from './equipment-state.mjs';
 import {classParameter} from './class-effects.mjs';
 import {attributeModifier} from './rules.mjs';
@@ -6,7 +7,11 @@ export const guerrilheiroLevel=system=>(system?.progression?.styles??[]).find(st
 const benefits=system=>(system?.progression?.receipts??[]).flatMap(receipt=>receipt.benefits??[]);
 export const guerrilheiroChoice=(system,prefix)=>benefits(system).find(benefit=>benefit.key.startsWith('Guerrilheiro · '+prefix+': '))?.key.split(': ').at(-1);
 export const guerrilheiroPrimary=system=>guerrilheiroChoice(system,'primário')??'strength';
-export const guerrilheiroState=actor=>structuredClone(actor?.getFlag?.('oprpg-native','guerrilheiro')??{});
+export function guerrilheiroState(actor){
+ const state=structuredClone(actor?.getFlag?.('oprpg-native','guerrilheiro')??{}),combat=globalThis.game?.combat;
+ if(state.reckless&&combat?.started&&state.recklessTurn===`${combat.id}:${combat.round}:${combat.turn}`)state.reckless=false;
+ return state;
+}
 export const poMaximum=system=>guerrilheiroLevel(system)<6?0:(guerrilheiroLevel(system)>=15?2:1)*(system?.proficiency?.bonus??2);
 export const aptitudeNames={acoitador:'Açoitador',ardiloso:'Ardiloso',arqueiro:'Arqueiro',atirador:'Atirador',barbaro:'Bárbaro',espadachim:'Espadachim',lanceiro:'Lanceiro'};
 export const aptitudeEffects={acoitador:['moral','chicoteada'],ardiloso:['defensiva','certeiro'],arqueiro:['preciso','perfurante'],atirador:['tatico','seguro'],barbaro:['bruto','lunatico'],espadachim:['estavel','inevitavel'],lanceiro:['longa','transposicao']};
@@ -89,7 +94,7 @@ export function guerrilheiroActivity(item,activity,resolution){
    const labelParts=[...(damage?[`${bestDamage.label} (+${damage})`]:[]),...(orderDamage?[`Pontos de Ordem (+${orderDamage})`]:[])];
    components.push({formula:String(damage+orderDamage),type:resolution.damageType,label:labelParts.join(' + ')||'Aptidão / Pontos de Ordem',excludeFromCritical:true});
   }
-  if(effects.includes('lunatico')&&state.reckless){const recklessAttack=value('guerrilheiro-apt-barbaro','recklessAttack',-5);resolution.guerrilheiroAttackBonus+=recklessAttack;resolution.guerrilheiroAttackSources=[...resolution.guerrilheiroAttackSources,{label:'Lunático · Bárbaro',value:recklessAttack}];components.push({formula:String(value('guerrilheiro-apt-barbaro','recklessDamage',10)),type:resolution.damageType,label:'Lunático · Bárbaro',excludeFromCritical:true});}
+  if(effects.includes('lunatico')&&state.reckless&&resolution.kind==='attack'){resolution.guerrilheiroReckless=true;const recklessAttack=value('guerrilheiro-apt-barbaro','recklessAttack',-5);resolution.guerrilheiroAttackBonus+=recklessAttack;resolution.guerrilheiroAttackSources=[...resolution.guerrilheiroAttackSources,{label:'Lunático · Bárbaro',value:recklessAttack}];components.push({formula:String(value('guerrilheiro-apt-barbaro','recklessDamage',10)),type:resolution.damageType,label:'Lunático · Bárbaro',excludeFromCritical:true});}
   if(item.system.identifier==='guerrilheiro-corporal')activity={...activity,damageFormula:actor.system.combat.unarmedDamage};
  }
  if(item.type==='technique'){
@@ -97,4 +102,12 @@ export function guerrilheiroActivity(item,activity,resolution){
   if(points){const faces=activity.damageFormula?.match(/\d+d(\d+)/i)?.[1];if(faces)components.push({formula:`${points*classParameter(actor,GUERRILHEIRO,'mestre-das-armas','orderDice',1)}d${faces}`,type:resolution.damageType,label:'Pontos de Ordem'});}
  }
  return {activity,resolution,components};
+}
+
+export const guerrilheiroArea=activity=>Boolean(areaPlan(activity));
+export function guerrilheiroHiddenRange(activity){
+ if(/toque|pessoal/i.test(activity.range??''))return activity;
+ const range=(activity.range??'').replace(/\d+(?:[.,]\d+)?/,value=>String(Number(value.replace(',','.'))*2));
+ const area=activity.area;
+ return {...activity,range,...(area?.distance>0?{area:{...area,distance:area.distance*2}}:{})};
 }

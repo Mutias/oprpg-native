@@ -7002,6 +7002,25 @@ const BASE_CATALOG = [
     }
   },
   {
+    "id": "feature-roubar-tecnicas-espadachim-76",
+    "name": "Roubar Técnicas",
+    "type": "feature",
+    "img": "icons/svg/aura.svg",
+    "system": {
+      "identifier": "roubar-tecnicas",
+      "origin": "official",
+      "contentVersion": "2.1",
+      "source": "OP RPG — Jogador 2.1, p.76",
+      "description": "Consultar a regra em Jogador 2.1, página 76.",
+      "activity": {
+        "activation": "passive"
+      },
+      "tags": [
+        "style:espadachim"
+      ]
+    }
+  },
+  {
     "id": "feature-analise-de-batalha-espadachim-76",
     "name": "Análise De Batalha",
     "type": "feature",
@@ -7046,6 +7065,44 @@ const BASE_CATALOG = [
     "img": "icons/svg/aura.svg",
     "system": {
       "identifier": "aura-demoniaca",
+      "origin": "official",
+      "contentVersion": "2.1",
+      "source": "OP RPG — Jogador 2.1, p.76",
+      "description": "Consultar a regra em Jogador 2.1, página 76.",
+      "activity": {
+        "activation": "passive"
+      },
+      "tags": [
+        "style:espadachim"
+      ]
+    }
+  },
+  {
+    "id": "feature-mestre-espadachim-espadachim-76",
+    "name": "Mestre Espadachim",
+    "type": "feature",
+    "img": "icons/svg/aura.svg",
+    "system": {
+      "identifier": "mestre-espadachim",
+      "origin": "official",
+      "contentVersion": "2.1",
+      "source": "OP RPG — Jogador 2.1, p.76",
+      "description": "Consultar a regra em Jogador 2.1, página 76.",
+      "activity": {
+        "activation": "passive"
+      },
+      "tags": [
+        "style:espadachim"
+      ]
+    }
+  },
+  {
+    "id": "feature-espada-lendaria-espadachim-76",
+    "name": "Espada Lendária",
+    "type": "feature",
+    "img": "icons/svg/aura.svg",
+    "system": {
+      "identifier": "espada-lendaria",
       "origin": "official",
       "contentVersion": "2.1",
       "source": "OP RPG — Jogador 2.1, p.76",
@@ -7251,6 +7308,51 @@ const BASE_CATALOG = [
           "count": 1,
           "amount": 1,
           "level": 15,
+          "scope": "style",
+          "cap": 20,
+          "allowRepeat": false,
+          "initialOnly": false
+        },
+        {
+          "id": "feature-roubar-tecnicas",
+          "label": "Característica: Roubar Técnicas",
+          "kind": "item",
+          "options": [
+            "catalog:feature-roubar-tecnicas-espadachim-76"
+          ],
+          "count": 1,
+          "amount": 1,
+          "level": 10,
+          "scope": "style",
+          "cap": 20,
+          "allowRepeat": false,
+          "initialOnly": false
+        },
+        {
+          "id": "feature-mestre-espadachim",
+          "label": "Característica: Mestre Espadachim",
+          "kind": "item",
+          "options": [
+            "catalog:feature-mestre-espadachim-espadachim-76"
+          ],
+          "count": 1,
+          "amount": 1,
+          "level": 18,
+          "scope": "style",
+          "cap": 20,
+          "allowRepeat": false,
+          "initialOnly": false
+        },
+        {
+          "id": "feature-espada-lendaria",
+          "label": "Característica: Espada Lendária",
+          "kind": "item",
+          "options": [
+            "catalog:feature-espada-lendaria-espadachim-76"
+          ],
+          "count": 1,
+          "amount": 1,
+          "level": 19,
           "scope": "style",
           "cap": 20,
           "allowRepeat": false,
@@ -8710,6 +8812,63 @@ const BASE_CATALOG = [
     }
   },
   {
+    "id": "feature-corpo-forjado-lutador-87",
+    "name": "Corpo Forjado",
+    "type": "feature",
+    "img": "icons/svg/aura.svg",
+    "system": {
+      "identifier": "corpo-forjado",
+      "origin": "official",
+      "contentVersion": "2.1",
+      "source": "OP RPG — Jogador 2.1, p.87",
+      "description": "Consultar a regra em Jogador 2.1, página 87.",
+      "activity": {
+        "activation": "passive"
+      },
+      "tags": [
+        "style:lutador"
+      ]
+    }
+  },
+  {
+    "id": "feature-mestre-lutador-lutador-87",
+    "name": "Mestre Lutador",
+    "type": "feature",
+    "img": "icons/svg/aura.svg",
+    "system": {
+      "identifier": "mestre-lutador",
+      "origin": "official",
+      "contentVersion": "2.1",
+      "source": "OP RPG — Jogador 2.1, p.87",
+      "description": "Consultar a regra em Jogador 2.1, página 87.",
+      "activity": {
+        "activation": "passive"
+      },
+      "tags": [
+        "style:lutador"
+      ]
+    }
+  },
+  {
+    "id": "feature-movimentos-lendarios-lutador-87",
+    "name": "Movimentos Lendários",
+    "type": "feature",
+    "img": "icons/svg/aura.svg",
+    "system": {
+      "identifier": "movimentos-lendarios",
+      "origin": "official",
+      "contentVersion": "2.1",
+      "source": "OP RPG — Jogador 2.1, p.87",
+      "description": "Consultar a regra em Jogador 2.1, página 87.",
+      "activity": {
+        "activation": "passive"
+      },
+      "tags": [
+        "style:lutador"
+      ]
+    }
+  },
+  {
     "id": "feature-espirito-de-luta-lutador-87",
     "name": "Espírito De Luta",
     "type": "feature",
@@ -8902,6 +9061,51 @@ const BASE_CATALOG = [
           "count": 1,
           "amount": 1,
           "level": 14,
+          "scope": "style",
+          "cap": 20,
+          "allowRepeat": false,
+          "initialOnly": false
+        },
+        {
+          "id": "feature-corpo-forjado",
+          "label": "Característica: Corpo Forjado",
+          "kind": "item",
+          "options": [
+            "catalog:feature-corpo-forjado-lutador-87"
+          ],
+          "count": 1,
+          "amount": 1,
+          "level": 15,
+          "scope": "style",
+          "cap": 20,
+          "allowRepeat": false,
+          "initialOnly": false
+        },
+        {
+          "id": "feature-mestre-lutador",
+          "label": "Característica: Mestre Lutador",
+          "kind": "item",
+          "options": [
+            "catalog:feature-mestre-lutador-lutador-87"
+          ],
+          "count": 1,
+          "amount": 1,
+          "level": 18,
+          "scope": "style",
+          "cap": 20,
+          "allowRepeat": false,
+          "initialOnly": false
+        },
+        {
+          "id": "feature-movimentos-lendarios",
+          "label": "Característica: Movimentos Lendários",
+          "kind": "item",
+          "options": [
+            "catalog:feature-movimentos-lendarios-lutador-87"
+          ],
+          "count": 1,
+          "amount": 1,
+          "level": 19,
           "scope": "style",
           "cap": 20,
           "allowRepeat": false,
@@ -12051,6 +12255,25 @@ const BASE_CATALOG = [
     }
   },
   {
+    "id": "feature-sunacchi-samurai-110",
+    "name": "Sunacchi",
+    "type": "feature",
+    "img": "icons/svg/aura.svg",
+    "system": {
+      "identifier": "sunacchi",
+      "origin": "official",
+      "contentVersion": "2.1",
+      "source": "OP RPG — Jogador 2.1, p.110",
+      "description": "Consultar a regra em Jogador 2.1, página 110.",
+      "activity": {
+        "activation": "passive"
+      },
+      "tags": [
+        "style:samurai"
+      ]
+    }
+  },
+  {
     "id": "feature-mestre-samurai-samurai-110",
     "name": "Mestre Samurai",
     "type": "feature",
@@ -12273,6 +12496,21 @@ const BASE_CATALOG = [
           "count": 1,
           "amount": 1,
           "level": 18,
+          "scope": "style",
+          "cap": 20,
+          "allowRepeat": false,
+          "initialOnly": false
+        },
+        {
+          "id": "feature-sunacchi",
+          "label": "Característica: Sunacchi",
+          "kind": "item",
+          "options": [
+            "catalog:feature-sunacchi-samurai-110"
+          ],
+          "count": 1,
+          "amount": 1,
+          "level": 19,
           "scope": "style",
           "cap": 20,
           "allowRepeat": false,
@@ -16522,3 +16760,4 @@ const BASE_CATALOG = [
 
 const karateIds=new Set(KARATE_CATALOG.map(item=>item.id));
 export const CATALOG = [...BASE_CATALOG.filter(item=>item.id!=='personalization-fisico-perfeito'&&item.id!=='style-rokushiki'&&!item.system.tags?.includes('style:rokushiki')&&!CYBORG_CATALOG.some(entry=>entry.id===item.id)&&!karateIds.has(item.id)&&!GUERRILHEIRO_CATALOG.some(entry=>entry.id===item.id)),...MASTERY_CATALOG,NORYOKU_HUNTER,...INDIVIDUALITY_CATALOG,...SPECIES_CATALOG,...HAKI_CATALOG,...PROFESSION_CATALOG,...PROFESSION_FEATURE_CATALOG,...PROFESSION_SUPPLIES,...FRUIT_PRESETS_CATALOG,...EQUIPMENT_DIALS_CATALOG,...KARATE_CATALOG,...SWORDSMAN_CATALOG,...BLACKLEG_CATALOG,...GUERRILHEIRO_CATALOG,...CYBORG_CATALOG,...swordsmanTechniques(BASE_CATALOG),...rokushikiCatalog(BASE_CATALOG)].map(item=>({...item,img:contentArtwork(item),system:{...item.system,...((item.flags?.['oprpg-native']?.professionReviewed||item.flags?.['oprpg-native']?.masteryReviewed||item.flags?.['oprpg-native']?.individualityReviewed||item.flags?.['oprpg-native']?.rokushikiReviewed||item.flags?.['oprpg-native']?.cyborgReviewed||item.flags?.['oprpg-native']?.guerrilheiroReviewed||item.flags?.['oprpg-native']?.blacklegReviewed||item.flags?.['oprpg-native']?.karateReviewed||item.flags?.['oprpg-native']?.swordsmanReviewed||item.type==='fruit'||item.tags?.includes('dial')||item.system?.tags?.includes('dial')||item.system?.tags?.includes('gear'))?{}:bookDescription(item))}})).map(configureBookTechnique).map(configureBasicCatalog).map(configureFeatureUsesCatalog).map(configureTrainingCatalog).map(configureWeaponExpertiseCatalog);
+globalThis.__oprpgCatalog=CATALOG;

@@ -51,7 +51,7 @@ export function hakiParameter(actor,id,key,fallback,extra={}){
  return parameter.dice?Roll.replaceFormulaData(parameter.formula,data):new Roll(parameter.formula,data).evaluateSync().total;
 }
 export function hakiEnabled(actor,id){const item=hakiTalent(actor,id);return Boolean(item&&(!item.getFlag?.('oprpg-native','hakiEffectsVersion')||[...(item.effects??[])].some(effect=>effect.flags?.['oprpg-native']?.hakiAutomation&&!effect.disabled&&effect.transfer!==false)));}
-export function hakiShieldMax(actor){const rank=hakiRank(actor,'endurecimento-defensivo');return rank?hakiRank(actor,'armadura-suprema')>=3?hakiParameter(actor,'endurecimento-defensivo','supremeShield',80):hakiParameter(actor,'endurecimento-defensivo','shield',20*rank):0;}
+export function hakiShieldMax(actor){const rank=hakiRank(actor,'endurecimento-defensivo');return rank?rank>=3&&hakiRank(actor,'armadura-suprema')>=3?hakiParameter(actor,'endurecimento-defensivo','supremeShield',80):hakiParameter(actor,'endurecimento-defensivo','shield',20*rank):0;}
 export function hakiShieldTypes(actor){return hakiRank(actor,'corpo-armadurado')>=2&&actor.system.haki?.active?.includes('corpo-armadurado')&&hakiEffect(actor,'corpo-armadurado')?Object.keys(DAMAGE_TYPES).filter(type=>type!=='true'):PHYSICAL;}
 export function hakiItemRules(system){
  const actor=system.parent;if(!actor)return [];

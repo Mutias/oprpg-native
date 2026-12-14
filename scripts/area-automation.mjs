@@ -27,7 +27,7 @@ function choosesAreaTargets(item,activityId){
 export function areaResultsHTML(area,operation){
  if(!area)return '';
  const source=operation?.resolution;
- return `<section class="op-chat-saves" aria-label="Salvaguardas da área"><h4>${esc(ATTRIBUTES[source?.saveAttribute]??'Salvaguardas')}${area.dc!==undefined?` · CD ${area.dc}`:''}</h4>${(area.saves??[]).map(save=>`<div class="op-chat-save-row"><span>${esc(save.name)}</span><b>${save.total??'—'}</b><strong class="${save.success?'is-hit':'is-miss'}">${save.success?'Sucesso':'Falha'}</strong></div>`).join('')}${area.processing?'<p>Resolvendo automaticamente…</p>':''}${area.error?`<p role="alert">${esc(area.error)}</p><button type="button" data-op-chat="area-retry">Tentar novamente</button>`:''}${area.applied?.length?`<p>${area.applied.map(result=>`${esc(result.name)}: ${result.duplicate?'já aplicado':result.total??0}`).join(' · ')}</p>`:''}${area.saves&&!area.saves.length&&!area.processing&&!area.error?'<p>Nenhum token inteiramente dentro da área.</p>':''}</section>`;
+ return `<section class="op-chat-saves" aria-label="Salvaguardas da área"><h4>${esc(ATTRIBUTES[source?.saveAttribute]??'Salvaguardas')}${area.dc!==undefined?` · CD ${area.dc}`:''}</h4>${(area.saves??[]).map(save=>`<div class="op-chat-save-row"><span>${esc(save.name)}</span><b>${save.total??'—'}</b><strong class="${save.success?'is-hit':'is-miss'}">${save.success?'Sucesso':'Falha'}</strong></div>`).join('')}${area.processing?'<p>Resolvendo automaticamente…</p>':''}${area.error?`<p role="alert">${esc(area.error)}</p><button type="button" data-op-chat="area-retry">Tentar novamente</button>`:''}${area.applied?.length?`<p>${area.applied.map(result=>`${esc(result.name)}: ${result.duplicate?'já aplicado':result.total??0}${result.techniqueConditions?.length?` · ${result.techniqueConditions.map(esc).join(', ')}`:''}`).join(' · ')}</p>`:''}${area.saves&&!area.saves.length&&!area.processing&&!area.error?'<p>Nenhum token inteiramente dentro da área.</p>':''}</section>`;
 }
 async function configureArea(item,activity,activityId){
  let plan=areaPlan(activity);if(!plan||plan.ready)return plan;
@@ -155,27 +155,27 @@ async function processAreaAction(message,userId){
   for(const save of selected){
    const token=await fromUuid(save.tokenUUID),target=token?.actor;if(!target||target.uuid!==save.actorUUID)throw new Error('Um alvo da área não está mais disponível.');
    if(state.applied.some(result=>result.actorUUID===target.uuid))continue;
-   let result={total:0,prevented:true};
+   let result={total:0,prevented:true},techniqueConditions;
    if(affected(target,actor.uuid)){
     const source=operation.resolution;
-    const hasConditions=source.status||source.statusOnSuccess||source.secondarySaveAttribute||source.secondaryStatus;
+    const hasConditions=source.status||source.statusOnSuccess||source.secondarySaveAttribute||source.secondaryStatus||source.targetConditions?.length;
     const areaDamage=(defender,success)=>{
      if(!damage?.length)return [];
-     const factor=saveDamageFactor(defender,source.saveAttribute,source.onSave,success,{ignoreEvasion:source.masteryNoEvasion});
+     const factor=saveDamageFactor(defender,source.saveAttribute,source.onSave,success,{ignoreEvasion:source.masteryNoEvasion||source.guerrilheiroIgnoreEvasion});
      return activityDamageComponents(operation,damage,action.multiplier).map(component=>({...component,amount:Math.floor(component.amount*factor)}));
     };
     if(hasConditions&&target.type!=='ship'){
      // Reuse the recorded primary save. The resolver handles secondary saves and timed effects.
      const extraDamage=(operation.extraDamageComponents??[]).map(()=>0);
      const [resolved]=await resolveAgainstTargets(item,operation,{targets:[target],damage:0,extraDamage,area:true,savedSaves:[save],areaDamage});
-     result=resolved.result??{duplicate:resolved.duplicate,total:0};
+     result=resolved.result??{duplicate:resolved.duplicate,total:0};techniqueConditions=resolved.techniqueConditions;
     }else{
      const components=areaDamage(target,save.success);
      if(components.some(component=>component.amount>0))result=await damageActor(target,activityDamageOptions(operation,item,components,{area:true}));
      if(!result.duplicate)await expandedMasteryTargetInside(item,target,operation,{hit:true,success:save.success,damage:result.total??0});
     }
    }
-   state.applied.push({actorUUID:target.uuid,name:save.name,total:result.total??0,duplicate:Boolean(result.duplicate)});
+   state.applied.push({actorUUID:target.uuid,name:save.name,total:result.total??0,duplicate:Boolean(result.duplicate),...(techniqueConditions?.length?{techniqueConditions}:{})});
    await persist();
   }
  }

@@ -1,11 +1,9 @@
-import {bookDescription} from './book-descriptions.mjs';
 import {contentArtwork,isGenericArtwork} from './content-art.mjs';
 import {activeItemRules} from './item-rules.mjs';
 import {activityCost} from './mechanics.mjs';
 import {ATTRIBUTES,attributeModifier} from './rules.mjs';
 import {SKILLS,DAMAGE_TYPES} from './engine.mjs';
 import {primaryStyle,progressionHP} from './advancement.mjs';
-import {CATALOG} from './catalog.mjs';
 import {featureUseStatus} from './feature-uses.mjs';
 import {hakiEffect} from './haki-rules.mjs';
 import {swordsmanExhaustion} from './swordsman-rules.mjs';
@@ -19,7 +17,7 @@ function referencePortrait(item,name=''){
 }
 export function sheetSummary(system,items=[]){
   const receipts=system.progression?.receipts??[],rules=activeItemRules(system,items);
-  const origin=kind=>{const entry=receipts.find(r=>r.kind===kind);const uuid=entry?.source||(kind==='species'?system.identity?.species?.uuid:'');const name=entry?.name||(kind==='species'?system.identity?.species?.name:system.personal?.background);const item=items.find(i=>i.type===kind&&(i.uuid===uuid||i.name===name))??CATALOG.find(i=>`catalog:${i.id}`===uuid||i.type===kind&&i.name===name);return {traits:bookDescription(item??{})?.traits??item?.system?.traits,uuid,id:items.includes(item)?item.id:null,...referencePortrait(item,name),name};};
+  const origin=kind=>{const entry=receipts.find(r=>r.kind===kind);const uuid=entry?.source||(kind==='species'?system.identity?.species?.uuid:'');const name=entry?.name||(kind==='species'?system.identity?.species?.name:system.personal?.background);const item=items.find(i=>i.type===kind&&(i.uuid===uuid||i.name===name))??globalThis.__oprpgCatalog?.find(i=>`catalog:${i.id}`===uuid||i.type===kind&&i.name===name);return {traits:globalThis.__oprpgBookDescription?.(item??{})?.traits??item?.system?.traits,uuid,id:items.includes(item)?item.id:null,...referencePortrait(item,name),name};};
   const primary=primaryStyle(system);
   const professions=items.filter(i=>i.type==='profession').map(i=>({id:i.id,...referencePortrait(i,i.name),name:i.name,withoutProfession:i.system.identifier==='sem-profissao',rank:i.system.identifier==='sem-profissao'?'':ranks[i.system.profession?.rank]??'',description:i.system.description??''}));
   const presenceEffect=hakiEffect(system.parent,'perceber-presenca');
@@ -43,7 +41,7 @@ export function sheetSummary(system,items=[]){
   const powerExplanation=system.power?.maxOverride!==null&&system.power?.maxOverride!==undefined?`Máximo excepcional: ${system.power.maxOverride} PP`:`4 × nível ${system.progression?.level??1} = ${system.power?.max??0} PP`;
   const movementExplanation=[system.movement?.automatic!==false?'Base automática da raça':'Base manual',`Caminhada base: ${system.movement?.distance??0} m`,...rules.filter(r=>['movement','movementBonus','movementMultiplier'].includes(r.kind)).map(r=>`${r.source}: ${r.kind==='movementMultiplier'?'multiplicador ×':r.kind==='movement'?'mínimo':'adicional'} ${r.value}`),`Exaustão: ${swordsmanExhaustion(system)}`,`Caminhada atual: ${system.movementModes?.distance??system.effectiveMovement??0} m`].join('\n');
   return {speciesReference:origin('species'),backgroundReference:origin('background'),professions,traitSummary:traits,legacyProfession:professions.length?'':system.identity?.profession,hpExplanation:hpLines.join('\n'),powerExplanation,movementExplanation,
-    styleSummary:(system.progression?.styles??[]).map(s=>({...s,primary:s.key===primary?.key})),skillDetails};
+    styleSummary:(system.progression?.styles??[]).map(s=>({...s,primary:s.key===primary?.key})),canRevertLevel:levels.length>0,skillDetails};
 }
 export function itemSummary(item,system,items=[]){
   const activity=item.system.activity,training=item.system.training,uses=item.system.uses;

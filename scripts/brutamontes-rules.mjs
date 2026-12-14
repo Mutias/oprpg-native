@@ -1,3 +1,5 @@
+import {CONDITIONS} from './conditions.mjs';
+import {DAMAGE_TYPES} from './engine.mjs';
 import {classParameter} from './class-effects.mjs';
 import {weaponProperties} from './weapon-mechanics.mjs';
 
@@ -86,6 +88,8 @@ export function brutamontesItemRules(system){
   const rules=[],add=(kind,key,value,source='Brutamontes')=>rules.push({kind,key,value,source});
 
   if(level>=19){
+    for(const key of Object.keys(DAMAGE_TYPES))add('resistance',key,1,'Invencibilidade · Brutamontes');
+    for(const key of Object.keys(CONDITIONS))if(!['weakened','unconscious'].includes(key))add('conditionImmunity',key,1,'Invencibilidade · Brutamontes');
     add('attacks','',classParameter(actor,BRUTAMONTES,'invencibilidade','attacks',3),'Invencibilidade · Brutamontes');
   }else if(level>=7){
     add('attacks','',classParameter(actor,BRUTAMONTES,'ataque-extra','attacks',2),'Ataque Extra · Brutamontes');
@@ -146,14 +150,19 @@ export function brutamontesActivity(item,activity,resolution){
       if(isMeleeWeapon&&isFav){
         const margin=level>=10?18:19;
         const extraDice=level>=10?3:1;
+        resolution={...resolution,styleCriticalDice:(resolution.styleCriticalDice??0)+extraDice};
         if(margin<(resolution.criticalThreshold??20)){
           resolution={...resolution,criticalThreshold:margin,brutamontesCritMargin:margin};
         }
         notes.push(`Modo Sanguinário (crítico ${margin}–20, +${extraDice}d no crítico)`);
       }
-      if(active.enhanced)notes.push(`6 Caminhos · Sanguinário (+${level} no dano crítico)`);
-    }else if(modeId==='risonho'&&isMeleeWeapon){
-      notes.push(level>=10?'Modo Risonho (vantagem + 1× falha→acerto)':'Modo Risonho (vantagem corpo a corpo)');
+      if(active.enhanced){
+        resolution={...resolution,styleCriticalBonus:(resolution.styleCriticalBonus??0)+level};
+        notes.push(`6 Caminhos · Sanguinário (+${level} no dano crítico)`);
+      }
+    }else if(modeId==='risonho'&&item.type==='weapon'){
+      if(isMeleeWeapon)resolution={...resolution,styleAdvantage:true};
+      if(isMeleeWeapon)notes.push(level>=10?'Modo Risonho (vantagem + 1× falha→acerto)':'Modo Risonho (vantagem corpo a corpo)');
       if(active.enhanced){
         resolution={...resolution,brutamontesAttackBonus:(resolution.brutamontesAttackBonus??0)+5};
         notes.push('6 Caminhos · Risonho (+5 para acertar)');

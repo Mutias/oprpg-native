@@ -63,6 +63,7 @@ export async function setSamuraiOath(actor,oathId){
   if(!Object.hasOwn(SAMURAI_OATHS,oathId))throw new Error('Juramento inválido.');
   return actorCommand(actor,async()=>{
     const state=samuraiState(actor);
+    if(state.oath&&state.oath!==oathId)throw new Error('O Juramento de Samurai é definitivo.');
     state.oath=oathId;
     await actor.update({'flags.oprpg-native.samurai':state});
     return {oath:oathId};
@@ -139,14 +140,13 @@ export async function useSamuraiHolisticMedicine(actor){
   if(level<2||samuraiState(actor).oath!=='protecao')throw new Error('Medicina Holística exige Juramento da Proteção (nível 2+).');
   return actorCommand(actor,async()=>{
     const resources=structuredClone(actor.system.resources??[]);
-    reserve(resources,SAMURAI_RESOURCES.oathHolistic,'Medicina Holística · Proteção',1,'long',1);
+    reserve(resources,SAMURAI_RESOURCES.oathHolistic,'Medicina Holística · Proteção',actor.system.proficiency.bonus,'long',1);
     const roll=await new Roll(`${level}d6`).evaluate();
     const heal=Math.max(1,Number(roll.total)||level);
-    const nextPower=Math.min(actor.system.power.max,actor.system.power.value+level);
-    await actor.update({'system.resources':resources,'system.power.value':nextPower});
+    await actor.update({'system.resources':resources});
     await healInside(actor,heal);
-    await postSamuraiCard(actor,'Medicina Holística · Proteção',`Recuperou ${heal} PV (${level}d6) e ${level} PP.`,roll);
-    return {heal,pp:level,roll};
+    await postSamuraiCard(actor,'Medicina Holística · Proteção',`Recuperou ${heal} PV (${level}d6). Após uma hora ou ao fim do encontro, o que vier primeiro, aplique novamente ${heal} PV e ${level} PP. Aguarde 24 horas antes de tratar o mesmo alvo.`,roll);
+    return {heal,pp:0,roll};
   });
 }
 
@@ -157,7 +157,7 @@ export async function useSamuraiIgnorePain(actor){
     const resources=structuredClone(actor.system.resources??[]);
     const row=reserve(resources,SAMURAI_RESOURCES.ignorePain,'Ignorar a Dor · Samurai',3,'short',1);
     await actor.update({'system.resources':resources});
-    await postSamuraiCard(actor,'Combate Elegante · Ignorar a Dor',`Ataque inimigo ou condição neutralizada (${row.value}/${row.max} restantes).`);
+    await postSamuraiCard(actor,'Combate Elegante · Ignorar a Dor',`Dano de um acerto crítico ignorado (${row.value}/${row.max} restantes).`);
     return {remaining:row.value};
   });
 }
@@ -179,7 +179,7 @@ export async function toggleSamuraiProudGuard(actor){
 
 export async function toggleSamuraiReckless(actor){
   const level=samuraiLevel(actor?.system);
-  if(level<3||samuraiState(actor).path!=='ronin')throw new Error('Descuidado exige Caminho do Ronin (nível 3+).');
+  if(level<5||samuraiState(actor).path!=='ronin')throw new Error('Descuidado exige Caminho do Ronin (nível 5+).');
   return actorCommand(actor,async()=>{
     const next=!samuraiEffect(actor,'reckless');
     await setSamuraiEffect(actor,'reckless','Descuidado · Ronin',next);

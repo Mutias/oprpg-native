@@ -29,7 +29,7 @@ export function rokushikiEffectActive(actor,effect){
  return index>=0&&(combat.round<b.round||combat.round===b.round&&(b.point==='start'?combat.turn<index:combat.turn<=index));
 }
 export const rokushikiEffect=(actor,kind)=>[...(actor?.effects??[])].find(effect=>effect.flags?.['oprpg-native']?.rokushiki?.kind===kind&&rokushikiEffectActive(actor,effect));
-export const rokushikiFreeCore=(actor,item)=>Boolean(item?.flags?.['oprpg-native']?.rokushikiCore&&rokushikiLearned(actor,'habilidades-dominadas')&&actor.system.vitality.value>actor.system.vitality.max/2&&actor.system.power.value>actor.system.power.max/2&&actor.system.exhaustion===0);
+export const rokushikiFreeCore=(actor,item)=>Boolean(rokushikiLevel(actor?.system)>=6&&item?.flags?.['oprpg-native']?.rokushikiCore&&rokushikiLearned(actor,'habilidades-dominadas')&&actor.system.vitality.value>actor.system.vitality.max/2&&actor.system.power.value>actor.system.power.max/2&&actor.system.exhaustion===0);
 export const rokushikiDC=actor=>8+actor.system.proficiency.bonus+actor.system.attributes[rokushikiPrimary(actor.system)].modifier;
 export function rokushikiItemRules(system){
  const actor=system.parent,level=rokushikiLevel(system);if(!actor||!level)return [];

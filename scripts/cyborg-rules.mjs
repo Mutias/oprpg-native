@@ -62,10 +62,13 @@ export function cyborgActivity(item,activity,resolution){
   components.push({formula:classParameter(actor,CYBORG,'arma-assimilada','elemental','1d6'),type:item.flags['oprpg-native'].cyborgAssimilated.element,label:'Arma Assimilada · dano elemental',ignoreNonHakiResistance:true});
  }
  if(level>=2&&['weapon','technique'].includes(item.type)&&resolution.kind==='attack'){
-  const wisdom=actor.system.attributes.wisdom.modifier,amount=item.type==='weapon'?Math.max(0,wisdom):Math.max(0,Math.min(resolution.cyborgArea?10:20,resolution.cyborgArea?Math.floor((wisdom+level)/2):wisdom+level));resolution={...resolution,cyborgMissDamage:amount};
+  const wisdom=actor.system.attributes.wisdom.modifier;
+  const multiple=(globalThis.game?.user?.targets?.size??0)>1;
+  const amount=item.type==='weapon'?wisdom:multiple?Math.min(10,Math.floor(wisdom/2)+Math.floor(level/2)):Math.min(20,wisdom+level);
+  resolution={...resolution,cyborgMissDamage:Math.max(0,amount)};
  }
- if(item.type==='weapon'&&cyborgEffect(actor,'overclock'))components.push({formula:classParameter(actor,CYBORG,'overclock','damage','1d6'),type:'lightning',label:'Overclock',cyborgOverclock:true});
- if(level>=15&&cyborgState(actor).protocols?.includes('offensive')&&['weapon','technique'].includes(item.type))components.push({formula:String(classParameter(actor,CYBORG,'protocolo-de-combate-avancado','damage',5)),type:resolution.damageType,label:'Protocolo Ofensivo',excludeFromCritical:true});
+ if(item.type==='weapon'&&resolution.kind==='attack'&&cyborgEffect(actor,'overclock'))components.push({formula:classParameter(actor,CYBORG,'overclock','damage','1d6'),type:'lightning',label:'Overclock',cyborgOverclock:true});
+ if(level>=15&&resolution.kind==='attack'&&cyborgState(actor).protocols?.includes('offensive')&&['weapon','technique'].includes(item.type))components.push({formula:String(classParameter(actor,CYBORG,'protocolo-de-combate-avancado','damage',5)),type:resolution.damageType,label:'Protocolo Ofensivo',excludeFromCritical:true});
  if(cyborgEffect(actor,'armor')||cyborgState(actor).virtual?.mode==='pilot'){
   if(item.system.identifier==='laser-beam'&&!resolution.cyborgFollowup)activity={...activity,powerCost:10};
   if(resolution.cyborgPropulsion)activity={...activity,powerCost:0};

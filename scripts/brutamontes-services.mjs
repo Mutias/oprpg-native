@@ -169,14 +169,16 @@ export async function activateBrutamontesTrigrams(actor,{freeCrit=false,chosenMo
       mode=chaoticModeById(roll.total)??CHAOTIC_MODES[0];
     }
     const old=brutamontesEffect(actor,'trigrams');
+    if(old&&freeCrit)throw new Error('8 Trigramas já está ativo. O crítico não altera o movimento atual.');
     if(old)await old.delete();
-    const isEnhanced=Boolean(enhanced||freeCrit);
+    const isEnhanced=Boolean(freeCrit);
     const effData=brutamontesEffectData(actor,'trigrams',{
       name:`8 Trigramas · ${mode.name}`,
       seconds:60,
       modeId:mode.id,
       roll:mode.roll,
-      enhanced:isEnhanced
+      enhanced:isEnhanced,
+      fixedMode:freeCrit&&Boolean(chosenMode)
     });
     await actor.createEmbeddedDocuments('ActiveEffect',[effData]);
     await actor.update({'system.resources':resources});
@@ -192,6 +194,7 @@ export async function rollBrutamontesTrigramsTurn(actor,{chosenMode=null}={}){
   return actorCommand(actor,async()=>{
     const current=brutamontesEffect(actor,'trigrams');
     if(!current)throw new Error('Ative 8 Trigramas antes de rolar o modo do turno.');
+    if(current.flags?.['oprpg-native']?.brutamontes?.fixedMode)throw new Error('O modo escolhido no crítico permanece até o fim de 8 Trigramas.');
     let roll=null,mode=chosenMode?chaoticModeById(chosenMode):null;
     if(!mode){
       roll=await new Roll('1d8').evaluate();
@@ -236,6 +239,7 @@ export async function enhanceBrutamontesTrigrams(actor){
   return actorCommand(actor,async()=>{
     const active=brutamontesActiveMode(actor);
     if(!active)throw new Error('Ative 8 Trigramas para aplicar 6 Caminhos da Destruição.');
+    if(active.enhanced)throw new Error('6 Caminhos já está ativo.');
     if(active.modeId==='depressivo')throw new Error('Modo Depressivo não possui aprimoramento em 6 Caminhos.');
     const resources=(actor.system.resources??[]).map(r=>({...r}));
     brutamontesReserve(resources,BRUTAMONTES_RESOURCES.sixPaths,'6 Caminhos da Destruição',3,'shortOrLong',1);

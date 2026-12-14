@@ -3,11 +3,11 @@ import {classParameter} from './class-effects.mjs';
 export const SAMURAI='samurai';
 
 export const SAMURAI_RYU=Object.freeze({
-  zansetsu:{id:'zansetsu',name:'Zansetsu',damageType:'true',summary:'Converte o dano em Verdadeiro'},
-  okamihyo:{id:'okamihyo',name:'Okamihyo',damageType:'cold',summary:'Converte o dano em Frio'},
-  takakaze:{id:'takakaze',name:'Takakaze',damageType:'slashing',summary:'Converte o dano em Cortante'},
-  kappasui:{id:'kappasui',name:'Kappasui',damageType:'piercing',summary:'Converte o dano em Perfurante e concede PVT'},
-  kitsunebi:{id:'kitsunebi',name:'Kitsunebi',damageType:'fire',summary:'Converte o dano em Fogo e permite redirecionar'}
+  zansetsu:{id:'zansetsu',name:'Zansetsu',damageType:'true',summary:'Dado extra de dano Verdadeiro'},
+  okamihyo:{id:'okamihyo',name:'Okamihyo',damageType:'cold',summary:'Dado extra de dano Frio'},
+  takakaze:{id:'takakaze',name:'Takakaze',damageType:'slashing',summary:'Dado extra de dano Cortante'},
+  kappasui:{id:'kappasui',name:'Kappasui',damageType:'piercing',summary:'Dado extra de dano Perfurante e concede PVT'},
+  kitsunebi:{id:'kitsunebi',name:'Kitsunebi',damageType:'fire',summary:'Dado extra de dano Fogo e permite redirecionar'}
 });
 
 export const SAMURAI_OATHS=Object.freeze({
@@ -17,6 +17,7 @@ export const SAMURAI_OATHS=Object.freeze({
 });
 
 export const SAMURAI_PATHS=Object.freeze({
+  vassalo:{id:'vassalo',name:'Vassalo',summary:'Promessa Nobre (+2 no acerto comum com armas de samurai) · Devoção Cumprida · Concentração Protetora · Marca da Vingança'},
   ronin:{id:'ronin',name:'Ronin',summary:'Reação 3m→0m, Descuidado, Concentração Veloz (+2 CR) e Desvantagem Favorável'},
   shogun:{id:'shogun',name:'Shogun',summary:'Consciência Expandida, Punição (-5 acerto/+10 dano), Poder Natural (-⌊grau/2⌋ PP) e Desfrutar (+2 PP)'}
 });
@@ -30,8 +31,8 @@ export const SAMURAI_RESOURCES=Object.freeze({
   sunacchi:'samurai:sunacchi'
 });
 
-const SAMURAI_WEAPON_KEYS=['katana','wakizashi','nodachi','odachi','tachi','naginata','yari','espada','sabre','lamina','arco','shuriken','tanto'];
-const ALL_RESIST_TYPES=['slashing','piercing','bludgeoning','fire','cold','lightning','acid','poison','psychic','necrotic','radiant','thunder','force'];
+const SAMURAI_WEAPON_KEYS=['arco','arco-estilingue','daito-katana','foice','kanabo','kanabo-tacape','katana','lanca','nodachi','pistola','shikomizue'];
+const ALL_RESIST_TYPES=['slashing','piercing','bludgeoning','fire','cold','lightning','acid','poison','psychic','energy','thunder'];
 const norm=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 
 export const samuraiLevel=system=>(system?.progression?.styles??[]).find(style=>style.identifier===SAMURAI)?.levels??0;
@@ -41,10 +42,8 @@ export const samuraiArmorMax=level=>level>=6?level*5:0;
 
 export function isSamuraiWeapon(item){
   if(!item||item.type!=='weapon')return false;
-  const dt=item.system?.resolution?.damageType;
-  if(dt==='slashing'||dt==='piercing')return true;
-  const text=norm(`${item.system?.identifier??''} ${item.name??''}`);
-  return SAMURAI_WEAPON_KEYS.some(key=>text.includes(key));
+  const key=norm(item.system?.identifier||item.name).replace(/[^a-z0-9]+/g,'-');
+  return SAMURAI_WEAPON_KEYS.includes(key);
 }
 
 export function samuraiEffectActive(actor,effect){
@@ -107,32 +106,30 @@ export function samuraiActivity(item,activity,resolution){
     if(19<(resolution.criticalThreshold??20)){
       resolution={...resolution,criticalThreshold:19,samuraiCritMargin:19};
     }
-    const die=samuraiWeaponDie(level);
-    const m=String(activity.damageFormula??'').trim().match(/^(\d+)d(\d+)(.*)$/i);
-    if(m&&Number(m[2])<die){
-      activity={...activity,damageFormula:`${m[1]}d${die}${m[3]??''}`};
-      notes.push(`Armamento Samurai (dado d${die}, crítico 19–20)`);
-    }else{
-      notes.push('Armamento Samurai (crítico 19–20)');
+    notes.push('Armamento Samurai (crítico 19–20)');
+    if(level>=3&&state.path==='vassalo'){
+      resolution={...resolution,samuraiAttackBonus:(resolution.samuraiAttackBonus??0)+2};
+      notes.push('Promessa Nobre (+2 no acerto)');
+    }
+    if(state.ryuActive&&Object.hasOwn(SAMURAI_RYU,state.ryu)){
+      const ryu=SAMURAI_RYU[state.ryu];
+      components.push({formula:`1d${samuraiWeaponDie(level)}`,type:ryu.damageType,label:`Armamento Samurai · ${ryu.name}-Ryu`});
+      notes.push(`${ryu.name}-Ryu · ${level>=12?'duas vezes':'uma vez'} por turno`);
     }
   }
 
-  if(state.ryu&&state.ryuActive&&SAMURAI_RYU[state.ryu]&&(isWeapon||item.type==='technique')){
-    const ryu=SAMURAI_RYU[state.ryu];
-    resolution={...resolution,damageType:ryu.damageType};
-    notes.push(`Estilo ${ryu.name} (${ryu.summary})`);
-  }
-
-  if(concentration||sunacchi){
+  if((concentration||sunacchi)&&item.type==='weapon'){
     resolution={...resolution,samuraiMinD20:10};
     notes.push('Concentração Total (mínimo 10 no d20)');
   }
 
   if(state.path==='ronin'){
-    if(reckless&&item.type==='weapon'){
-      notes.push('Descuidado · Ronin (vantagem no ataque corpo a corpo; inimigos têm vantagem)');
+    if(level>=5&&reckless&&item.type==='weapon'){
+      const combat=globalThis.game?.combat;
+      if(!combat?.started||combat.combatant?.actor?.uuid===actor.uuid)resolution={...resolution,styleAdvantage:true};
+      notes.push('Descuidado · Ronin (vantagem no ataque comum, inimigos têm vantagem)');
     }
-    if(level>=9){
+    if(level>=9&&item.type==='weapon'){
       const hostiles=Math.max(0,Math.trunc(Number(state.nearbyHostiles)||0));
       const bonus=Math.min(10,hostiles*2);
       if(bonus>0){
@@ -143,12 +140,13 @@ export function samuraiActivity(item,activity,resolution){
   }
 
   if(state.path==='shogun'){
-    if(punishment&&item.type==='weapon'){
+    if(level>=5&&punishment&&item.type==='weapon'&&[item.system?.identifier,item.name].some(name=>name&&norm(name)===norm(actor.system.defense?.favorite))){
+      activity={...activity,activation:'powerful'};
       resolution={...resolution,samuraiAttackBonus:(resolution.samuraiAttackBonus??0)-5};
       components.push({formula:'10',type:resolution.damageType||'slashing',label:'Punição · Shogun'});
       notes.push('Punição · Shogun (-5 acerto, +10 dano)');
     }
-    if(level>=7&&(concentration||sunacchi)&&item.type==='technique'){
+    if(level>=7&&(concentration||sunacchi)&&item.type==='technique'&&activity.activation==='powerful'){
       const grade=Math.max(0,Math.trunc(Number(item.system?.grade)||1));
       const reduction=Math.floor(grade/2);
       if(reduction>0&&Number(activity.powerCost)>0){

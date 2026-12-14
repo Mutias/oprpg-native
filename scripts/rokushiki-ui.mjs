@@ -1,3 +1,4 @@
+import {combatContext} from './combat-rules.mjs';
 import {nativePrompt,navigationDialog} from './dialog-ui.mjs';
 import {tokenFromSheetSession} from './chat-auth.mjs';
 import {rokushikiLevel,rokushikiPrimary,rokushikiLearned,rokushikiItem,rokushikiEffect,rokushikiFreeCore} from './rokushiki-rules.mjs';
@@ -98,7 +99,7 @@ export async function rokushikiDialog(actor,{sheetSession=null}={}){
  const perfectEntries=[{id:'perfect-reroll',name:'Repetir teste com vantagem'},{id:'perfect-attack',name:'Repetir último ataque comum com vantagem'},{id:'perfect-damage',name:'Dobrar dados do último ataque comum'},{id:'perfect-reaction',name:'Ignorar reação'},{id:'perfect-condition',name:'Devolver condição'},{id:'perfect-vanish',name:'Desaparecer · Destreza do observador'}];
  if(level>=5)entries.push({id:'perfect',name:'Resposta Perfeita · escolher benefício'});
  if(level>=10)entries.push({id:'learning-success',name:'Aprendizado Rápido · sucesso automático'},{id:'shadows',name:rokushikiEffect(actor,'shadows')?'Encerrar invisibilidade de Caminho das Sombras':'Caminho das Sombras · ativar invisibilidade'});
- if(level>=11)entries.push({id:'regenerate',name:'Estratégia de Batalha · início de turno manual'});
+ if(level>=11&&!combatContext(globalThis.game?.combat,actor))entries.push({id:'regenerate',name:'Estratégia de Batalha · início de turno manual'});
  if(level>=14)entries.push({id:'analysis',name:'Análise Aprofundada · escolher criatura por 24 horas'},{id:'force',name:'Análise Aprofundada · impor sucesso ou falha'});
  if(level>=15)entries.push({id:'points',name:'Pontos de Rokushiki · gastar PR'});
  const summary=rokushikiSheetContext(actor);

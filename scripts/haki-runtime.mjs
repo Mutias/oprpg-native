@@ -34,7 +34,7 @@ export async function hakiTickInside(actor,{ended=null}={}){
 function near(source,target,radius){return (source.getActiveTokens?.()??[]).some(a=>(target.getActiveTokens?.()??[]).some(b=>a.scene?.id===b.scene?.id&&a.document.disposition*b.document.disposition<0&&canvas.grid.measurePath([a.center,b.center]).distance<=radius));}
 async function crushingTurn(actor,combat){
  for(const source of new Set(combat.turns.map(turn=>turn.actor).filter(Boolean))){
-  if(source===actor||!hakiEnabled(source,'presenca-esmagadora')||hakiTalent(actor,'rei')||!near(source,actor,hakiParameter(source,'presenca-esmagadora','range',3)))continue;
+  if(source===actor||!hakiEnabled(source,'presenca-esmagadora')||hakiTalent(actor,'rei')||actor.system.haki?.kingAllowed||(actor.system.npcHaki?.kingStage&&actor.system.npcHaki.kingStage!=='none')||!near(source,actor,hakiParameter(source,'presenca-esmagadora','range',3)))continue;
   await actorCommand(actor,async()=>{const state=hakiState(actor),stamp=combat.id+':'+combat.round+':'+combat.turn+':'+source.uuid;if((state.crushingTicks??[]).includes(stamp))return;state.crushingTicks=[...(state.crushingTicks??[]),stamp].slice(-64);await actor.update({'flags.oprpg-native.hakiState':state});const save=await savingThrowInside(actor,'will',8+source.system.proficiency.bonus+source.system.attributes.will.modifier);if(!save.success){const roll=await new Roll(hakiParameter(source,'presenca-esmagadora','damage','2d6')).evaluate();await damageInside(actor,{components:[{type:'psychic',amount:roll.total}],requestId:'haki-presence:'+stamp});await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:source}),flavor:'Presença Esmagadora · '+actor.name});}});
  }
 }

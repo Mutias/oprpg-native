@@ -4,6 +4,7 @@ import {weaponProperties} from './weapon-mechanics.mjs';
 import {combatContext} from './combat-rules.mjs';
 import {
   ATIRADOR_PATHS,
+  hasAtiradorPath,
   ATIRADOR_RESOURCES,
   atiradorLevel,
   atiradorState,
@@ -161,7 +162,7 @@ export function performAtirador(actor,action,{path='',weaponId='',targetUUID=nul
       if(level<5)throw new Error('Melhorar Munição exige Atirador nível 5.');
       state.improvedAmmo=!state.improvedAmmo;
     }else if(action==='aim-range'){
-      if(level<3||(state.path==='duelista'&&level<11))throw new Error('Alvo na Mira exige Caminho do Sniper (nv. 3+) ou Rei Atirador (nv. 11+).');
+      if(level<3||!hasAtiradorPath(actor,'sniper'))throw new Error('Alvo na Mira exige Caminho do Sniper (nv. 3+) ou Rei Atirador (nv. 11+).');
       const old=atiradorEffect(actor,'alvo-na-mira');
       if(old)deleteIds.push(old.id);
       effect=atiradorEffectData(actor,'alvo-na-mira',{name:'Alvo na Mira · Alcance ×2',seconds:6,boundary:timedBoundary(globalThis.game?.combat,actor,{point:'end'})});

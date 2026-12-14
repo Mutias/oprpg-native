@@ -1,6 +1,6 @@
 import {hasIndividuality} from './individuality-rules.mjs';
 import {isGenericArtwork,contentArtwork} from './content-art.mjs';
-import {karateFeatureDC,karateFeature,karateItem,karateLevel,karateTrait,karateEffect,karateGrabs,TRAITS,pcPlan,encounterKaratePlan,seikenDice,jujutsuPlan} from './karate-rules.mjs';
+import {karateFeatureDC,karateFeature,karateItem,karateLevel,karateTrait,karateEffect,karateGrabs,TRAITS,pcPlan,encounterKaratePlan,seikenDice,jujutsuPlan,karateFollowupAttack} from './karate-rules.mjs';
 import {attackResult} from './engine.mjs';
 import {actorCommand} from './services.mjs';
 import {consumeSheetRollToken,issueSheetRollToken} from './chat-auth.mjs';
@@ -68,6 +68,9 @@ export async function performKarate(actor,action,options={}){
       if(karateTrait(actor,options.trait))throw new Error('Este traço já está ativo.');
       resources=pcPlan(actor,{spend:2,resources});effectData=karateEffectData(actor,options.trait,{requestId});
     }else if(action==='seiken'){
+      if(context&&state.seikenTurn===epoch)throw new Error('Seiken só pode ser usado uma vez por turno.');
+      const combatState=actor.system.combat.state;
+      if(context?.isOwnTurn&&combatState.ownEpoch===context.ownEpoch&&combatState.movementSpent>0)throw new Error('Seiken exige que você ainda não tenha se movido neste turno.');
       item=featureItem(actor,'seiken',1);category='weapon';activation='action';
       resources=reserve(resources,options.alternate?'seiken-single':'seiken',options.alternate?'Seiken — alvo único':'Seiken — cone',options.alternate?1:actor.system.proficiency.bonus,'long');state.seikenTurn=epoch;
       operation={activity:{attribute:'strength',proficient:true,damageFormula:seikenDice(level,options.alternate),range:options.alternate?'Um alvo a até 6 m':'Cone de 6 m'},resolution:{kind:'attack',damageType:'bludgeoning',addAttributeToDamage:true,ignoreResistanceImmunity:true,ignoreReductions:level>=10,bypassTemporaryHP:level>=10,structureMultiplier:karateEffect(actor,'giganteum')?2:1},unarmed:true};
@@ -76,17 +79,20 @@ export async function performKarate(actor,action,options={}){
       if(options.reaction){const counter=counterPlan(actor,state,options,context);activation=counter.activation;cost+=counter.cost;}
       const plan=jujutsuPlan(actor,options);resources=plan.resources;
       const move=options.move,dc=['hikishio','uzushio'].includes(move)?karateFeatureDC(actor):null;
-      operation={activity:{attribute:'strength',proficient:true,damageFormula:plan.formula,range:move==='nageru'?'12 m; criatura ao toque':'Toque'},resolution:{kind:['hikishio','uzushio'].includes(move)?'save':move==='hinowara'?'attack':'utility',saveAttribute:'strength',saveDC:dc,damageType:'bludgeoning',onSave:'none',addAttributeToDamage:Boolean(plan.formula),status:move==='hikishio'?'prone':move==='hinowara'?'grappled':null,saveDisadvantage:plan.saveDisadvantage,automaticFailure:plan.automaticFailure,push:plan.push},karate:{move,pcSpent:plan.spend,pcGained:plan.gain}};
+      operation={activity:{attribute:'strength',proficient:true,damageFormula:plan.formula,range:move==='nageru'?'12 m; criatura ao toque':'Toque'},resolution:{kind:['hikishio','uzushio'].includes(move)?'save':move==='hinowara'?'attack':'utility',saveAttribute:'strength',saveDC:dc,damageType:'bludgeoning',onSave:'none',addAttributeToDamage:Boolean(plan.formula),status:move==='hikishio'?'prone':move==='hinowara'?'grappled':null,...(move==='hinowara'?{maximumTargetSize:'large'}:{}),saveDisadvantage:plan.saveDisadvantage,automaticFailure:plan.automaticFailure,push:plan.push},karate:{move,pcSpent:plan.spend,pcGained:plan.gain}};
     }else if(action==='secondary'){
       const previous=actor.getFlag('oprpg-native','lastActivity');item=actor.items.find(item=>item.system.identifier==='samegawara-seiken'&&karateItem(item));
-      if(!item||!Number.isInteger(options.damage)||options.damage<0)throw new Error('Execute Samegawara e informe o dano já rolado que será reutilizado.');
-      state.secondaryRequest=requestId;
-      operation={activity:{attribute:previous?.activity?.attribute??'strength',damageFormula:String(options.damage),range:'Outro inimigo em linha a até 9 m'},resolution:{kind:'save',damageType:previous?.resolution?.damageType??'bludgeoning',saveAttribute:'dexterity',saveDC:karateFeatureDC(actor),onSave:'half',saveDisadvantage:previous?.resolution?.saveDisadvantage},karate:{secondary:true}};
+      if(!item||previous?.itemUUID!==item.uuid||previous.epoch!==epoch||!previous.attack||!Number.isInteger(options.damage)||options.damage<0)throw new Error('Execute Samegawara neste turno e informe o dano já rolado.');
+      const target=[...(game.user?.targets??[])].find(token=>token.actor?.uuid===previous.targetActorUUID)?.actor;
+      if(!(previous.attack.hit===true||previous.attack.hit==null&&target&&previous.attack.natural!==1&&previous.attack.total>=target.system.defense.rating))throw new Error('Samegawara exige que o ataque original tenha acertado. Confira o alvo original.');
+      if(state.secondaryRequest===previous.requestId)throw new Error('A onda deste Samegawara já foi registrada.');
+      state.secondaryRequest=previous.requestId;
+      operation={activity:{attribute:previous?.activity?.attribute??'strength',damageFormula:String(options.damage),range:'Outro inimigo em linha a até 9 m'},resolution:{kind:'save',damageType:previous?.resolution?.damageType??'bludgeoning',saveAttribute:'dexterity',saveDC:karateFeatureDC(actor),onSave:'half',saveDisadvantage:previous?.resolution?.saveDisadvantage},karate:{secondary:true,primaryTargetUUID:previous.targetActorUUID}};
     }else if(action==='wave'){
-      item=featureItem(actor,'umidaiko',10);const previous=actor.getFlag('oprpg-native','lastUnarmedActivity');
-      if(!previous?.unarmed||!previous.attack)throw new Error('Role o ataque desarmado cujo resultado será reutilizado.');
+      item=featureItem(actor,'umidaiko',10);const previous=karateFollowupAttack(actor.getFlag('oprpg-native','lastUnarmedActivity'),epoch);
+      if(!previous||!previous.targetActorUUID)throw new Error('Marque o alvo e acerte o ataque comum desarmado cujo resultado será reutilizado.');
       if(state.waveRequest===previous.requestId)throw new Error('A onda deste ataque já foi registrada.');state.waveRequest=previous.requestId;
-      operation={activity:{attribute:'strength',damageFormula:previous.baseUnarmedFormula??actor.system.combat.unarmedDamage,range:'Criaturas a até 1,5 m'},resolution:{kind:'attack',damageType:'bludgeoning',ignoreResistanceImmunity:true,ignoreReductions:true,bypassTemporaryHP:true},attack:{...previous.attack,critical:false},karate:{wave:true}};
+      operation={activity:{attribute:'strength',damageFormula:previous.baseUnarmedFormula??actor.system.combat.unarmedDamage,range:'Criaturas a até 1,5 m'},resolution:{kind:'attack',damageType:'bludgeoning',ignoreResistanceImmunity:true,ignoreReductions:true,bypassTemporaryHP:true},attack:{...previous.attack,critical:false},karate:{wave:true,primaryTargetUUID:previous.targetActorUUID}};
     }else if(action==='dragBoost'){
       item=featureItem(actor,'manipulacao-da-agua',5);
       if(!karateGrabs(actor).length)throw new Error('Arraste um alvo agarrado pelo Hinowara para aplicar o deslocamento comprado.');
@@ -112,9 +118,11 @@ export async function performKarate(actor,action,options={}){
       if(!['test','save'].includes(options.kind))throw new Error('Escolha teste ou salvaguarda de Força.');
     }else if(action==='stun'){
       item=featureItem(actor,'ataque-atordoante',11);
-      const previous=actor.getFlag('oprpg-native','lastUnarmedActivity');
-      cost=previous?.attack?.critical||previous?.attack?.natural===20?0:4;state.stunTurn=epoch;
-      operation={activity:{attribute:'strength',damageFormula:'',range:'Alvo do ataque desarmado'},resolution:{kind:'save',saveAttribute:'constitution',saveDC:karateFeatureDC(actor),damageType:'bludgeoning',status:'stunned',statusOnSuccess:level>=14?'shaken':null,statusNextTurn:true}};
+      if(state.stunTurn===epoch)throw new Error('Ataque Atordoante só pode ser usado uma vez por turno.');
+      const previous=karateFollowupAttack(actor.getFlag('oprpg-native','lastUnarmedActivity'),epoch);
+      if(!previous?.targetActorUUID)throw new Error('Marque o alvo e acerte um ataque comum desarmado antes de usar Ataque Atordoante.');
+      cost=previous.attack.critical||previous.attack.hit==null&&previous.attack.criticalMargin?0:4;state.stunTurn=epoch;
+      operation={targetActorUUID:previous.targetActorUUID,karate:{stun:true},activity:{attribute:'strength',damageFormula:'',range:'Alvo do ataque desarmado'},resolution:{kind:'save',saveAttribute:'constitution',saveDC:karateFeatureDC(actor),damageType:'bludgeoning',status:'stunned',statusOnSuccess:level>=14?'shaken':null,statusNextTurn:true}};
     }else throw new Error('Operação de Carateca desconhecida.');
     if(actor.system.power.value<cost)throw new Error(`PP insuficientes: precisa de ${cost}.`);
     if(options.useBlessing){if(action!=='seiken')throw new Error('Esta atividade não usa a ação adicional da Bênção.');state.blessing=blessingBudget(actor,{activation},{type:category},context).blessing;}
@@ -122,7 +130,11 @@ export async function performKarate(actor,action,options={}){
     if(operation?.resolution.kind==='attack'&&!operation.attack){
       const advantage=Boolean(options.advantage||modifiers.advantage),disadvantage=Boolean(options.disadvantage||modifiers.disadvantage||karateEffect(actor,'counter-disadvantage')||karateEffect(actor,'shizurase'));
       roll=await new Roll(`${advantage===disadvantage?'1d20':advantage?'2d20kh':'2d20kl'} + ${actor.system.attributes.strength.modifier+actor.system.proficiency.bonus-2*actor.system.exhaustion}`).evaluate();
-      const natural=roll.dice.find(die=>die.faces===20).results.find(result=>result.active!==false&&!result.discarded).result;operation.attack=attackResult({noCritical:hasIndividuality(actor,'mediocre'),natural,total:roll.total,targetCR:null});
+      const natural=roll.dice.find(die=>die.faces===20).results.find(result=>result.active!==false&&!result.discarded).result;
+      const marked=[...(game.user?.targets??[])];
+      const target=action==='seiken'&&options.alternate&&marked.length===1?marked[0].actor:null;
+      operation.targetActorUUID=target?.uuid??null;
+      operation.attack=attackResult({noCritical:hasIndividuality(actor,'mediocre'),natural,total:roll.total,targetCR:target?.system.defense.rating??null});
     }
     if(operation?.resolution.kind==='attack'&&karateEffect(actor,'shizurase'))operation.resolution.flatDamageReduction=10;
     if(operation)operation={requestId,epoch,itemUUID:item.uuid,activityId:'primary',extraDamageComponents:[],...operation,activity:{...operation.activity,activation}};

@@ -64,8 +64,8 @@ export function okamaItemRules(system){
   }
   const makeupRow=(system.resources??[]).find(r=>r.id===OKAMA_RESOURCES.makeup);
   if(level>=15&&(makeupRow?.value??0)>0){
-    add('conditionImmunity','Atordoado',1,'Makeup Armor · Okama Kenpo');
-    add('conditionImmunity','Envenenado',1,'Makeup Armor · Okama Kenpo');
+    add('conditionImmunity','stunned',1,'Makeup Armor · Okama Kenpo');
+    add('conditionImmunity','poisoned',1,'Makeup Armor · Okama Kenpo');
     for(const type of ['bludgeoning','slashing','piercing']){
       add('resistance',type,1,'Makeup Armor · Okama Kenpo');
     }

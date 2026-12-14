@@ -2,6 +2,7 @@ import {hasIndividuality} from './individuality-rules.mjs';
 import {classParameter} from './class-effects.mjs';
 import {actorCommand,healInside} from './services.mjs';
 import {rokushikiLevel,rokushikiItem,rokushikiLearned,rokushikiPrimary,rokushikiSpecializations,rokushikiFreeCore,rokushikiEffect,rokushikiDC} from './rokushiki-rules.mjs';
+import {activationPlan,combatContext} from './combat-rules.mjs';
 import {timedBoundary} from './lifecycle.mjs';
 import {deliverActivityCard} from './activity-chat.mjs';
 import {postNauticalNotice} from './nautical-chat-card.mjs';
@@ -143,9 +144,9 @@ export async function rokushikiTargetTurnInside(actor,epoch){
   }
  }
 }
-export async function rokushikiTurnInside(actor,epoch,{manual=false}={}){
+export async function rokushikiTurnInside(actor,epoch){
  if(rokushikiLevel(actor.system)<11||actor.system.vitality.value<=0||actor.system.vitality.value>actor.system.vitality.max/2||actor.system.exhaustion>0)return {recovered:false};
- if(!manual&&actor.getFlag('oprpg-native','rokushikiRegen')===epoch)return {duplicate:true};
+ if(actor.getFlag('oprpg-native','rokushikiRegen')===epoch)return {duplicate:true};
  await actor.update({'flags.oprpg-native.rokushikiRegen':epoch,'system.power.value':Math.min(actor.system.power.max,actor.system.power.value+2)});
  if(!actor.statuses.has('suffocated'))await healInside(actor,Math.max(0,20+actor.system.attributes.constitution.modifier));
  return {recovered:true};
@@ -173,9 +174,11 @@ export function performRokushiki(actor,action,{skills=[],targetUUID=null,mode=''
   const previous=actor.getFlag('oprpg-native','operations')??[];
   if(previous.includes(requestId))return {duplicate:true};
   const level=rokushikiLevel(actor.system),resources=structuredClone(actor.system.resources),updates={},effects=[];
+  const context=combatContext(game.combat,actor);
   let message='',operation=null,item=null,roll=null;
   const spend=(key,name,max)=>rokushikiResource(resources,key,name,max,{spend:1});
   if(action==='learning'){
+   if(rokushikiEffect(actor,'learning'))throw new Error('Aprendizado Rápido mantém as perícias escolhidas até o próximo descanso longo.');
    const eligible=rokushikiLearningSkills(actor);
    if(level<2||skills.length!==2||new Set(skills).size!==2||skills.some(key=>!eligible.includes(key)))throw new Error('Escolha duas perícias diferentes sem proficiência, exceto Haki e Sobrenatural.');
    effects.push(['learning',rokushikiEffectData(actor,'learning',{name:'Aprendizado Rápido · '+skills.map(key=>SKILLS[key].label).join(', '),seconds:0,skills})]);
@@ -190,7 +193,9 @@ export function performRokushiki(actor,action,{skills=[],targetUUID=null,mode=''
   }else if(action==='analysis'){
    const target=await fromUuid(targetUUID??'');
    if(level<14||target?.documentName!=='Actor'||target.type==='ship'||target.uuid===actor.uuid||!target.testUserPermission(game.user,'OBSERVER'))throw new Error('Escolha uma criatura visível para analisar.');
+   if(context?.trackActions&&(!context.isOwnTurn||actor.system.combat.state.ownEpoch===context.ownEpoch&&actor.system.combat.state.bonusUsed))throw new Error('Análise Aprofundada exige uma ação bônus disponível no seu turno.');
    spend('analysis','Análise Aprofundada',1);
+   updates['system.combat.state']=activationPlan(actor.system.combat.state,{context,category:'feature',activation:'bonus'}).state;
    effects.push(['analysis',rokushikiEffectData(actor,'analysis',{name:'Análise Aprofundada · '+target.name,seconds:86400,targetUUID})]);message='Alvo analisado por 24 horas.';
   }else if(action==='force'){
    if(level<14||!rokushikiEffect(actor,'analysis')||!['success','failure'].includes(mode))throw new Error('Analise uma criatura e escolha sucesso ou falha.');
@@ -198,6 +203,11 @@ export function performRokushiki(actor,action,{skills=[],targetUUID=null,mode=''
   }else if(action==='points'){
    if(level<15||!['attack','movement','heal'].includes(mode))throw new Error('Escolha um uso de Pontos de Rokushiki disponível a partir do nível 15.');
    if(mode==='heal'&&(actor.statuses.has('suffocated')||actor.system.vitalityState.dead))throw new Error('A condição atual impede recuperar PV. Os PR foram mantidos.');
+   if(mode==='attack'){
+    const budget=actor.system.combat.state;
+    if(!context?.isOwnTurn||budget.ownEpoch!==context.ownEpoch||!budget.actionUsed||!Number.isInteger(budget.attacksRemaining))throw new Error('Use a ação Atacar no seu turno antes de comprar o ataque adicional.');
+    updates['system.combat.state.attacksRemaining']=budget.attacksRemaining+1;
+   }
    rokushikiResource(resources,'pr','Pontos de Rokushiki',Math.floor(level/2),{spend:mode==='movement'?1:2,empty:true});
    if(mode==='movement')effects.push(['movement',rokushikiEffectData(actor,'movement',{name:'PR · movimento dobrado',boundary:timedBoundary(game.combat,actor,{point:'end',next:false})})]);
    if(mode==='heal')message='Pontos de Rokushiki: recuperar 30 PV.';
@@ -217,22 +227,32 @@ export function performRokushiki(actor,action,{skills=[],targetUUID=null,mode=''
    if(action==='perfect-damage'||action==='perfect-attack'){
     operation=structuredClone(actor.getFlag('oprpg-native','lastActivity'));item=operation?.itemUUID?await fromUuid(operation.itemUUID):null;
     if(item?.actor?.uuid!==actor.uuid||item.type!=='weapon'||!operation.attack||operation.prepared)throw new Error('Execute primeiro o ataque comum que deseja modificar.');
+    if(action==='perfect-damage'&&(operation.attack.hit!==true||operation.attack.critical||operation.resolution.rokushikiDoubleDice))throw new Error('Escolha um ataque comum que acertou sem crítico e ainda não teve os dados dobrados.');
+    if(action==='perfect-attack'&&(operation.attack.hit!==false||operation.rokushikiPerfectReroll))throw new Error('Resposta Perfeita exige um ataque comum que errou e ainda não foi repetido.');
     if(action==='perfect-damage'){operation.resolution.rokushikiDoubleDice=true;message='Resposta Perfeita · dados dobrados, sem transformar em crítico.';}
     else{
      const formula=operation.attackFormula??`1d20 + ${operation.attack.total-operation.attack.natural}`;
      roll=await new Roll(formula.replace(/\b(?:1|2)d20(?:kh|kl)?(?:1)?\b/,operation.attackDisadvantage?'1d20':'2d20kh')).evaluate();
      const natural=roll.dice.find(die=>die.faces===20).results.find(result=>result.active!==false&&!result.discarded).result;
-     operation.attack=attackResult({noCritical:hasIndividuality(actor,'mediocre'),natural,total:roll.total,targetCR:operation.attack.targetCR,criticalThreshold:operation.resolution.criticalThreshold});operation.attackFormula=roll.formula;
+     operation.attack=attackResult({noCritical:hasIndividuality(actor,'mediocre'),natural,total:roll.total,targetCR:operation.attack.targetCR,criticalThreshold:operation.resolution.criticalThreshold});operation.attackFormula=roll.formula;operation.rokushikiPerfectReroll=true;
     }
    }else if(action==='six-reroll'||action==='perfect-reroll'){
     if(!['save','attribute','skill'].includes(rollKind)||action==='six-reroll'&&rollKind!=='save'||!(rollKind==='skill'?SKILLS[attribute]:actor.system.attributes[attribute]))throw new Error('Escolha um teste ou salvaguarda válido.');
-   }else if(action==='perfect-reaction')message='Resposta Perfeita: ignorar os efeitos da reação recebida. A mesa controla a reação da criatura.';
+   }else if(action==='perfect-reaction'){
+    const round=context?`${context.encounter}:${context.round}`:null;
+    if(round&&actor.getFlag('oprpg-native','rokushikiPerfectReactionRound')===round)throw new Error('Só é possível ignorar uma reação por rodada com Resposta Perfeita.');
+    if(round)updates['flags.oprpg-native.rokushikiPerfectReactionRound']=round;
+    message='Resposta Perfeita: ignorar os efeitos da reação recebida. A mesa controla a reação da criatura.';
+   }
    else if(action==='perfect-condition')message='Resposta Perfeita: a criatura responsável, a até 1,5 m, recebe a mesma condição. Aplique a condição na ficha dela.';
    else if(action==='perfect-vanish'){
     item=actor.items.find(i=>rokushikiItem(i)&&i.system.identifier==='resposta-perfeita');
     operation={activity:{activation:'other',attribute:rokushikiPrimary(actor.system),damageFormula:'',range:'Criatura que o viu'},resolution:{kind:'save',saveAttribute:'dexterity',saveDC:rokushikiDC(actor),onSave:'none'}};
    }else throw new Error('Opção de Resposta Perfeita desconhecida.');
-  }else if(action==='regenerate')return rokushikiTurnInside(actor,requestId,{manual:true});
+  }else if(action==='regenerate'){
+   if(context)throw new Error('Em combate, Estratégia de Batalha é aplicada automaticamente no início do turno.');
+   return rokushikiTurnInside(actor,`time:${game.time.worldTime}`);
+  }
   else throw new Error('Operação de Rokushiki desconhecida.');
   if(operation){
    if(!item)throw new Error('Adicione a característica correspondente à ficha.');
@@ -257,7 +277,7 @@ export function performRokushiki(actor,action,{skills=[],targetUUID=null,mode=''
 export function rokushikiDamageComponents(item,resolution,{targetUUID=null,native=false}={}){
  const actor=item.actor,components=[];if(!actor)return components;
  const analysis=rokushikiEffect(actor,'analysis')?.flags['oprpg-native'].rokushiki;
- if(analysis?.targetUUID===targetUUID&&['weapon','technique'].includes(item.type)&&!native){
+ if(targetUUID&&analysis?.targetUUID===targetUUID&&resolution.kind==='attack'&&['weapon','technique'].includes(item.type)&&!native){
   components.push({formula:classParameter(actor,'rokushiki','analise-aprofundada','damage','3d8'),type:resolution.damageType,label:'Análise Aprofundada'});
  }
  if(item.type==='weapon'){

@@ -5,6 +5,7 @@ import {nativePrompt} from './dialog-ui.mjs';
 import {replaceD20Data,videnteDialog} from './mastery-vidente.mjs';
 import {masteryTrait} from './mastery-rules.mjs';
 import {activityCardHTML} from './activity-chat.mjs';
+import {postNauticalNotice} from './nautical-chat-card.mjs';
 const esc=value=>foundry.utils.escapeHTML(String(value??''));
 export async function hakiRestInside(actor,kind){
  if(kind!=='long')return;
@@ -13,7 +14,7 @@ export async function hakiRestInside(actor,kind){
  const values=[];for(let i=0;i<hakiParameter(actor,'vidente','uses:vidente',rank>=2?2:1);i++){const roll=await new Roll('1d20').evaluate();values.push({value:roll.total,used:false});}
  const state=hakiState(actor);state.vidente=values;
  await actor.update({'flags.oprpg-native.hakiState':state});
- await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:`<p><strong>Vidente</strong> · d20 guardados: ${values.map(row=>row.value).join(' e ')}.</p>`});
+ await postNauticalNotice(actor,{title:'Vidente',text:`d20 guardados: ${values.map(row=>row.value).join(' e ')}.`,category:'haki'});
 }
 export async function hakiVidenteDialog(actor){
  if(masteryTrait(actor,'visao-mistica'))return videnteDialog(actor);
@@ -40,7 +41,7 @@ export async function hakiRefundDialog(item,free=false){
    if(free){if(hakiRank(actor,'clarividencia')<2)throw new Error('Aprenda a forma dominada.');const id=hakiResourceId(item,'clarividencia:isencao');let row=resources.find(row=>row.id===id);if(!row){row={id,name:'Clarividência · isenção',max:3,value:3,recovery:'long',source:item.uuid};resources.push(row);}if(!row.value)throw new Error('Sem usos de Clarividência.');row.value--;updates['system.resources']=resources;}
    const paid=op.powerPaid??op.guerrilheiroPaid,refund=free?paid:Math.floor(paid/2);state.refunded=[...(state.refunded??[]),op.requestId].slice(-128);
    await actor.update({...updates,'system.power.value':Math.min(actor.system.power.max,actor.system.power.value+refund),'flags.oprpg-native.hakiState':state});
-   await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:`<p><strong>Clarividência</strong> · ${refund} PP restituídos de ${esc(op.name)}${free?' · 1 uso gasto':''}.</p>`});
+   await postNauticalNotice(actor,{title:'Clarividência',text:`${refund} PP restituídos de ${op.name}${free?' · 1 uso gasto':''}.`,category:'haki'});
   });
  }});
 }
@@ -51,7 +52,7 @@ export async function hakiExtraordinaryDialog(actor){
   const state=hakiState(actor);if(!Number.isInteger(choice.amount)||choice.amount<1||choice.amount>5)throw new Error('Escolha de 1 a 5 dados.');
   if(choice.operation==='gain')state.extraordinary=Math.min(5,(state.extraordinary??0)+1);
   else {if(choice.amount>(state.extraordinary??0))throw new Error('Dados extraordinários insuficientes.');if(state.extraordinaryReady)throw new Error('Use os dados já preparados antes de separar outra reserva.');state.extraordinary-=choice.amount;state.extraordinaryReady=choice.amount;}
-  await actor.update({'flags.oprpg-native.hakiState':state});await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:`<p><strong>Previsão Sobrenatural</strong> · ${choice.operation==='gain'?'1 dado recebido':choice.amount+' dados preparados para a próxima técnica'}.</p>`});
+  await actor.update({'flags.oprpg-native.hakiState':state});await postNauticalNotice(actor,{title:'Previsão Sobrenatural',text:`${choice.operation==='gain'?'1 dado recebido':choice.amount+' dados preparados para a próxima técnica'}.`,category:'haki'});
  })});
 }
 export async function hakiSuccessDialog(item){

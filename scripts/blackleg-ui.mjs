@@ -1,9 +1,10 @@
 import {nativePrompt,navigationDialog} from './dialog-ui.mjs';
 import {tokenFromSheetSession} from './chat-auth.mjs';
-import {blacklegLevel,blacklegEffect,blacklegKick,blacklegState,blacklegPact,blacklegCredit,blacklegParageDice} from './blackleg-rules.mjs';
+import {blacklegLevel,blacklegEffect,blacklegKick,blacklegState,blacklegPact,blacklegCredit,blacklegParageDice,blacklegExtraKicks,blacklegParryCounter} from './blackleg-rules.mjs';
 import {performBlackleg} from './blackleg-services.mjs';
 import {blacklegShootOptions,chooseBlacklegShoot,configureBlacklegFestival} from './blackleg-targets.mjs';
 import {activityUseDialog} from './activity-use-ui.mjs';
+import {combatContext} from './combat-rules.mjs';
 const check=(name,label)=>`<label class="op-checkbox"><input type="checkbox" name="${name}"> ${label}</label>`;
 export async function blacklegDialog(actor,{feature=null,sheetSession=null}={}){
  if(!actor.isOwner)throw new Error('Sem permissão sobre esta ficha.');
@@ -12,7 +13,7 @@ export async function blacklegDialog(actor,{feature=null,sheetSession=null}={}){
  entries.push({id:'kicker',name:'Kicker · destruir objeto ou construção'});
  if(blacklegPact(actor)){entries.push({id:'pact',name:'Pacto Sagrado · criaturas que experimentaram minha vocação'},{id:'break-pact',name:'Pacto Sagrado · registrar quebra definitiva do voto'});}
  if(level>=3)entries.push({id:blacklegEffect(actor,'diable')?'end-diable':'diable',name:blacklegEffect(actor,'diable')?'Encerrar Diable / Ifrit Jambe':'Ativar Diable Jambe · sem ação · 1 minuto'});
- if(level>=5)entries.push({id:'way',name:level>=11?'Overdrive · chutes adicionais':'Way of the Kick · ação bônus · chutes adicionais'});
+ if(level>=5&&level<11)entries.push({id:'way',name:'Way of the Kick · ação bônus · chutes adicionais'});
  if(level>=10)entries.push({id:blacklegEffect(actor,'enfer')?'end-enfer':'enfer',name:blacklegEffect(actor,'enfer')?'Encerrar Enfer de Flammes · sem ação':'Ativar Enfer de Flammes · sem ação · 1 minuto'});
  if(level>=10)entries.push({id:'stealth',name:'Stealth Walk · sacrificar 9 m e ficar invisível'});
  if(level>=6)entries.push({id:'festival',name:'Kick Festival · ajustar condição do último chute'},{id:'parage',name:'Parage Shoot · criatura voluntária'});
@@ -38,7 +39,8 @@ export function blacklegActivityFields(item){
  const level=blacklegLevel(item.actor.system);
  if(!level)return '';
  let fields='';
- if(blacklegKick(item))fields=`<label>Uso do chute<select name="blacklegMode"><option value="normal">Ataque normal · ação Atacar</option>${level>=5?'<option value="extra">Adicional de Way of the Kick / Overdrive</option>':''}${item.actor.items.some(value=>value.system.identifier==='parry-shot')?'<option value="parry-counter">Contra-ataque imediato de Parry Shot</option>':''}${blacklegEffect(item.actor,'enfer')?'<option value="enfer">Interromper uma ação na área de Enfer de Flammes</option>':''}</select></label>`;
+ const state=blacklegState(item.actor),context=combatContext(globalThis.game?.combat,item.actor);
+ if(blacklegKick(item))fields=`<label>Uso do chute<select name="blacklegMode"><option value="normal">Ataque normal · ação Atacar</option>${blacklegExtraKicks(state,context)>0?'<option value="extra">Adicional de Way of the Kick / Overdrive</option>':''}${blacklegParryCounter(state,context)?'<option value="parry-counter">Contra-ataque imediato de Parry Shot</option>':''}${blacklegEffect(item.actor,'enfer')?'<option value="enfer">Interromper uma ação na área de Enfer de Flammes</option>':''}</select></label>`;
  if(item.type==='technique'&&level>=12&&item.system.resolution.damageType==='bludgeoning')fields+=check('blacklegStrike','Strike · +5 dados próprios, +4 PP e ação bônus');
  if(blacklegKick(item)&&level>=14)fields+='<label>Spectre · escolha um efeito<select name="blacklegSpectre"><option value="none">Não usar</option><option value="area">Dado básico contra todos a até 1,5 m · sem adicionais / efeitos / crítico</option><option value="push">Empurrar 3 m</option><option value="reach">Aumentar alcance corpo a corpo em 1,5 m</option></select></label>';
  if(blacklegKick(item)&&level>=6)fields+='<label class="op-checkbox"><input type="checkbox" name="blacklegFestival" checked> Aplicar Kick Festival em resultado natural 16–20</label><p>Após rolar, use Shoot → Kick Festival para escolher a condição e a desvantagem usando os acertos anteriores no alvo.</p>';

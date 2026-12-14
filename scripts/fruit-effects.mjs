@@ -10,10 +10,19 @@ export function fruitActivity(item,activity,resolution){
  const point=fruitMetadata(item);
  if(point?.kind==='area-activity')resolution={...resolution,fruitArea:true,fruitTargetUUIDs:[...(globalThis.game?.user?.targets??[])].map(t=>t.actor?.uuid).filter(Boolean),...(point.id==='varied'?{status:point.condition}:{})};
  if(point?.pointActivity){
-  if(['claw','horn','tail','wing'].includes(point.id))activity={...activity,damageFormula:fruitParameter(actor,point.id,'damage',activity.damageFormula)};
+  if(['claw','horn','tail','wing','corpse','hungry','trunk','tusk','prehistoric'].includes(point.id)){
+   const key=point.variant==='area'?'areaDamage':point.variant==='fall-apart'?'partDamage':point.variant==='brains-bite'?'bite':'damage';
+   activity={...activity,damageFormula:fruitParameter(actor,point.id,key,activity.damageFormula)};
+  }
   if(point.id==='tail'&&point.variant==='sweep'){activity={...activity,damageFormula:actor.system.combat.unarmedDamage};resolution={...resolution,excludeCritical:true,fruitBaseOnly:true,addAttributeToDamage:false};}
   if(point.id==='scale'&&point.variant==='projectile')activity={...activity,attribute:'dexterity',damageFormula:fruitParameter(actor,'scale','projectile','1d12')};
-  if(['claw','horn','tail'].includes(point.id))resolution={...resolution,secondarySaveAttribute:point.id==='claw'?'constitution':'strength',saveDC:8+actor.system.proficiency.bonus+actor.system.attributes[activity.attribute].modifier,...(point.id==='claw'?{secondaryStatus:'bleeding'}:point.id==='horn'?{secondaryStatus:'prone'}:{cyborgCollision:'3d8',pushMaximumTargetSize:'large'})};
+  if(['claw','horn','tail','trunk'].includes(point.id))resolution={...resolution,secondarySaveAttribute:point.id==='claw'?'constitution':'strength',saveDC:8+actor.system.proficiency.bonus+actor.system.attributes[activity.attribute].modifier,...(point.id==='claw'?{secondaryStatus:'bleeding'}:point.id==='horn'?{secondaryStatus:'prone'}:{cyborgCollision:'3d8',pushMaximumTargetSize:'large'})};
+  if(point.id==='prehistoric'){
+   const enc=globalThis.game?.combat?.started?globalThis.game.combat.id:null;
+   const firstInEncounter=enc?fruitState(actor).prehistoricEncounter!==enc:true;
+   if(resolution.kind==='attack')resolution={...resolution,fruitAdvantage:true,...(firstInEncounter?{criticalThreshold:Math.min(resolution.criticalThreshold??20,fruitParameter(actor,'prehistoric','critical',15))}:{})};
+   else if(resolution.kind==='save')resolution={...resolution,saveDisadvantage:true,...(firstInEncounter?{maximizeDamage:true}:{})};
+  }
  }
  const brain=fruitEffect(actor,'brain'),brainMeta=brain?.flags['oprpg-native'].fruit;if(brain&&(brainMeta.techniqueOnly?item.type==='technique':item.type==='weapon'))resolution={...resolution,criticalThreshold:Math.min(resolution.criticalThreshold??20,fruitParameter(actor,'brain','critical',18)),fruitAdvantage:brainMeta.techniqueOnly,fruitBrainTarget:brainMeta.targetUUID};
  const strategic=fruitEffect(actor,'next-advantage');if(strategic&&item.type==='weapon')resolution={...resolution,fruitAdvantageTarget:strategic.flags['oprpg-native'].fruit.targetUUID};
@@ -61,6 +70,16 @@ export async function fruitAfterActivity(item,operation){
  if(m.id==='brain'){const targets=[...(game.user.targets??[])];await actor.createEmbeddedDocuments('ActiveEffect',[fruitRuntimeEffect(point,'brain',{seconds:60,targetUUID:operation.targetActorUUID??(targets.length===1?targets[0].actor?.uuid:null),techniqueOnly:m.variant==='scope-technique'})]);}
  if(m.id==='jump')await actor.createEmbeddedDocuments('ActiveEffect',[fruitRuntimeEffect(point,'strong-leg',{seconds:game.combat?.started?null:6,boundary:timedBoundary(game.combat,actor,{point:'start'})})]);
  if(m.id==='scale'&&m.variant!=='projectile')await actor.createEmbeddedDocuments('ActiveEffect',[fruitRuntimeEffect(point,'dragon-armor',{seconds:60})]);
+ if(m.id==='battle'){
+  const roll=await new Roll(fruitParameter(actor,'battle','tempHP','2d10')).evaluate();
+  await actor.update({'system.vitality.temporary':Math.max(actor.system.vitality.temporary??0,roll.total),'flags.oprpg-native.temporarySource':'fruit:battle-hunger'});
+  try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:'Battle Hunger · Pontos de Vida temporários'});}catch{}
+  const oldHunger=fruitEffect(actor,'battle-hunger');if(oldHunger)await oldHunger.delete();
+  await actor.createEmbeddedDocuments('ActiveEffect',[fruitRuntimeEffect(point,'battle-hunger',{seconds:60})]);
+ }
+ if(m.id==='prehistoric'&&globalThis.game?.combat?.started){
+  const st=fruitState(actor);st.prehistoricEncounter=globalThis.game.combat.id;await actor.update({'flags.oprpg-native.fruitState':st});
+ }
 }
 export async function applyFruitTarget(item,operation,target,{hit=true,success=false}={}){
  const m=fruitMetadata(item);if(!hit||target.effects.some(e=>e.flags?.['oprpg-native']?.fruit?.requestId===operation.requestId))return;

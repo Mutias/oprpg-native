@@ -33,9 +33,8 @@ import {activityUseDialog,DIRECT_ACTIVITY_TYPES} from './activity-use-ui.mjs';
 import {equippedCount} from './equipment-state.mjs';
 import {RULE_KINDS,activeItemRules} from "./item-rules.mjs";
 import {configureAdvancement,configureTrainingException,configureRequirements,configureStyleProficiencies,configureItemRule} from "./item-config-ui.mjs";
-import {progressionDialog,advanceDialog,chooseOrigin,trainingDialog} from "./progression-ui.mjs";
 import {recordTrainingDay} from "./progression-services.mjs";
-import {headerImage,primaryStyle} from "./advancement.mjs";
+import {headerImage,primaryStyle,displayStyleName} from "./advancement.mjs";
 import {promptRollMode,resolveRollShortcut} from './dialog-ui.mjs';
 import {ATTRIBUTES, CATEGORIES, ACTIVATIONS, SHEET_TABS, creationChecklist, speciesSnapshot} from "./rules.mjs";
 import {SKILLS,DAMAGE_TYPES} from "./engine.mjs";
@@ -43,7 +42,6 @@ import {damageActor,healActor,grantTemporary,spendHitDie,startLongRest,finishLon
 import {effectEditor,removeEffect} from './effect-editor.mjs';
 import {damageEditor} from './damage-editor.mjs';
 import {damagePreview} from './presentation/damage-preview.mjs';
-import {postItemDescription} from './item-description.mjs';
 import {awardAmbition,learnHakiTalent,hakiTalentConfig} from "./haki.mjs";
 import {actorNumbers} from "./actor-numbers.mjs";
 import {WEAPON_EXPERTISES,WEAPON_EXPERTISE_OPTIONS,resolveWeaponExpertise} from './expertise.mjs';
@@ -166,6 +164,10 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       renewHakiShield:guarded(function(){return renewHakiShield(this.actor);}),
       removeProfession:guarded(async function(_event,target){const item=this.actor.items.get(target.dataset.itemId);if(!this.actor.isOwner||item?.type!=="profession")throw new Error("Selecione uma profissão controlável.");if(!await dialog().confirm({window:{title:"Remover profissão"},content:`<p>Remover ${escape(item.name)} e os benefícios concedidos por sua escolha?</p>`}))return;const receipt=item.getFlag("oprpg-native","grantReceipt");if(receipt){const {removeOrigin}=await import("./progression-services.mjs");await removeOrigin(this.actor,receipt);}else {const ids=this.actor.items.filter(row=>row.id===item.id||row.flags?.['oprpg-native']?.profession?.kind==='feature'&&row.flags['oprpg-native'].profession.profession===item.system.identifier).map(row=>row.id);await this.actor.deleteEmbeddedDocuments('Item',ids);await this.actor.update({'system.resources':this.actor.system.resources.filter(row=>!ids.some(id=>row.id==='profession-feature:'+id||row.id==='item:'+id||row.id.startsWith('profession:'+id+':')))});}}),
       openFruit:guarded(function(){if(!hasFruit(this.actor.system,[...this.actor.items]))return;this.activeTab='fruit';return this.render({force:true});}),
+      importAtelierTechnique:guarded(async function(){
+        const {importAtelierTechnique}=await import('./atelier-import-ui.mjs');
+        return importAtelierTechnique(this.actor);
+      }),
       configureTechniqueActivity:guarded(async function(_event,target){const item=this.actor.items.get(target.dataset.itemId);if(!this.actor.isOwner||!item?.system.activity)throw new Error('Atividade indisponível.');const {NativeActivityEditor}=await import('./legacy-item-layout.mjs');const id=`op-activity-${item.uuid.replaceAll('.','-')}-primary`;return (item.apps?.[id]??new NativeActivityEditor({document:item,id})).render({force:true});}),
       operateHaki:guarded(async function(_event,target){const item=this.actor.items.get(target.dataset.itemId);return openHakiControls(this.actor);}),
       choosePath:guarded(function(){return choosePath(this.actor);}),
@@ -213,11 +215,12 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       chooseProfession:guarded(function(){return chooseProfession(this.actor);}),
       openMasteries:guarded(function(){return masteryDialog(this.actor,{sheetSession:issueSheetDialogSession()});}),
       openIndividualities:guarded(function(){return individualitiesDialog(this.actor);}),
-      openProgression:guarded(function(){return this.actor.type==="character"?progressionDialog(this.actor):OPRPGActorSheet.DEFAULT_OPTIONS.actions.configureResources.call(this);}),
-      advanceLevel:guarded(function(){return advanceDialog(this.actor);}),
-      learnTraining:guarded(function(){return trainingDialog(this.actor);}),
-      showItemDescription:guarded(function(_event,target){return postItemDescription(this.actor.items.get(target.dataset.itemId));}),
-      chooseBackground:guarded(function(){return chooseOrigin(this.actor,"background");}),
+      openProgression:guarded(async function(){return this.actor.type==="character"?(await import('./progression-ui.mjs')).progressionDialog(this.actor):OPRPGActorSheet.DEFAULT_OPTIONS.actions.configureResources.call(this);}),
+      advanceLevel:guarded(async function(){return (await import('./progression-ui.mjs')).advanceDialog(this.actor);}),
+      revertLevel:guarded(async function(){return (await import('./progression-ui.mjs')).revertLevelDialog(this.actor);}),
+      learnTraining:guarded(async function(){return (await import('./progression-ui.mjs')).trainingDialog(this.actor);}),
+      showItemDescription:guarded(async function(_event,target){return (await import('./item-description.mjs')).postItemDescription(this.actor.items.get(target.dataset.itemId));}),
+      chooseBackground:guarded(async function(){return (await import('./progression-ui.mjs')).chooseOrigin(this.actor,"background");}),
       recordTrainingDay:guarded(async function(_event,target){const item=this.actor.items.get(target.dataset.itemId);const yes=await dialog().confirm({window:{title:"Registrar dia de treinamento"},content:"<p>Foram dedicadas pelo menos 6 horas a este treino, sem batalhas ou exercício da profissão? Confirme também a presença do tutor, quando necessário.</p>"});if(yes)await recordTrainingDay(this.actor,item);}),
       configureSituations:guarded(async function(){if(!this.actor.isOwner)throw new Error("Sem permissão.");const options=[...new Set(this.actor.items.flatMap(item=>(item.system.rules??[]).map(rule=>rule.condition?.context).filter(Boolean)))];const choice=await dialog().prompt({window:{title:"Condições atuais"},content:`<p>Marque apenas situações confirmadas pelo Narrador.</p>${options.map((name,index)=>`<label class="op-checkbox"><input name="context-${index}" type="checkbox" ${this.actor.system.situations.includes(name)?"checked":""}>${escape(name)}</label>`).join("")||"<p>Nenhuma situação configurada nos itens.</p>"}`,ok:{callback:(_e,_b,app)=>options.filter((_,index)=>app.element.querySelector("form").elements.namedItem(`context-${index}`).checked)}});if(choice)await this.actor.update({"system.situations":choice});}),
       consumeEquipment:guarded(function(_event,target){return consumeEquipment(this.actor,this.actor.items.get(target.dataset.itemId));}),
@@ -349,7 +352,7 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const [item] = await this.actor.createEmbeddedDocuments("Item", [{name: `Nova ${CATEGORIES[type]}`, type}]);
         return item.sheet.render({force: true});
       }),
-      applySpecies:guarded(function(){return chooseOrigin(this.actor,"species");}),
+      applySpecies:guarded(async function(){return (await import('./progression-ui.mjs')).chooseOrigin(this.actor,"species");}),
 
     }
   };
@@ -358,7 +361,7 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if(!this.actor.isOwner)return null;
     if(item.parent?.uuid===this.actor.uuid)return super._onDropItem(event,item);
     if(this.actor.type==='character'&&['style','species','background','training'].includes(item.type)){
-      try{if(item.type==='style')await advanceDialog(this.actor,item.uuid);else if(item.type==='training')await trainingDialog(this.actor,item.uuid);else await chooseOrigin(this.actor,item.type,item.uuid);}catch(error){ui.notifications.error(error.message);}
+      try{const mod=await import('./progression-ui.mjs');if(item.type==='style')await mod.advanceDialog(this.actor,item.uuid);else if(item.type==='training')await mod.trainingDialog(this.actor,item.uuid);else await mod.chooseOrigin(this.actor,item.type,item.uuid);}catch(error){ui.notifications.error(error.message);}
       return null;
     }
     if(item.type==='fruit'&&item.flags?.['oprpg-native']?.fruitPreset&&this.actor.type!=='ship'){
@@ -419,7 +422,7 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       sidebarCollapsed:Boolean(this.sidebarCollapsed),
       exhaustionLeft:[1,2,3].map(level=>({level,filled:level<=system.exhaustion})),exhaustionRight:[4,5,6].map(level=>({level,filled:level<=system.exhaustion})),
       favorites:this.actor.items.filter(item=>(system.favorites??[]).includes(item.id)).map(item=>({id:item.id,name:item.name,img:item.img,canUse:Boolean(item.system.activity)&&item.system.activity.activation!=="passive"})),
-      styleLevels:system.progression?.styles??[],hasAutomatedLevels:Boolean(system.progression?.styles?.length),primaryStyleName:primaryStyle(system)?.name||system.identity?.combatStyle,headerArt:encodeURI(headerImage(system)).replaceAll("'","%27").replaceAll('"',"%22").replaceAll("(","%28").replaceAll(")","%29"),
+      styleLevels:(system.progression?.styles??[]).map(style=>({...style,name:displayStyleName(style.name)})),hasAutomatedLevels:Boolean(system.progression?.styles?.length),primaryStyleName:displayStyleName(primaryStyle(system)?.name||system.identity?.combatStyle),headerArt:encodeURI(headerImage(system)).replaceAll("'","%27").replaceAll('"',"%22").replaceAll("(","%28").replaceAll(")","%29"),
       initiativeBonus:numbers?.initiative??0,
       hitDicePercent:Math.max(0,Math.min(100,100*(system.hitDice?.available??0)/(system.hitDice?.max||1))),healthPercent:Math.max(0,Math.min(100,100*system.vitality.value/(system.vitality.max||1))),powerPercent:system.power?Math.max(0,Math.min(100,100*system.power.value/(system.power.max||1))):0,
       showAssistant, detailsActive: tab === "details", contentActive: tab === "content", creationActive: tab === "creation",

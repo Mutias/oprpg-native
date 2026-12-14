@@ -49,7 +49,7 @@ export async function ninjaDialog(actor){
   ];
   if(level>=14&&!state.shadowState)entries.push({id:'shadow-owari',name:'Owari · Estado Sombrio sob luz plena (5 PN)'});
   if(level>=2)entries.push({id:'ninjutsu',name:`Usar Ninjutsu (PN: ${pnText})`});
-  if(level>=3)entries.push({id:'assassinate',name:'Assassinar · Rolar 3d4 extra'});
+  if(level>=3)entries.push({id:'assassinate',name:`Assassinar · Rolar ${level}d4 extra`});
   if(level>=5){
     entries.push({id:'nindo',name:`Escolher Nindo (ativos: ${(state.nindos??[]).length}/${level>=14?2:1})`});
     if((state.nindos??[]).includes('desastre'))entries.push({id:'gust',name:'Nindo Desastre · Lufada Elemental (2d6 + nível)'});
@@ -75,7 +75,9 @@ export async function ninjaDialog(actor){
   if(pick==='shadow')return toggleNinjaShadowState(actor,{payOwari:false});
   if(pick==='shadow-owari')return toggleNinjaShadowState(actor,{payOwari:true});
   if(pick==='ninjutsu'){
-    const a=await navigationDialog('Usar Ninjutsu',NINJUTSU_ARTS.map(art=>({id:art.id,name:`${art.name} (${art.cost} PN) — ${art.summary}`})));
+    const both=level>=8&&!state.extraPN;
+    const arts=NINJUTSU_ARTS.filter(art=>both||!state.ninjutsuSet||state.ninjutsuSet===art.set);
+    const a=await navigationDialog(both||state.ninjutsuSet?'Usar Ninjutsu':'Primeiro uso define o conjunto de Ninjutsu',arts.map(art=>({id:art.id,name:`${art.set==='tradicional'?'Tradicional · ':''}${art.name} (${art.cost} PN) — ${art.summary}`})));
     if(a)return useNinjaNinjutsu(actor,a);
   }
   if(pick==='assassinate')return rollNinjaAssassinate(actor,{shurikenElemental:false});

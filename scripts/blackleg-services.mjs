@@ -1,6 +1,6 @@
 import {actorCommand} from './services.mjs';
 import {combatContext,activationPlan} from './combat-rules.mjs';
-import {blacklegLevel,blacklegState,blacklegEffect,blacklegKick,blacklegPrimary,blacklegKicker,blacklegPact,blacklegCredit,blacklegParageDice} from './blackleg-rules.mjs';
+import {blacklegLevel,blacklegState,blacklegEffect,blacklegKick,blacklegPrimary,blacklegKicker,blacklegPact,blacklegCredit,blacklegParageDice,blacklegExtraKicks,blacklegParryCounter} from './blackleg-rules.mjs';
 import {deliverActivityCard} from './activity-chat.mjs';
 import {postNauticalNotice} from './nautical-chat-card.mjs';
 import {consumeSheetRollToken,issueSheetRollToken} from './chat-auth.mjs';
@@ -40,12 +40,15 @@ export function performBlackleg(actor,action,{ifrit=false,confirmed=false,size='
   }else if(action==='enfer'){
    if(blacklegEffect(actor,'enfer'))throw new Error('Enfer de Flammes já está ativo.');
    if(level<10)throw new Error('Enfer de Flammes exige Black Leg 10.');
+   if(context&&state.enferEncounter===context.encounter)throw new Error('Enfer de Flammes só pode ser usado uma vez por encontro.');
    reserve(resources,'enfer','Enfer de Flammes',level>=15?3:1);state.enferEncounter=context?.encounter??null;
    effect=blacklegEffectData(actor,'enfer',{name:'Enfer de Flammes · sem turnos normais; interrupções pela ficha'});
   }else if(action==='way'){
    if(level<5)throw new Error('Way of the Kick exige Black Leg 5.');
+   if(level>=11)throw new Error('Overdrive é ativado pelo primeiro chute comum do turno.');
+   if(!context?.isOwnTurn||state.wayEpoch===context.ownEpoch)throw new Error('Way of the Kick está disponível uma vez no seu turno.');
    budget=activationPlan(actor.system.combat.state,{context,category:'feature',activation:'bonus'});
-   state.wayEpoch=context?.ownEpoch??null;state.extraKicks=Math.floor(level/5)+(level>=11?2:0);
+   state.wayEpoch=context.ownEpoch;state.extraKicks=Math.floor(level/5);
   }else if(action==='stealth'){
    if(level<10)throw new Error('Stealth Walk exige Black Leg 10.');
    if(blacklegEffect(actor,'stealth'))throw new Error('Stealth Walk já está ativo.');
@@ -112,15 +115,17 @@ export function blacklegActivityPlan(item,activity,resolution,{context,options={
  if(blacklegKick(item)){
   const mode=options.mode??'normal';
   if(mode==='extra'){
-   state.extraKicks=Math.max(0,(state.extraKicks??0)-1);activity={...activity,activation:'other'};
+   if(level<5||blacklegExtraKicks(state,context)<1)throw new Error('Sem chutes adicionais disponíveis neste turno.');
+   state.extraKicks--;activity={...activity,activation:'other'};
   }else if(mode==='parry-counter'){
-   const counter=state.parryCounter;
-   if(counter)counter.used=true;activity={...activity,activation:'other'};
+   const counter=blacklegParryCounter(state,context);
+   if(!counter||counter.sourceUUID!==options.targetActorUUID)throw new Error('Parry Shot exige um contra-ataque imediato contra a criatura que causou o dano.');
+   counter.used=true;activity={...activity,activation:'other'};
   }else if(mode==='enfer'){
    if(!blacklegEffect(actor,'enfer'))throw new Error('Ative Enfer de Flammes para interromper na área.');
    activity={...activity,activation:'other'};resolution={...resolution,secondarySaveAttribute:'constitution',blacklegEnferStop:true};
   }else if(mode!=='normal')throw new Error('Modo de chute desconhecido.');
-  if(level>=11&&context?.isOwnTurn&&state.wayEpoch!==context.ownEpoch){state.wayEpoch=context?.ownEpoch??null;state.extraKicks=Math.floor(level/5)+2;}
+  if(mode==='normal'&&level>=11&&context?.isOwnTurn&&state.wayEpoch!==context.ownEpoch){state.wayEpoch=context?.ownEpoch??null;state.extraKicks=Math.floor(level/5)+2;}
   const ifrit=blacklegEffect(actor,'diable')?.flags['oprpg-native'].blackleg.ifrit;
   if(options.ifrit&&options.ifrit!=='none'&&ifrit){
    if(!['advantage','burn'].includes(options.ifrit))throw new Error('Escolha uma melhoria válida de Ifrit Jambe.');
@@ -155,5 +160,5 @@ export function blacklegSheetContext(actor){
  const state=blacklegState(actor),context=combatContext(game.combat,actor);
  const remaining=(key,max)=>{const resource=actor.system.resources.find(resource=>resource.id==='blackleg:'+key);return `${resource?Math.min(max,resource.value+Math.max(0,max-resource.max)):max} / ${max}`;};
  const uses=[];if(level>=3)uses.push('Diable: '+(level>=19?'ilimitado':remaining('diable',3)));if(level>=15)uses.push('Ifrit: '+remaining('ifrit',level>=19?3:1));if(level>=10)uses.push('Enfer: '+remaining('enfer',level>=15?3:1));
- return {level,primary:blacklegPrimary(actor.system)==='dexterity'?'Destreza':'Força',uses:uses.join(' · '),flames:blacklegEffect(actor,'diable')?.name??'Chamas apagadas',enfer:Boolean(blacklegEffect(actor,'enfer')),extraKicks:context?.isOwnTurn&&state.wayEpoch===context.ownEpoch?state.extraKicks??0:0};
+ return {level,primary:blacklegPrimary(actor.system)==='dexterity'?'Destreza':'Força',uses:uses.join(' · '),flames:blacklegEffect(actor,'diable')?.name??'Chamas apagadas',enfer:Boolean(blacklegEffect(actor,'enfer')),extraKicks:blacklegExtraKicks(state,context)};
 }

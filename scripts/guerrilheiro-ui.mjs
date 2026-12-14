@@ -1,3 +1,4 @@
+import {combatContext} from './combat-rules.mjs';
 import {nativePrompt,navigationDialog} from './dialog-ui.mjs';
 import {guerrilheiroLevel,guerrilheiroPrimary,guerrilheiroState,guerrilheiroEffect,learnedAptitudes,aptitudeNames,effectNames,specialNames,poMaximum,PO_ID,activeAptitude} from './guerrilheiro-rules.mjs';
 import {performGuerrilheiro,setGuerrilheiroWielding} from './guerrilheiro-services.mjs';
@@ -109,14 +110,18 @@ export function guerrilheiroSheetContext(actor){const level=guerrilheiroLevel(ac
 export async function guerrilheiroDialog(actor){
  if(!actor.isOwner)throw new Error('Sem permissão sobre esta ficha.');
  const level=guerrilheiroLevel(actor.system),entries=level?[{id:'aptitude',name:'Aptidão ativa e efeitos desarmados'},{id:'wield',name:'Armas empunhadas · quantidade de cada arma'}]:[];
- if(level>=6)entries.push({id:'order-point',name:'Ordem cumprida · receber 1 PO'},{id:'order-recover',name:'Ordem cumprida · recuperar PV ou PP do aliado'},{id:'encounter',name:'Novo encontro manual · reiniciar PO e usos por encontro'});
+ const context=combatContext(globalThis.game?.combat,actor);
+ if(level>=6){
+  entries.push({id:'order-point',name:'Ordem cumprida · receber 1 PO'},{id:'order-recover',name:'Ordem cumprida · recuperar PV ou PP do aliado'});
+  if(!context)entries.push({id:'encounter',name:'Novo encontro manual · reiniciar PO e usos por encontro'});
+ }
  if(level>=11)entries.push({id:'spend-order',name:'Gastar PO · ataques adicionais de Galaxy Revolution'});
  if(level>=7)entries.push({id:'potential',name:'Potencializador · salvaguarda e efeito no alvo'});
  if(actor.items.some(item=>item.system.identifier==='guerrilheiro-special-cirurgica'))entries.push({id:'refund',name:'Cirúrgica · devolver PP de técnica sem alvos afetados'});
  if(level>=11)entries.push({id:'galaxy',name:'Galaxy Revolution · recuperar metade dos PP'});
  if(level>=14)entries.push({id:'tactical',name:'Ação Tática · gastar um uso'});
  if(level>=19)entries.push({id:guerrilheiroEffect(actor,'super')?'end-super':'super',name:guerrilheiroEffect(actor,'super')?'Encerrar Super Soldado':'Ativar Super Soldado · 5 minutos'});
- if(guerrilheiroEffect(actor,'super'))entries.push({id:'regenerate',name:'Super Soldado · recuperar PV e PP (turno manual)'});
+ if(!context&&guerrilheiroEffect(actor,'super'))entries.push({id:'regenerate',name:'Super Soldado · recuperar PV e PP (turno manual)'});
  const support=actor.getFlag('oprpg-native','lastActivity')?.resolution.guerrilheiroSupport;if(support)entries.push({id:'support',name:'Entregar dados de '+(support==='comando'?'Comando':'Conselho Precioso')});
  for(const mode of ['conselho','comando'])if(guerrilheiroEffect(actor,mode))entries.push({id:'die-'+mode,name:'Gastar um dado de '+(mode==='comando'?'Comando':'Conselho Precioso')});
  const action=await navigationDialog('Guerrilheiro',entries,'<p>A mesa decide os gatilhos e o posicionamento. Os controles aplicam somente custos, pontos e efeitos numéricos.</p>');if(!action)return;

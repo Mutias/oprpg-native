@@ -6,6 +6,7 @@ import {
   ESPADACHIM_AURAS,
   ESPADACHIM_RESOURCES,
   espadachimLevel,
+  espadachimBladeCount,
   espadachimState,
   espadachimEffect
 } from './espadachim-rules.mjs';
@@ -31,20 +32,26 @@ function reserve(resources,id,name,max,recovery='long',spend=1){
 }
 
 export async function toggleEspadachimPosture(actor,postureId){
+  const level=espadachimLevel(actor?.system);
+  if(!level)throw new Error('Adquira o estilo Espadachim primeiro.');
   if(!Object.hasOwn(ESPADACHIM_POSTURES,postureId))throw new Error('Postura de Espadachim inválida.');
   return actorCommand(actor,async()=>{
     const state=espadachimState(actor);
     const list=new Set(state.postures??[]);
     if(list.has(postureId))list.delete(postureId);
-    else list.add(postureId);
+    else{
+      if(list.size>=[1,3,6,9].filter(n=>n<=level).length)throw new Error('Limite de posturas atingido para este nível.');
+      list.add(postureId);
+    }
     state.postures=[...list];
-    state.activePosture=postureId;
+    state.activePosture=list.has(postureId)?postureId:'';
     await actor.update({'flags.oprpg-native.espadachim':state});
     return {postures:state.postures};
   });
 }
 
 export async function setEspadachimGrip(actor,grip){
+  if(espadachimLevel(actor?.system)<3)throw new Error('Empunhadura exige Espadachim nível 3+.');
   if(!['forte','gentil'].includes(grip))throw new Error('Empunhadura inválida.');
   return actorCommand(actor,async()=>{
     const state=espadachimState(actor);
@@ -62,7 +69,11 @@ export async function toggleEspadachimAura(actor,auraId){
     const state=espadachimState(actor);
     const list=new Set(state.auras??[]);
     if(list.has(auraId))list.delete(auraId);
-    else list.add(auraId);
+    else{
+      if(list.size>=[6,8,10,12,14].filter(n=>n<=level).length)throw new Error('Limite de auras atingido para este nível.');
+      list.add(auraId);
+      if(auraId==='touro')state.bullLevel=actor.system.progression.level??level;
+    }
     state.auras=[...list];
     await actor.update({'flags.oprpg-native.espadachim':state});
     return {auras:state.auras};
@@ -91,6 +102,7 @@ export async function toggleEspadachimPerfected(actor,postureId){
 export async function useEspadachimManeuver(actor,maneuverId){
   const m=ESPADACHIM_MANEUVERS.find(entry=>entry.id===maneuverId);
   if(!m)throw new Error('Manobra inválida.');
+  if(!espadachimLevel(actor?.system)||!espadachimBladeCount(actor))throw new Error('A manobra exige Espadachim e uma arma cortante empunhada.');
   return actorCommand(actor,async()=>{
     let roll=null;
     if(maneuverId==='concentrado')roll=await new Roll('1d10').evaluate();
@@ -159,11 +171,11 @@ export async function toggleEspadachimDemonAura(actor,{useMinuteFree=false}={}){
       system:{changes:[]},
       duration:{value:useMinuteFree?60:6,units:'seconds'},
       start:globalThis.foundry?.documents?.ActiveEffect?.getEffectStart?.()??0,
-      flags:{'oprpg-native':{espadachim:{kind:'demon',until:(globalThis.game?.time?.worldTime??0)+(useMinuteFree?60:6)}}}
+      flags:{'oprpg-native':{espadachim:{kind:'demon',useMinuteFree,until:(globalThis.game?.time?.worldTime??0)+(useMinuteFree?60:6)}}}
     };
     await actor.createEmbeddedDocuments('ActiveEffect',[data]);
     await actor.update(updates);
-    await postEspadachimCard(actor,'Aura Demoníaca',useMinuteFree?'Ilusão demoníaca mantida por 1 minuto (habilita todas as posturas e dano Verdadeiro).':'2 PP gastos: técnica cortante com vantagem, desvantagem na Salv. e dano Verdadeiro.');
+    await postEspadachimCard(actor,'Aura Demoníaca',useMinuteFree?'Ilusão demoníaca mantida por 1 minuto (habilita posturas aprendidas que exigem mais armas e dano Verdadeiro).':'2 PP gastos: técnica cortante com vantagem, desvantagem na Salv. e dano Verdadeiro.');
     return {active:true};
   });
 }

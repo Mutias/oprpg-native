@@ -23,19 +23,19 @@ import {atiradorActivity,atiradorEffect,atiradorLevel,atiradorState} from './ati
 import {atiradorPlan,atiradorDamageFloor} from './atirador-services.mjs';
 import {aventureiroActivity,aventureiroLevel,aventureiroState,isAventureiroWhip} from './aventureiro-rules.mjs';
 import {aventureiroPlan,aventureiroRecoverDice} from './aventureiro-services.mjs';
-import {brutamontesActivity} from './brutamontes-rules.mjs';
-import {espadachimActivity} from './espadachim-rules.mjs';
-import {lutadorActivity} from './lutador-rules.mjs';
+import {brutamontesActivity,brutamontesLevel} from './brutamontes-rules.mjs';
+import {espadachimActivity,espadachimLevel,espadachimState,espadachimWieldedBlades} from './espadachim-rules.mjs';
+import {lutadorActivity,lutadorLevel,lutadorActivePositions} from './lutador-rules.mjs';
 import {ninjaActivity} from './ninja-rules.mjs';
-import {okamaActivity} from './okama-rules.mjs';
-import {samuraiActivity} from './samurai-rules.mjs';
+import {okamaActivity,okamaLevel,OKAMA_RESOURCES} from './okama-rules.mjs';
+import {samuraiActivity,samuraiEffect,samuraiLevel,samuraiState,samuraiArmorMax} from './samurai-rules.mjs';
 import {npcHakiActivity} from './npc-haki.mjs';
 import {deliverActivityCard,standaloneDamageCardHTML} from './activity-chat.mjs';
 import {blacklegActivity,blacklegEffect,blacklegKick,blacklegLevel,blacklegMoved,blacklegPrimary,blacklegMartial,blacklegExpertise,blacklegAdvanceSequence,blacklegHits,blacklegPactPenalty,reviewedBlackleg} from './blackleg-rules.mjs';
 import {blacklegActivityPlan,blacklegActivityEffect,blacklegCreditPlan} from './blackleg-services.mjs';
 import {swordDamageFloor,rememberSwordDamage} from './swordsman-damage.mjs';
 import {swordActivityPlan,swordActivityEffect} from './swordsman-activity.mjs';
-import {swordsmanActivity,swordsmanCriticalFormula,swordsmanStableDamage,swordsmanLevel,swordsmanState,swordsmanWielded,swordsmanPosture,swordsmanEffect,swordsmanExhaustion,swordsmanLearned} from './swordsman-rules.mjs';
+import {swordsmanActivity,swordsmanCriticalFormula,swordsmanStableDamage,swordsmanLevel,swordsmanState,swordsmanWielded,swordsmanPosture,swordsmanEffect,swordsmanExhaustion,swordsmanLearned,swordsmanGrip,swordTechnique} from './swordsman-rules.mjs';
 import {karateAuxiliaryEffect,blessingBudget} from './karate-services.mjs';
 import {karateEffect,removeKarateDice} from './karate-rules.mjs';
 import {karateActivity,karateTrait,reviewedKarate,karateLevel} from './karate-rules.mjs';
@@ -90,11 +90,11 @@ export function activityFor(item,variantId=null,swordsman={}) {
     activity={...activity,attribute:resolvedAttr};
   }
   ({activity,resolution}=karateActivity(item,activity,resolution,variant?.id));
-  ({activity,resolution}=swordsmanActivity(item,activity,resolution));
-  const leg=blacklegActivity(item,activity,resolution);({activity,resolution}=leg);
+  ({activity,resolution}=swordsmanActivity(item,activity,resolution,swordsman));
   const guerrilla=guerrilheiroActivity(item,activity,resolution);({activity,resolution}=guerrilla);
   const cyborg=cyborgActivity(item,activity,resolution);({activity,resolution}=cyborg);
   ({activity,resolution}=rokushikiActivity(item,activity,resolution));
+  const leg=blacklegActivity(item,activity,resolution);({activity,resolution}=leg);
   const atirador=atiradorActivity(item,activity,resolution);({activity,resolution}=atirador);
   const aventura=aventureiroActivity(item,activity,resolution);({activity,resolution}=aventura);
   const brutamontes=brutamontesActivity(item,activity,resolution);({activity,resolution}=brutamontes);
@@ -146,7 +146,7 @@ export async function damageInside(actor,options) {
     const negation=masteryEffect(actor,'negate-damage');
     if(negation&&!options.ignoreReductions&&!options.bypassMitigation&&options.components.some(component=>component.amount>0)){if(options.requestId)await actor.update({'flags.oprpg-native.damageOperations':[...(actor.getFlag('oprpg-native','damageOperations')??[]),options.requestId].slice(-128)});await negation.delete();return {total:0,prevented:true,vitality:vitalityFor(actor)};}
     const fruitHalf=hakiEffect(actor,'fruit-half');if(fruitHalf&&options.fruitTechnique){options={...options,components:options.components.map(component=>({...component,amount:Math.floor(component.amount/2)}))};await fruitHalf.delete();}
-    if(options.falling&&masteryParameter(actor,'all-might','fallingImmunity'))return {total:0,prevented:true,vitality:vitalityFor(actor)};
+    if(options.falling&&(brutamontesLevel(actor.system)>=19||masteryParameter(actor,'all-might','fallingImmunity')))return {total:0,prevented:true,vitality:vitalityFor(actor)};
     options={...options,flatReduction:(options.flatReduction??0)+masteryParameter(actor,'all-might','reduction')+(options.falling&&atiradorLevel(actor.system)>=4?5*atiradorLevel(actor.system):0)};
     const swordState=swordsmanState(actor),swordContext=combatContext(game.combat,actor),swordRound=swordContext?`${swordContext.encounter}:${swordContext.round}`:null;
     if(options.attack&&options.frontalAttack&&swordsmanLearned(actor,'honra-de-um-espadachim')&&swordRound&&swordState.frontRound!==swordRound&&!options.ignoreReductions&&!options.bypassMitigation){options={...options,flatReduction:(options.flatReduction??0)+classParameter(actor,'espadachim-careca','honra-de-um-espadachim','reduction',10)};swordState.frontRound=swordRound;}
@@ -167,8 +167,20 @@ export async function damageInside(actor,options) {
     const fruitReduction=fruitEffect(actor,'reduction')??fruitEffect(actor,'guard');
     if(fruitReduction&&options.components.some(c=>c.amount>0&&!c.fruitExtreme)&&!options.ignoreReductions&&!options.bypassMitigation){const meta=fruitReduction.flags['oprpg-native'].fruit;const amount=meta.formula?(await new Roll(meta.formula).evaluate()).total:meta.amount;let left=amount;options={...options,components:options.components.map(c=>{if(c.fruitExtreme||c.masteryUnreduced)return c;const take=Math.min(left,c.amount);left-=take;return {...c,reduction:(c.reduction??0)+take};})};if(meta.once)await fruitReduction.delete();}
     const potential=guerrilheiroEffect(actor,'potential-damage'),types=[...new Set(options.components.filter(component=>component.amount>0).map(component=>component.type))];
-    // shortcut: mixed damage needs the Narrator's type choice; automate only an unambiguous type.
-    if(potential&&types.length===1&&resolveDamage(vitalityFor(actor),{...options,...mitigation}).total>0){const extra=await new Roll('1d8').evaluate();options={...options,components:[...options.components,{type:types[0],amount:extra.total}]};try{await extra.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:'Potencializador · dano adicional do mesmo tipo'});}catch{}}
+    if(potential&&types.length>=1&&resolveDamage(vitalityFor(actor),{...options,...mitigation}).total>0){
+      let chosenType=types.length===1?types[0]:(types.includes(options.potentialDamageType)?options.potentialDamageType:null);
+      if(!chosenType&&types.length>1&&!options.suppressPotentialPrompt&&globalThis.foundry?.applications?.api?.DialogV2?.prompt){
+        chosenType=await foundry.applications.api.DialogV2.prompt({
+          classes:['oprpg-native','op-dialog','op-flow'],
+          position:{width:420},
+          window:{title:'Potencializador · Tipo de dano'},
+          content:`<fieldset class="op-choice"><legend>Escolha o tipo do dano adicional (1d8)</legend>${types.map((t,i)=>`<label class="op-radio"><input type="radio" name="potentialType" value="${t}" ${i===0?'checked':''}> <span>${DAMAGE_TYPES[t]??t}</span></label>`).join('')}</fieldset>`,
+          ok:{label:'Aplicar +1d8',callback:(_e,_b,app)=>app.element.querySelector('[name="potentialType"]:checked')?.value??types[0]}
+        }).catch(()=>null);
+      }
+      if(!chosenType&&types.length>1)chosenType=types[0];
+      if(chosenType){const extra=await new Roll('1d8').evaluate();options={...options,components:[...options.components,{type:chosenType,amount:extra.total}]};try{await extra.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:`Potencializador · +1d8 ${DAMAGE_TYPES[chosenType]??chosenType}`});}catch{}}
+    }
     options={...options,components:options.components.map(c=>({...c,...(c.ignoreNonHakiResistance?{ignoreResistance:true}:{}),...(options.cyborgPistol&&!options.cyborgHaki&&cyborgModification(actor,'dureza-reforcada')&&c.type==='bludgeoning'?{amount:0}:{})}))};
     const tekkai=actor.getFlag('oprpg-native','temporarySource')==='rokushiki:tekkai'&&rokushikiEffect(actor,'tekkai');
     const form=masteryEffect(actor,'kiryu-kirikugi');if(form){const raw=resolveDamage({...vitalityFor(actor),shield:0,temporary:0},{...options,...mitigation,overlapOrder:options.overlapOrder??RULE_DECISIONS.damageOverlapOrder,deathPolicy:actor.system.vitalityState.deathPolicy}),meta=form.flags['oprpg-native'].mastery,taken=Math.min(meta.remaining,raw.total);if(raw.total>=meta.remaining)await form.delete();else await form.update({'flags.oprpg-native.mastery.remaining':meta.remaining-raw.total});if(options.requestId)await actor.update({'flags.oprpg-native.damageOperations':[...(actor.getFlag('oprpg-native','damageOperations')??[]),options.requestId].slice(-128)});if(taken>0){await gainMalandragemInside(actor,'damage:'+options.requestId);await checkConcentration(actor,taken);}return {...raw,total:taken,vitality:vitalityFor(actor),formAbsorbed:taken};}
@@ -181,11 +193,19 @@ export async function damageInside(actor,options) {
         if(rKey){st.rompanteRound=rKey;atiradorRompanteState=st;}
       }
     }
-    const result=resolveDamage(vitalityFor(actor),{...options,...(tekkai?{temporaryTypes:['bludgeoning','slashing','piercing']}:{}),overlapOrder:options.overlapOrder??RULE_DECISIONS.damageOverlapOrder,...mitigation,deathPolicy:actor.system.vitalityState.deathPolicy});
+    const samurai=samuraiState(actor),armorMax=samuraiArmorMax(samuraiLevel(actor.system));
+    const samuraiArmor=samurai.armorMode==='reserve'?Math.min(armorMax,samurai.armorHP??armorMax):0;
+    const makeup=okamaLevel(actor.system)>=15?actor.system.resources?.find(r=>r.id===OKAMA_RESOURCES.makeup)?.value??0:0;
+    const forgedBody=lutadorLevel(actor.system)>=15;
+    const forgedTrue=forgedBody&&actor.system.vitality.value>actor.system.vitality.max/2&&mitigation.resistances?.includes('bludgeoning');
+    if(forgedTrue)mitigation.resistances=[...mitigation.resistances,'true'];
+    const result=resolveDamage(vitalityFor(actor),{...options,samuraiArmor,makeup,forgedBody,resistTrue:brutamontesLevel(actor.system)>=19||forgedTrue,...(tekkai?{temporaryTypes:['bludgeoning','slashing','piercing']}:{}),overlapOrder:options.overlapOrder??RULE_DECISIONS.damageOverlapOrder,...mitigation,deathPolicy:actor.system.vitalityState.deathPolicy});
     if((swordsmanEffect(actor,'kiai')||masteryEffect(actor,'nakama'))&&actor.system.vitality.value>0&&result.vitality.value<1){Object.assign(result.vitality,{value:1,negative:0,dead:false});}
     if(cyborgState(actor).virtual||actor.getFlag('oprpg-native','cyborgProtoOwner'))Object.assign(result.vitality,{dead:false,negative:0});
     const damageUpdates=vitalityUpdate(result.vitality,actor);if(result.shieldAbsorbed>0&&!combatContext(game.combat,actor))damageUpdates['system.haki.shieldReadyAt']=game.time.worldTime+hakiParameter(actor,'endurecimento-defensivo','renewal',600);if(options.requestId)damageUpdates['flags.oprpg-native.damageOperations']=[...(actor.getFlag('oprpg-native','damageOperations')??[]),options.requestId].slice(-128);
     if(options.acceptedMiss&&result.total>0&&swordsmanLearned(actor,'honra-de-um-espadachim')){damageUpdates['system.power.value']=Math.min(actor.system.power.max,actor.system.power.value+Math.min(swordsmanLevel(actor.system),3*Math.floor(result.total/10)));if(swordRound&&swordState.honorReactionRound!==swordRound){swordState.honorReactionRound=swordRound;swordState.honorReaction={used:false,boundary:timedBoundary(game.combat,actor,{point:'end'})};}}
+    if(result.armorAbsorbed)damageUpdates['flags.oprpg-native.samurai.armorHP']=samuraiArmor-result.armorAbsorbed;
+    if(result.makeupAbsorbed)damageUpdates['system.resources']=actor.toObject().system.resources.map(r=>r.id===OKAMA_RESOURCES.makeup?{...r,value:makeup-result.makeupAbsorbed}:r);
     if(swordsmanLevel(actor.system))damageUpdates['flags.oprpg-native.swordsman']=swordState;
     if(atiradorRompanteState)damageUpdates['flags.oprpg-native.atirador']=atiradorRompanteState;
     await actor.update(damageUpdates,{cyborgHealth:true});
@@ -334,7 +354,12 @@ export function damageRollPlan(item,selected,{critical=false,snapshot=false}={})
   const extraComponents=resolution.masteryNativeOnly?rawExtraComponents:applyInternalDestructionToComponents(actor,rawExtraComponents);
   let roll=new Roll(resolution.kind==='healing'?professionHealingFormula(item,`${formula} + ${modifier}`):`${formula} + ${modifier}`,data);
   if((resolution.rokushikiDoubleDice||resolution.atiradorBulletCount)&&!critical)roll=roll.alter(2,0,{multiplyNumeric:false});
-  if(critical)roll=roll.alter(resolution.guerrilheiroTripleCritical?3:2,0,{multiplyNumeric:false});
+  if(critical){
+    roll=roll.alter(resolution.guerrilheiroTripleCritical||resolution.aventureiroTripleCritical?3:2,0,{multiplyNumeric:false});
+    const faces=roll.dice?.[0]?.faces;
+    if(resolution.styleCriticalDice&&faces)roll=new Roll(roll.formula+' + '+resolution.styleCriticalDice+'d'+faces,data);
+    if(resolution.styleCriticalBonus)roll=new Roll(roll.formula+' + '+resolution.styleCriticalBonus,data);
+  }
   if(resolution.swordsmanObjectDice)roll=roll.alter(2,0,{multiplyNumeric:false});
   const extras=[];
   for(const component of extraComponents){let extra=new Roll(component.formula,data);if(critical&&!component.excludeFromCritical||resolution.rokushikiDoubleDice&&!critical)extra=extra.alter(2,0,{multiplyNumeric:false});if(resolution.swordsmanObjectDice)extra=extra.alter(2,0,{multiplyNumeric:false});extras.push({...component,roll:extra});}
@@ -432,6 +457,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if(item.type==='technique'&&!variantId&&actor.getFlag?.('oprpg-native','tecnicaAsId')===item.id){if(resolution.kind==='attack')advantage=true;resolution={...resolution,tecnicaAs:true};}
     if(!resolution.masteryNativeOnly)({activity,resolution}=hakiActivity(masteryCommonSource(item),activity,resolution));
     const sword=swordActivityPlan(item,activity,resolution,{context,options:{...swordsman,throwing,targetActorUUID},resources,releasePrepared});({activity,resolution,resources}=sword);advantage||=sword.advantage;
+    if(blackleg.mode==='parry-counter'&&!targetActorUUID&&game.user?.targets?.size===1)targetActorUUID=[...game.user.targets][0].actor?.uuid??null;
     const leg=blacklegActivityPlan(item,activity,resolution,{context,options:{...blackleg,targetActorUUID},prepare});({activity,resolution}=leg);advantage||=resolution.blacklegAdvantage;
     blacklegCreditPlan(actor,leg,blackleg);
     const guerrilla=guerrilheiroPlan(item,activity,resolution,resources,prepare?{}:guerrilheiro);({activity,resolution,resources}=guerrilla);advantage||=guerrilla.advantage;
@@ -450,7 +476,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if(resolution.masteryTriple){const count=game.user.targets.size,maximum=masteryParameter(actor,'ataque-triplo','targets',3);if(count<1||count>maximum)throw new Error('Marque de um a '+maximum+' alvos para calcular as flechas de Ataque Triplo.');activity.ammunitionCost=Math.max(1,activity.ammunitionCost)*count;resolution.masteryMaximumTargets=count;}
     const ammunition=prepare?null:ammunitionPlan(actor,activity,item);
     const conditions=conditionModifiers(conditionSet(masteryStatuses(actor),{...actor.system.vitality,dead:actor.system.vitalityState.dead}),{kind:"attack",category:item.type});
-    advantage||=conditions.advantage||resolution.fruitAdvantage||resolution.fruitBroad||Boolean(targetActorUUID&&(resolution.fruitAdvantageTarget===targetActorUUID||resolution.fruitBrainTarget===targetActorUUID));disadvantage||=conditions.disadvantage;
+    advantage||=conditions.advantage||resolution.styleAdvantage||resolution.fruitAdvantage||resolution.fruitBroad||Boolean(targetActorUUID&&(resolution.fruitAdvantageTarget===targetActorUUID||resolution.fruitBrainTarget===targetActorUUID));disadvantage||=conditions.disadvantage;
     if(item.type==='weapon'&&swordsmanEffect(actor,'clear'))advantage=true;
     if(item.type==='weapon'&&[...(actor.effects??[])].some(effect=>effect.flags?.['oprpg-native']?.swordsman?.kind==='provoked'&&swordsmanEffect(actor,'provoked')&&effect.flags['oprpg-native'].swordsman.sourceUUID!==targetActorUUID))disadvantage=true;
     const blacklegDisadvantage=resolution.kind==='attack'?blacklegEffect(actor,'next-disadvantage'):null;if(blacklegDisadvantage)disadvantage=true;
@@ -466,7 +492,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     const auraClaim=item.type==='weapon'&&resolution.kind==='attack'&&auraEncounter&&auraItem&&hasIndividuality(targetActor,'aura-assassina')&&individualityState(targetActor).auraEncounter!==auraEncounter?{actorUUID:targetActor.uuid,encounter:auraEncounter}:null;
     if(auraClaim&&targetActor.system.vitality.value===targetActor.system.vitality.max&&classEffectRules(auraItem).some(rule=>rule.kind==='incomingCommonDisadvantage'&&rule.amount>0))disadvantage=true;
     if(targetActor&&item.type==='weapon'&&rokushikiEffect(targetActor,'analysis')?.flags['oprpg-native'].rokushiki.targetUUID===actor.uuid)disadvantage=true;
-    if(targetActor&&item.type==='weapon'&&guerrilheiroEffect(targetActor,'potential-incoming'))advantage=true;
+    if(targetActor&&item.type==='weapon'&&(guerrilheiroEffect(targetActor,'potential-incoming')||lutadorActivePositions(targetActor).includes('descuidado')||samuraiEffect(targetActor,'reckless')))advantage=true;
     if(targetActor){
      if(item.type==='weapon'&&hakiEnabled(targetActor,'antevisao-especial')&&![...(actor.items??[])].some(entry=>entry.type==='hakiTalent'&&entry.system?.hakiTalent?.focus==='observation'&&actor.system.haki?.learned?.includes(entry.uuid)))disadvantage=true;
      if(item.type==='weapon'&&swordsmanEffect(targetActor,'feint'))disadvantage=true;if(item.type==='weapon'&&swordsmanEffect(targetActor,'baki'))advantage=true;if(item.type==='weapon'&&swordsmanEffect(actor,'clear'))advantage=true;if(karateEffect(targetActor,'soshark')?.flags?.['oprpg-native']?.karate.sourceUUID===actor.uuid)advantage=true;const targetConditions=targetAttackModifiers(conditionSet(targetActor.statuses,{...targetActor.system.vitality,dead:targetActor.system.vitalityState?.dead}),{distance:targetDistance,canSeeInvisible});advantage||=targetConditions.advantage;disadvantage||=targetConditions.disadvantage;if(targetCR===null)targetCR=targetActor.system.defense.rating;
@@ -567,7 +593,6 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
       if(item.type==='technique'&&actor.statuses?.has('empowered')&&attack.hit===false){updates['system.power.value']=actor.system.power.value;cost.power=actor.system.power.value;cost.cost=0;}
     }
     if(!prepare&&resolution.autoHit)attack={natural:null,total:0,critical:Boolean(resolution.hakiRoyal),hit:true,automatic:true};
-    if(!prepare&&item.type==='weapon'&&guerrilheiroLevel(actor.system)>=7&&attack?.critical){const po=orderResource(resources,actor.system);po.value=Math.min(po.max,po.value+1);}
     if((prepare||activity.concentration)&&individualityEffect(actor,'zone')&&lifecycle.concentration)lifecycle.extraConcentrations=[...(lifecycle.extraConcentrations??[]),lifecycle.concentration];
     if(prepare)lifecycle.concentration={id:requestId,prepared:true,itemUUID:item.uuid,ownEpoch:context?.ownEpoch??null,trigger:trigger.trim(),activity:copyData(activity),resolution:copyData(resolution),name,activityId};
     else if(activity.concentration)lifecycle.concentration={id:requestId,prepared:false,itemUUID:item.uuid,name};
@@ -585,6 +610,25 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if(item.type==='weapon'&&throwing&&['lanca','tridente'].includes(item.system.identifier)&&hasLearnedTraining(actor,'lanceiro-treinado'))configuredExtra.push({formula:'1d8',type:'piercing',label:'Lanceiro Treinado'});
     if(resolution.blacklegSpectre&&attack)attack.critical=false;
     if(item.system.identifier==='carta-na-manga'&&masteryTrait(actor,'carta-na-manga')){const state=masteryState(actor),every=Math.max(1,masteryParameter(actor,'carta-na-manga','criticalEvery',3)),count=(state.cardAttacks??0)+1;state.cardAttacks=count%every;if(count>=every&&attack&&attack.natural!==1)attack.critical=true;updates['flags.oprpg-native.masteries']=state;}
+    if(attack?.critical&&context?.isOwnTurn&&!throwing&&sword.state?.impetusTurn!==context.ownEpoch){
+      const originalLevel=espadachimLevel(actor.system);
+      const originalStrong=originalLevel>=6||(originalLevel>=3&&espadachimState(actor).grip==='forte');
+      const originalBlades=originalStrong?espadachimWieldedBlades(actor):[];
+      const revisedBlades=swordsmanWielded(actor);
+      let weaponId=null;
+      if(item.type==='weapon'&&!weaponProperties(item).ranged)weaponId=item.id;
+      if(item.type==='technique'&&swordTechnique(item,activity)&&/toque|corpo a corpo/i.test(activity.range??'')){
+        const blades=sword.state?revisedBlades:originalBlades;
+        weaponId=swordsman.weaponId??activity.swordsmanWeaponId??(blades.length===1?blades[0].item.id:null);
+      }
+      if(weaponId){
+        const weapon=revisedBlades.find(entry=>entry.item.id===weaponId)?.item;
+        attack.swordsmanImpetus=Boolean((weapon&&swordsmanGrip(actor,weapon,'strong'))||
+          originalBlades.some(entry=>entry.item.id===weaponId&&!weaponProperties(entry.item).finesse));
+        if(attack.swordsmanImpetus&&sword.state)sword.state.impetusReadyTurn=context.ownEpoch;
+      }
+    }
+    if(context&&!prepare&&item.type==='weapon'&&guerrilheiroLevel(actor.system)>=7&&attack?.critical){const po=orderResource(resources,actor.system);po.value=Math.min(po.max,po.value+1);}
     const firstDie=roll?.dice.find(die=>die.faces===20),firstNatural=firstDie?.results[0]?.result,blacklegFirst=firstNatural?{natural:firstNatural,total:roll.total-attack.natural+firstNatural}:null;
     if(leg.state&&item.type==='weapon'&&context?.isOwnTurn&&blacklegEffect(actor,'diable')&&!prepare){
       const effectId=blacklegEffect(actor,'diable').id;if(leg.state.sequence?.effectId!==effectId)leg.state.sequence={effectId,events:[],hits:0};
@@ -598,7 +642,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     }
     const resolvedExpertise=item.type==='weapon'&&!resolution.blacklegSpectre?resolveWeaponExpertise(item,actor):null;
     const weaponExpertise=resolvedExpertise?{id:resolvedExpertise.id,name:resolvedExpertise.name,description:resolvedExpertise.description,proficient:Boolean(activity.proficient)}:null;
-    const operation={name,...(auraClaim?{individualityAuraClaim:auraClaim}:{}),...(rokushikiLevel(actor.system)?{attackFormula:roll?.formula,attackDisadvantage:disadvantage}:{}),cyborg:{melee:resolution.kind==='attack'&&(item.type==='weapon'?!weaponProperties(item).ranged&&!throwing:/toque|corpo a corpo/i.test(activity.range)),haki:Boolean(actor.system.haki?.active?.some(id=>['endurecimento-ofensivo','emissao-ofensiva','destruicao-interna'].includes(id))),assimilated:Boolean(resolution.cyborgAssimilated)},guerrilheiroPaid:cost.cost,powerPaid:virtualPayment?0:cost.cost,rollData:copyData(actor.getRollData()),damageModifier:resolution.basicDamageModifier??(!expertiseAttack&&resolution.addAttributeToDamage?actor.system.attributes[activity.attribute].modifier:0),blacklegFirst,epoch:context?.globalEpoch??`time:${game.time.worldTime}`,maximizeDamage:!resolution.blacklegSpectre&&item.type==='weapon'&&hakiMaximizesCommonDamage(actor,attack?.natural,attack?.critical),requestId,itemUUID:item.uuid,activityId,activity:copyData(activity),resolution:{...copyData(resolution),...(resolution.kind==='save'||resolution.secondarySaveAttribute?{saveDC:resolution.saveDC??(actor.type==='npc'?actor.system.saveDifficulty:8+actor.system.attributes[activity.attribute].modifier+actor.system.proficiency.bonus)}:{})},attack:copyData(attack),prepared:prepare,damageOnly:expertiseAttack,extraDamageComponents:[...boost.components,...configuredExtra,...hakiDamageComponents(masteryCommonSource(item),activity,resolution)],expertiseIdentifier:resolvedExpertise?.id??(blacklegKick(item)&&blacklegMartial(actor.system)?blacklegExpertise(actor.system):item.system.identifier),...(weaponExpertise?{weaponExpertise}:{}),targetActorUUID,targetDistance,...(sword.state?{swordsman:{type:item.type,cutting:item.type==='weapon'?swordsmanWielded(actor).some(entry=>entry.item.id===item.id):/arma[s]?\s+cortante/i.test(activity.requirements??''),melee:item.type==='weapon'?!throwing&&!weaponProperties(item).ranged:/toque|corpo a corpo/i.test(activity.range??''),postures:Object.keys({ittoryu:1,nitoryu:2,santoryu:3,yontoryu:4,rokutoryu:6,hattoryu:8,kyutoryu:9}).filter(id=>swordsmanPosture(actor,id)),paid:cost.cost,weaponId:item.type==='weapon'?item.id:swordsman.weaponId??activity.swordsmanWeaponId??(swordsmanWielded(actor).length===1?swordsmanWielded(actor)[0].item.id:null)}}:{})};
+    const operation={name,...(auraClaim?{individualityAuraClaim:auraClaim}:{}),...(rokushikiLevel(actor.system)?{attackFormula:roll?.formula,attackDisadvantage:disadvantage}:{}),cyborg:{melee:resolution.kind==='attack'&&(item.type==='weapon'?!weaponProperties(item).ranged&&!throwing:/toque|corpo a corpo/i.test(activity.range)),haki:Boolean(actor.system.haki?.active?.some(id=>['endurecimento-ofensivo','emissao-ofensiva','destruicao-interna'].includes(id))),assimilated:Boolean(resolution.cyborgAssimilated)},guerrilheiroPaid:cost.cost,powerPaid:virtualPayment?0:cost.cost,rollData:copyData(actor.getRollData()),damageModifier:resolution.basicDamageModifier??(!expertiseAttack&&resolution.addAttributeToDamage?actor.system.attributes[activity.attribute].modifier:0),blacklegFirst,epoch:context?.globalEpoch??`time:${game.time.worldTime}`,maximizeDamage:!resolution.blacklegSpectre&&item.type==='weapon'&&hakiMaximizesCommonDamage(actor,attack?.natural,attack?.critical),requestId,itemUUID:item.uuid,activityId,activity:copyData(activity),resolution:{...copyData(resolution),...(resolution.kind==='save'||resolution.secondarySaveAttribute||resolution.targetConditions?.length?{saveDC:resolution.saveDC??(actor.type==='npc'?actor.system.saveDifficulty:8+actor.system.attributes[activity.attribute].modifier+actor.system.proficiency.bonus)}:{})},attack:copyData(attack),prepared:prepare,damageOnly:expertiseAttack,extraDamageComponents:[...boost.components,...configuredExtra,...hakiDamageComponents(masteryCommonSource(item),activity,resolution)],expertiseIdentifier:resolvedExpertise?.id??(blacklegKick(item)&&blacklegMartial(actor.system)?blacklegExpertise(actor.system):item.system.identifier),...(weaponExpertise?{weaponExpertise}:{}),targetActorUUID,targetDistance,...(sword.state?{swordsman:{type:item.type,cutting:item.type==='weapon'?swordsmanWielded(actor).some(entry=>entry.item.id===item.id):/arma[s]?\s+cortante/i.test(activity.requirements??''),melee:item.type==='weapon'?!throwing&&!weaponProperties(item).ranged:/toque|corpo a corpo/i.test(activity.range??''),postures:Object.keys({ittoryu:1,nitoryu:2,santoryu:3,yontoryu:4,rokutoryu:6,hattoryu:8,kyutoryu:9}).filter(id=>swordsmanPosture(actor,id)),paid:cost.cost,weaponId:item.type==='weapon'?item.id:swordsman.weaponId??activity.swordsmanWeaponId??(swordsmanWielded(actor).length===1?swordsmanWielded(actor)[0].item.id:null)}}:{})};
     if(basicRetreatEligible(actor.system,item,activity)){operation.basicRetreat=true;updates['flags.oprpg-native.basicRetreat']={...actor.getFlag('oprpg-native','basicRetreat'),used:true,requestId:operation.requestId};}
     operation.basicTargetCount=new Set([...(game.user?.targets??[])].map(t=>t.actor?.uuid).filter(Boolean)).size;
     if(overload&&actor.getFlag('oprpg-native','basicOverloadReady')&&basicAbility(actor,'superando-limites')&&cost.exhaustion<=3){const {spendBasic}=await import('./basic-services.mjs');spendBasic(actor,'superando-limites',resources);updates['system.exhaustion']=actor.system.exhaustion;updates['flags.oprpg-native.basicOverloadReady']=false;}

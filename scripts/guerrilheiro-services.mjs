@@ -1,6 +1,7 @@
 import {classParameter} from './class-effects.mjs';
 import {actorCommand} from './services.mjs';
-import {guerrilheiroLevel,guerrilheiroPrimary,guerrilheiroState,guerrilheiroEffect,poMaximum,PO_ID,activeAptitude,specialNames} from './guerrilheiro-rules.mjs';
+import {combatContext} from './combat-rules.mjs';
+import {guerrilheiroLevel,guerrilheiroPrimary,guerrilheiroState,guerrilheiroEffect,poMaximum,PO_ID,activeAptitude,specialNames,guerrilheiroArea,guerrilheiroHiddenRange} from './guerrilheiro-rules.mjs';
 import {timedBoundary} from './lifecycle.mjs';
 import {savingThrow,savingThrowInside} from './target-resolution.mjs';
 export function setGuerrilheiroWielding(actor,weapons){
@@ -23,8 +24,8 @@ export function guerrilheiroPlan(item,activity,resolution,resources,options={}){
   for(const key of selected)if(!Object.hasOwn(specialNames,key)||!actor.items.some(item=>item.system.identifier==='guerrilheiro-special-'+key))throw new Error('Efeito de Especialista em Combate não aprendido.');
   if(selected.length===2)reserve(resources,'combinar','Combinar efeitos de Especialista',3,'shortOrLong');
   const grade=activity.guerrilheiroGrade??item.system.grade;
-  if(selected.includes('escondida')&&!/toque|pessoal/i.test(activity.range))activity={...activity,range:activity.range.replace(/\d+(?:[.,]\d+)?/,value=>String(Number(value.replace(',','.'))*2))};
-  if(selected.includes('insistente')){advantage=resolution.kind==='attack';if(resolution.kind==='save')resolution={...resolution,onSave:'half'};}
+  if(selected.includes('escondida'))activity=guerrilheiroHiddenRange(activity);
+  if(selected.includes('insistente')){advantage=resolution.kind==='attack';if(resolution.kind==='save'&&guerrilheiroArea(activity))resolution={...resolution,onSave:'half',guerrilheiroIgnoreEvasion:true};}
   if(selected.includes('otimizada')){if(grade>4)throw new Error('Técnica Otimizada alcança até o 4º grau.');let free=resources.find(row=>row.id==='guerrilheiro:otimizada');if(!free){free={id:'guerrilheiro:otimizada',name:'Técnica Otimizada · uso sem exaustão',value:1,max:1,recovery:'long',source:'guerrilheiro'};resources.push(free);}if(free.value)free.value--;else exhaustion=1;resolution={...resolution,maximizeDamage:true};}
   if(selected.includes('veloz')){if(grade>3||activity.activation!=='powerful')throw new Error('Técnica Veloz exige técnica de ação poderosa de até 3º grau.');extraCost+=Math.floor(grade/2);}
   resolution={...resolution,guerrilheiroSpecial:selected};
@@ -38,6 +39,7 @@ export function guerrilheiroPlan(item,activity,resolution,resources,options={}){
 export async function guerrilheiroActivityEffect(item,operation){
  const actor=item.actor,kind=operation.resolution.guerrilheiroSelf;
  if(kind){const old=guerrilheiroEffect(actor,kind);if(old)await actor.deleteEmbeddedDocuments('ActiveEffect',[old.id]);await actor.createEmbeddedDocuments('ActiveEffect',[guerrilheiroEffectData(actor,kind,{name:item.name,seconds:kind==='seiretsu'?60:6,boundary:kind==='seiretsu'?null:timedBoundary(game.combat,actor,{point:'start'})})]);}
+ if(operation.resolution.guerrilheiroReckless&&operation.attack&&game.combat?.started)await actor.update({'flags.oprpg-native.guerrilheiro':{...guerrilheiroState(actor),recklessTurn:operation.epoch}});
  // Soru's speed lasts the whole turn; only its first-attack advantage is consumed.
  if(item.type==='weapon'){const soru=guerrilheiroEffect(actor,'soru');if(soru)await soru.update({'flags.oprpg-native.guerrilheiro.attackUsed':true});}
 }
@@ -60,6 +62,7 @@ export function performGuerrilheiro(actor,action,{aptitude='',unarmed=[],safeSte
   if(!actor.isOwner)throw new Error('Sem permissão sobre esta ficha.');
   const level=guerrilheiroLevel(actor.system);if(!level&&action!=='support-die')throw new Error('Adquira Guerrilheiro primeiro.');
   const operations=actor.getFlag('oprpg-native','operations')??[];if(operations.includes(requestId))return {duplicate:true};
+  const context=combatContext(game.combat,actor);
   const state=guerrilheiroState(actor),resources=structuredClone(actor.system.resources),po=level>=6?orderResource(resources,actor.system):null;let effect=null,roll=null;
   const target=targetUUID?await fromUuid(targetUUID):actor;
   if(target?.documentName!=='Actor'||!target.isOwner||target.type==='ship')throw new Error('Selecione uma criatura sob seu controle ou peça ao Narrador para aplicar.');
@@ -68,16 +71,21 @@ export function performGuerrilheiro(actor,action,{aptitude='',unarmed=[],safeSte
    if(aptitude&&!learnedAptitudes(actor).includes(aptitude)&&!(aptitude==='suprema'&&level>=11))throw new Error('Aptidão não aprendida.');
    if(!Array.isArray(unarmed)||new Set(unarmed).size!==unarmed.length||unarmed.length>(level>=11?3:level>=5?2:1)||unarmed.some(key=>!Object.hasOwn(effectNames,key)))throw new Error('Escolha efeitos desarmados diferentes dentro do limite do nível.');
    Object.assign(state,{aptitude,unarmed,safeStep:Boolean(safeStep),reckless:Boolean(reckless)});
-  }else if(action==='encounter'){if(!po)throw new Error('Ordens Táticas exige nível 6.');po.value=level>=15?3:0;for(const row of resources)if(['guerrilheiro:ordem-recuperacao','guerrilheiro:galaxy'].includes(row.id))row.value=row.max;
+  }else if(action==='encounter'){if(context)throw new Error('O encontro atual já acompanha os Pontos de Ordem e os usos automaticamente.');if(!po)throw new Error('Ordens Táticas exige nível 6.');po.value=level>=15?3:0;for(const row of resources)if(['guerrilheiro:ordem-recuperacao','guerrilheiro:galaxy'].includes(row.id))row.value=row.max;
   }else if(action==='order-point'){if(!po)throw new Error('Ordens Táticas exige nível 6.');po.value=Math.min(po.max,po.value+1);
   }else if(action==='spend-order'){if(level<11||!po||!Number.isInteger(amount)||amount<1||po.value<amount)throw new Error('Pontos de Ordem insuficientes.');po.value-=amount;
   }else if(action==='order-recover'){
    if(level<6||!['power','vitality'].includes(mode))throw new Error('Escolha PV ou PP para a ordem.');reserve(resources,'ordem-recuperacao','Ordens · recuperação em vez de PO',5,'none');roll=await rollToChat(actor,mode==='power'?'2d10':'5d10','Ordem cumprida · '+(mode==='power'?'PP':'PV'));await target.update({['system.'+mode+'.value']:Math.min(target.system[mode].max,target.system[mode].value+roll.total)});
-  }else if(action==='tactical'){if(level<14)throw new Error('Ação Tática exige nível 14.');reserve(resources,'tactical','Ação Tática',3,'long');
+  }else if(action==='tactical'){
+   if(level<14)throw new Error('Ação Tática exige nível 14.');
+   const round=context?`${context.encounter}:${context.round}`:null;
+   if(round&&state.tacticalRound===round)throw new Error('Ação Tática só pode ser usada uma vez por rodada.');
+   reserve(resources,'tactical','Ação Tática',3,'long');
+   state.tacticalRound=round;
   }else if(action==='super'){
    if(level<19)throw new Error('Super Soldado exige nível 19.');if(guerrilheiroEffect(actor,'super'))throw new Error('Super Soldado já está ativo.');reserve(resources,'super','Super Soldado',1,'shortOrLong');effect=guerrilheiroEffectData(actor,'super',{name:'Super Soldado',seconds:300});
   }else if(action==='end-super'){const current=guerrilheiroEffect(actor,'super');if(current)await actor.deleteEmbeddedDocuments('ActiveEffect',[current.id]);if(actor.system.exhaustion>=6)await actor.update({'system.vitality.value':0});
-  }else if(action==='regenerate'){await regenerateSoldierInside(actor);
+  }else if(action==='regenerate'){if(context)throw new Error('Em combate, Super Soldado recupera PV e PP automaticamente no início do seu turno.');await regenerateSoldierInside(actor);return {action};
   }else if(action==='galaxy'){
    if(level<11)throw new Error('Galaxy Revolution exige nível 11.');reserve(resources,'galaxy','Galaxy Revolution',1,'none');
    const recipients=[...new Set([actor.uuid,...targets])];for(const uuid of recipients){const recipient=await fromUuid(uuid);if(!recipient?.isOwner||recipient.type==='ship')throw new Error('Os aliados devem estar sob seu controle ou do Narrador.');}

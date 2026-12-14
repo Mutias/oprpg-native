@@ -1,11 +1,17 @@
 import {swordsmanLevel,swordsmanWielded,swordsmanAura,swordsmanLearned,swordsmanState,swordsmanEffect,swordTechnique,stolenSwordTechnique,swordsmanGrip} from './swordsman-rules.mjs';
+import {combatContext} from './combat-rules.mjs';
+const apogeeField=(actor,item,activity,selected='double')=>{
+ if(swordsmanLevel(actor.system)<15||item.type!=='technique'||!swordTechnique(item,activity)||/toque/i.test(activity.range??'')||!/\d/.test(activity.range??''))return '';
+ const options=[['double','Dobrar'],['normal','Manter'],['short','Reduzir para até 3 m']];
+ return '<label>Alcance de Apogeu<select name="sword-apogeeRange">'+options.map(([key,label])=>'<option value="'+key+'"'+(selected===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+};
 const esc=value=>foundry.utils.escapeHTML(String(value??''));
 const fieldOf=(fields,name)=>fields?.namedItem?.(name)??fields?.[name]??null;
 const check=(name,label,checked=false,disabled=false)=>`<label class="op-checkbox"><input type="checkbox" name="sword-${name}" ${checked?'checked':''}${disabled?' disabled':''}> ${label}</label>`;
 export function hasSwordTechniqueModifications(item,selected=null){
  const actor=item?.actor,level=swordsmanLevel(actor?.system);
  const activity=selected?.activity??item?.system?.activity;
- return Boolean(level>=14&&swordTechnique(item,activity));
+ return Boolean(level&&swordTechnique(item,activity)&&(level>=10||swordsmanWielded(actor).length>1||swordsmanAura(actor,'dragao')||swordsmanAura(actor,'leao')||selected?.resolution?.swordsmanShield));
 }
 export function swordTechniqueModFields(item,selected=null,options={}){
  if(!hasSwordTechniqueModifications(item,selected))return '';
@@ -17,7 +23,7 @@ export function swordTechniqueModFields(item,selected=null,options={}){
  const canDemonic=['attack','save'].includes(resolution.kind);
  const demonFormCovers=demonActive&&['slashing','piercing'].includes(resolution.damageType);
  const highlight=[];
- if(canDemonic){
+ if(level>=14&&canDemonic){
   highlight.push(check('demonic','Aura Demoníaca pontual (+2 PP) · vantagem no ataque e desvantagem na salvaguarda',Boolean(saved.demonic)));
   if(demonActive)highlight.push(`<p class="op-tech-mod-note op-tech-mod-badge">${demonFormCovers?'Forma Aura Demoníaca ativa · vantagem no ataque e desvantagem na salvaguarda já concedidas sem custo extra.':'Forma Aura Demoníaca ativa (+1d10; em dano não Cortante/Perfurante, marque acima para aplicar vantagem/desvantagem por +2 PP).'}</p>`);
  }else if(demonActive){
@@ -34,7 +40,7 @@ export function swordTechniqueModFields(item,selected=null,options={}){
   highlight.push(check('lion',`Aura do Leão · converter dano para Psíquico (${lionRemaining}/3 usos por descanso longo)`,lionRemaining>0&&Boolean(saved.lion),lionRemaining<=0));
   highlight.push(`<label>Conversão da Aura do Leão<select name="sword-lionMode"${lionRemaining<=0?' disabled':''}><option value="all" ${lionMode==='all'?'selected':''}>Todo o dano</option><option value="partial" ${lionMode==='partial'?'selected':''}>Parte do dano · informar parcela ao aplicar</option></select></label>`);
  }
- const extras=[];
+ const extras=[apogeeField(actor,item,activity,saved.apogeeRange)].filter(Boolean);
  if(level>=10&&item.type==='technique'&&Boolean(activity.damageFormula?.trim())&&!stolenSwordTechnique(item)){
   const extraRemaining=actor.system?.resources?.find(r=>r.id==='espadachim:own-extra')?.value??3;
   const bonusDice=Math.floor((actor.system?.proficiency?.bonus??2)/2);
@@ -72,8 +78,10 @@ export function readSwordTechniqueMod(fields,fallback={}){
 export function swordActivityFields(item,selected,options={}){
  const actor=item.actor,level=swordsmanLevel(actor.system);if(!level)return '';
  const wielded=swordsmanWielded(actor),technique=swordTechnique(item,selected.activity),common=item.type==='weapon'&&wielded.some(entry=>entry.item.id===item.id),state=swordsmanState(actor);let fields='';
+ fields+=apogeeField(actor,item,selected.activity,options.swordsman?.apogeeRange);
+ const context=combatContext(globalThis.game?.combat,actor);
  if(technique)fields+=`<label>Arma usada na técnica<select name="sword-weaponId" required>${wielded.length>1?'<option value="">Escolha a arma</option>':''}${wielded.map(entry=>`<option value="${esc(entry.item.id)}" ${options.swordsman?.weaponId===entry.item.id?'selected':''}>${esc(entry.item.name)}</option>`).join('')}</select></label>`;
- if(common){const modes=[['normal','Ataque normal']];if(swordsmanGrip(actor,item,'gentle'))modes.push(['rapidez','Rapidez · ataque com ação bônus']);if(swordsmanGrip(actor,item,'strong'))modes.push(['impeto','Ímpeto · após crítico, uma vez no próprio turno']);if(swordsmanLearned(actor,'contra-atacar'))modes.push(['counter','Contra-Atacar · reação, antes do ataque recebido']);if(swordsmanAura(actor,'tigre'))modes.push(['tiger','Caçada Selvagem · reação contra inimigo fugindo']);fields+=`<label>Forma de ataque<select name="sword-attackMode">${modes.map(([id,label])=>`<option value="${id}" ${options.swordsman?.attackMode===id?'selected':''}>${label}</option>`).join('')}</select></label>`;if(level>=8)fields+=check('opening','Ativar Leitura de Aberturas se este ataque errar',true);}
+ if(common){const modes=[['normal','Ataque normal']];if(swordsmanGrip(actor,item,'gentle'))modes.push(['rapidez','Rapidez · ataque com ação bônus']);if(context?.isOwnTurn&&state.impetusReadyTurn===context.ownEpoch&&state.impetusTurn!==context.ownEpoch&&swordsmanGrip(actor,item,'strong'))modes.push(['impeto','Ímpeto · após crítico, uma vez no próprio turno']);if(swordsmanLearned(actor,'contra-atacar'))modes.push(['counter','Contra-Atacar · reação, antes do ataque recebido']);if(swordsmanAura(actor,'tigre'))modes.push(['tiger','Caçada Selvagem · reação contra inimigo fugindo']);fields+=`<label>Forma de ataque<select name="sword-attackMode">${modes.map(([id,label])=>`<option value="${id}" ${options.swordsman?.attackMode===id?'selected':''}>${label}</option>`).join('')}</select></label>`;if(level>=8)fields+=check('opening','Ativar Leitura de Aberturas se este ataque errar',true);}
  if(technique&&item.type==='technique'&&['attack','save'].includes(selected.resolution.kind)){
   if(level>=10&&!stolenSwordTechnique(item))fields+=check('extraDice',`Adicionar ${Math.floor(actor.system.proficiency.bonus/2)} dados próprios · 3 usos por descanso longo`);
   if(swordsmanAura(actor,'dragao')&&(selected.activity.swordsmanGrade??item.system.grade)<=4)fields+=check('dragon',`Dragão · dano máximo; ${(state.dragonUses??0)===0?1:2} nível(is) de exaustão`);
@@ -89,7 +97,7 @@ export function swordActivityFields(item,selected,options={}){
 }
 export function readSwordActivity(fields){
  const result={};for(const key of ['extraDice','dragon','demonic','swift','lion','honorReaction'])result[key]=fieldOf(fields,'sword-'+key)?.checked??false;
- for(const key of ['weaponId','attackMode','defenseAgainst','objectMaterial','lionMode']){const field=fieldOf(fields,'sword-'+key);if(field)result[key]=field.value;}
+ for(const key of ['weaponId','attackMode','defenseAgainst','objectMaterial','lionMode','apogeeRange']){const field=fieldOf(fields,'sword-'+key);if(field)result[key]=field.value;}
  for(const key of ['shieldDice']){const field=fieldOf(fields,'sword-'+key);if(field)result[key]=Number(field.value);}
  const opening=fieldOf(fields,'sword-opening');if(opening)result.opening=opening.checked;return result;
 }

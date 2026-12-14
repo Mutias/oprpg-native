@@ -1,6 +1,7 @@
 import {individualitiesDialog} from './individuality-ui.mjs';
 import {professionBenefit} from './profession-services.mjs';
-import {hasIndividuality} from './individuality-rules.mjs';
+import {hasIndividuality,individualityMetadata} from './individuality-rules.mjs';
+import {removeIndividualityItem} from './individuality-services.mjs';
 import {SPECIALIZATIONS} from './rokushiki-rules.mjs';
 import {effectNames} from './guerrilheiro-rules.mjs';
 import {bookDescription} from './book-descriptions.mjs';
@@ -11,11 +12,11 @@ import {choiceCards} from './classic-dialogs.mjs';
 import {ATTRIBUTES} from './rules.mjs';
 import {SKILLS,DAMAGE_TYPES} from './engine.mjs';
 import {speciesFamilies,levelOptions} from './selection-options.mjs';
-import {levelSteps,levelPlan,trainingQuote,primaryStyle,dependentChoices,validateChoices,automaticChoices,advancementMode,advancementModes,isAttributeIncrease,usedBasicReplacements,filterAvailableSkillOptions} from './advancement.mjs';
+import {displayStyleName,levelSteps,levelPlan,trainingQuote,primaryStyle,dependentChoices,validateChoices,automaticChoices,advancementMode,advancementModes,isAttributeIncrease,usedBasicReplacements,filterAvailableSkillOptions} from './advancement.mjs';
 import {basicHitDie} from './basic-rules.mjs';
 import {promptPendingRuleBreaker} from './basic-services.mjs';
 import {availableTrainingPoints} from './training-sources.mjs';
-import {CATALOG,resolveContent,advanceStyle,applyOrigin,learnTraining,synchronizeCulturalPoints,removeOrigin,registerExistingStyles,resolvePendingAdvancement} from './progression-services.mjs';
+import {CATALOG,resolveContent,advanceStyle,applyOrigin,learnTraining,synchronizeCulturalPoints,removeOrigin,removeTraining,registerExistingStyles,resolvePendingAdvancement,revertLevelQuote,revertLastLevel} from './progression-services.mjs';
 import {SPECIES_SIZES,SPECIES_RARES,RACIAL_BENEFITS,SPECIES_DIFFICULTIES,speciesSteps,speciesSelection,speciesBaseStats,mixedBenefitOptions,speciesFamily} from './species-rules.mjs';
 import {composeMixedSpecies} from './species-specials.mjs';
 import {ZOAN_TRAITS} from './zoan-traits.mjs';
@@ -124,7 +125,7 @@ export async function speciesPicker(){
 }
 export async function levelPicker(actor){
  const content=availableContent('style');
- for(const item of actor.items.filter(item=>item.type==='style'&&CATALOG.some(entry=>entry.type==='style'&&entry.system.identifier===item.system.identifier)))if(item.uuid&&!content.some(entry=>entry.uuid===item.uuid))content.unshift({uuid:item.uuid,name:item.name,identifier:item.system.identifier});
+ for(const item of actor.items.filter(item=>item.type==='style'&&CATALOG.some(entry=>entry.type==='style'&&entry.system.identifier===item.system.identifier)))if(item.uuid&&!content.some(entry=>entry.uuid===item.uuid))content.unshift({...content.find(entry=>entry.identifier===item.system.identifier),uuid:item.uuid,name:displayStyleName(item.name),identifier:item.system.identifier});
  const options=levelOptions(actor.system,content,{multiStyle:game.settings.get('oprpg-native','multiStyle')});
  const existing=options.filter(option=>option.existing),fresh=options.filter(option=>!option.existing);
  const markup=entries=>entries.map(option=>`<option value="${esc(option.uuid)}">${esc(option.label)}</option>`).join('');
@@ -160,7 +161,7 @@ export async function advanceDialog(actor,selectedStyle=null) {
   let result;
   if(firstPage||hpMethod==='record'||plan.steps.some(step=>['attribute','skill','skillMultiplier'].includes(step.kind)||!automaticChoices(step))){
    const read=root=>{const form=root.querySelector('form'),attributeModes=readAttributeModes(root),effective=levelSteps(actor.system,style,{multiStyle,attributeModes});return {choices:readChoices(form,effective.steps),attributeModes,target:Number(form.elements.targetLevel?.value??target),hpMethod:form.elements.hpMethod.value,hpRoll:plan.first?die:Number(form.elements.hpRoll.value)};};
-   result=await prompt({window:{title:`Evoluir · ${style.name} · nível ${plan.next}${target?' de '+target:''}`},render:(_e,app)=>{bindAttributeModes(app.element,plan.steps,actor.system);const form=app.element.querySelector('form'),refresh=()=>{form.querySelector('.op-hp-record').hidden=form.elements.hpMethod.value!=='record'||plan.first;form.elements.hpRoll.required=form.elements.hpMethod.value==='record'&&!plan.first;};form.elements.hpMethod.addEventListener('change',refresh);refresh();},content:`<div class="op-flow-summary"><span>Personagem <b>${plan.next}</b></span><span>${esc(style.name)} <b>${plan.styleLevel}</b></span><span>Constituição nos PV <b>+${constitution}</b></span></div>${firstPage?`${plan.next===20?'<p>Destino: nível de personagem <strong>20</strong>.</p><input type="hidden" name="targetLevel" value="20">':`<label>Evoluir até o nível de personagem<select name="targetLevel">${Array.from({length:21-plan.next},(_,i)=>plan.next+i).map(level=>`<option value="${level}">${level}</option>`).join('')}</select></label>`}<p class="op-hint">Todos os níveis serão recebidos neste estilo. Ganhos automáticos não exigem escolhas; as decisões de cada nível aparecem quando necessárias. Se cancelar no meio, os níveis já confirmados permanecem.</p>`:''}${plan.first&&style.system.initialEquipmentNote?`<p class="op-hint">${esc(style.system.initialEquipmentNote)}</p>`:''}${choiceMarkup(plan.steps,{system:actor.system})}<fieldset class="op-choice"><legend>${plan.first?'PV dos níveis seguintes':'Pontos de Vida'}</legend>${plan.first?`<p>Primeiro nível: Dado de Vida máximo (${die}).</p>`:''}<label>Método<select name="hpMethod">${[['roll','Rolar 1d'+die],['average','Média fixa: '+(Math.floor(die/2)+1)],['record','Registrar resultado já rolado']].map(([key,label])=>`<option value="${key}" ${hpMethod===key?'selected':''}>${label}</option>`).join('')}</select></label><label class="op-hp-record">Resultado já rolado<input type="number" name="hpRoll" min="1" max="${die}" value="1"></label></fieldset><p class="op-hint">A Constituição entra no cálculo total. Evoluir não cura PV nem repõe PP.</p>`,validate:value=>{if(!Number.isInteger(value.target)||value.target<plan.next||value.target>20)throw new Error('Escolha um nível de destino entre o próximo nível e 20.');validateChoices(levelSteps(actor.system,style,{multiStyle,attributeModes:value.attributeModes}).steps,value.choices,actor.system);if(value.hpMethod==='record'&&!plan.first&&(!Number.isInteger(value.hpRoll)||value.hpRoll<1||value.hpRoll>die))throw new Error('Informe um resultado válido do Dado de Vida.');},ok:{label:firstPage?'Aplicar e continuar':'Confirmar nível '+plan.next,callback:(_e,_b,app)=>read(app.element)}});
+   result=await prompt({window:{title:`Evoluir · ${style.name} · nível ${plan.next}${target?' de '+target:''}`},render:(_e,app)=>{bindAttributeModes(app.element,plan.steps,actor.system);const form=app.element.querySelector('form'),refresh=()=>{form.querySelector('.op-hp-record').hidden=form.elements.hpMethod.value!=='record'||plan.first;form.elements.hpRoll.required=form.elements.hpMethod.value==='record'&&!plan.first;};form.elements.hpMethod.addEventListener('change',refresh);refresh();},content:`<div class="op-flow-summary"><span>Personagem <b>${plan.next}</b></span><span>${esc(displayStyleName(style.name))} <b>${plan.styleLevel}</b></span><span>Constituição nos PV <b>+${constitution}</b></span></div>${firstPage?`${plan.next===20?'<p>Destino: nível de personagem <strong>20</strong>.</p><input type="hidden" name="targetLevel" value="20">':`<label>Evoluir até o nível de personagem<select name="targetLevel">${Array.from({length:21-plan.next},(_,i)=>plan.next+i).map(level=>`<option value="${level}">${level}</option>`).join('')}</select></label>`}<p class="op-hint">Todos os níveis serão recebidos neste estilo. Ganhos automáticos não exigem escolhas; as decisões de cada nível aparecem quando necessárias. Se cancelar no meio, os níveis já confirmados permanecem.</p>`:''}${plan.first&&style.system.initialEquipmentNote?`<p class="op-hint">${esc(style.system.initialEquipmentNote)}</p>`:''}${choiceMarkup(plan.steps,{system:actor.system})}<fieldset class="op-choice"><legend>${plan.first?'PV dos níveis seguintes':'Pontos de Vida'}</legend>${plan.first?`<p>Primeiro nível: Dado de Vida máximo (${die}).</p>`:''}<label>Método<select name="hpMethod">${[['roll','Rolar 1d'+die],['average','Média fixa: '+(Math.floor(die/2)+1)],['record','Registrar resultado já rolado']].map(([key,label])=>`<option value="${key}" ${hpMethod===key?'selected':''}>${label}</option>`).join('')}</select></label><label class="op-hp-record">Resultado já rolado<input type="number" name="hpRoll" min="1" max="${die}" value="1"></label></fieldset><p class="op-hint">A Constituição entra no cálculo total. Evoluir não cura PV nem repõe PP.</p>`,validate:value=>{if(!Number.isInteger(value.target)||value.target<plan.next||value.target>20)throw new Error('Escolha um nível de destino entre o próximo nível e 20.');validateChoices(levelSteps(actor.system,style,{multiStyle,attributeModes:value.attributeModes}).steps,value.choices,actor.system);if(value.hpMethod==='record'&&!plan.first&&(!Number.isInteger(value.hpRoll)||value.hpRoll<1||value.hpRoll>die))throw new Error('Informe um resultado válido do Dado de Vida.');},ok:{label:firstPage?'Aplicar e continuar':'Confirmar nível '+plan.next,callback:(_e,_b,app)=>read(app.element)}});
   }else result={choices:readChoices(null,plan.steps),attributeModes:{},hpMethod,hpRoll:die,target};
   if(!result){if(completed.length)ui.notifications.info(`Evolução interrompida. Os níveis confirmados foram mantidos: personagem no nível ${actor.system.progression.level}.`);return;}
   if(!warnedPre){
@@ -181,12 +182,12 @@ export async function advanceDialog(actor,selectedStyle=null) {
  }while(actor.system.progression.level<target);
  await promptPendingRuleBreaker(actor);
  const pending=actor.system.progression.receipts.reduce((sum,row)=>sum+(row.pending?.length??0),0);
- return foundry.applications.api.DialogV2.prompt({classes:['oprpg-native','op-dialog','op-flow'],position:{width:650},window:{title:'Evolução concluída'},content:`<p><strong>${esc(style.name)}</strong> · personagem no nível <strong>${actor.system.progression.level}</strong>.</p><p>PV máximos: <strong>${actor.system.vitality.max}</strong>. ${pending?`${pending} escolha(s) pendente(s): Progressão → Resolver escolhas pendentes.`:''}</p>${completed.map(receipt=>`<details class="op-choice" open><summary>Nível ${receipt.level} · ganhos recebidos</summary><ul><li>Dado de Vida para PV: ${receipt.hpRoll} + Constituição</li>${receipt.benefits.map(benefit=>`<li>${esc(benefit.kind==='attribute'?(ATTRIBUTES[benefit.key]+' +'+benefit.amount):benefit.kind==='item'?(contentReference(benefit.key)?.name??benefit.key):benefit.kind==='skill'?('Perícia: '+SKILLS[benefit.key].label):benefit.kind==='save'?('Salvaguarda: '+ATTRIBUTES[benefit.key]):benefit.key)}</li>`).join('')}${receipt.pending?.map(step=>`<li>${step.count*step.amount} ponto(s) de ${esc(step.label)}: distribuição pendente</li>`).join('')??''}</ul></details>`).join('')}`,ok:{label:'Concluir',callback:()=>completed}});
+ return foundry.applications.api.DialogV2.prompt({classes:['oprpg-native','op-dialog','op-flow'],position:{width:650},window:{title:'Evolução concluída'},content:`<p><strong>${esc(displayStyleName(style.name))}</strong> · personagem no nível <strong>${actor.system.progression.level}</strong>.</p><p>PV máximos: <strong>${actor.system.vitality.max}</strong>. ${pending?`${pending} escolha(s) pendente(s): Progressão → Resolver escolhas pendentes.`:''}</p>${completed.map(receipt=>`<details class="op-choice" open><summary>Nível ${receipt.level} · ganhos recebidos</summary><ul><li>Dado de Vida para PV: ${receipt.hpRoll} + Constituição</li>${receipt.benefits.map(benefit=>`<li>${esc(benefit.kind==='attribute'?(ATTRIBUTES[benefit.key]+' +'+benefit.amount):benefit.kind==='item'?(contentReference(benefit.key)?.name??benefit.key):benefit.kind==='skill'?('Perícia: '+SKILLS[benefit.key].label):benefit.kind==='save'?('Salvaguarda: '+ATTRIBUTES[benefit.key]):benefit.key)}</li>`).join('')}${receipt.pending?.map(step=>`<li>${step.count*step.amount} ponto(s) de ${esc(step.label)}: distribuição pendente</li>`).join('')??''}</ul></details>`).join('')}`,ok:{label:'Concluir',callback:()=>completed}});
 }
 export async function pendingAdvancementDialog(actor){
  const pending=actor.system.progression.receipts.flatMap(receipt=>(receipt.pending??[]).map(step=>({receipt,step,key:receipt.id+'|'+step.id})));
  if(!pending.length){ui.notifications.info('Nenhuma escolha pendente.');return;}
- const key=pending.length===1?pending[0].key:await prompt({window:{title:'Escolhas pendentes'},content:`<label>Qual escolha concluir<select name="pending">${pending.map(({key,receipt,step})=>`<option value="${esc(key)}">Nível ${receipt.level} · ${esc(receipt.name)} · ${esc(step.label)} (${step.count*step.amount} pontos)</option>`).join('')}</select></label>`,ok:{label:'Continuar',callback:(_e,_b,app)=>app.element.querySelector('[name=pending]').value}});
+ const key=pending.length===1?pending[0].key:await prompt({window:{title:'Escolhas pendentes'},content:`<label>Qual escolha concluir<select name="pending">${pending.map(({key,receipt,step})=>`<option value="${esc(key)}">Nível ${receipt.level} · ${esc(displayStyleName(receipt.name))} · ${esc(step.label)} (${step.count*step.amount} pontos)</option>`).join('')}</select></label>`,ok:{label:'Continuar',callback:(_e,_b,app)=>app.element.querySelector('[name=pending]').value}});
  const entry=pending.find(entry=>entry.key===key);if(!entry)return;
  const {receipt,step}=entry;
  const result=await prompt({window:{title:`Distribuir pontos · nível ${receipt.level}`},render:(_e,app)=>bindAttributeModes(app.element,[step],actor.system),content:choiceMarkup([step],{system:actor.system}),validate:result=>{const chosen=advancementMode(actor.system,step,result.mode);if(chosen)validateChoices([chosen],result.choices,actor.system);},ok:{label:'Aplicar escolha',callback:(_e,_b,app)=>{const mode=readAttributeModes(app.element)[step.id],chosen=advancementMode(actor.system,step,mode);return {mode,choices:chosen?readChoices(app.element.querySelector('form'),[chosen]):{}};}}});
@@ -205,11 +206,238 @@ export async function trainingDialog(actor,selected=null) {
  const confirm=await foundry.applications.api.DialogV2.confirm({classes:['oprpg-native','op-dialog','op-flow'],window:{title:'Confirmar treinamento'},content:`<h3>${esc(item.name)}</h3><div class="op-flow-summary"><span>Custo original <b>${item.system.training.cost} PT</b></span><span>Custo final <b>${quote.cost} PT</b></span><span>Tempo final <b>${options.immediate?'Conclusão imediata':quote.days+' dias'}</b></span></div><fieldset class="op-choice"><legend>Requisitos e benefícios</legend><p>${quote.ignoreRequirements?"Requisitos dispensados pelo benefício indicado.":"Requisitos de aprendizado conferidos."} ${quote.tutorRequired?"Tutor exigido.":"Tutor não exigido."}</p></fieldset>${quote.sources.length?`<p>Benefício concedido por ${quote.sources.map(esc).join(', ')}.${quote.ignoreRequirements?' Requisitos dispensados.':''}</p>`:''}<p>Saldo após aquisição: ${availableTrainingPoints(actor.system.training)-quote.cost} PT.</p>`});
  if(confirm)await learnTraining(actor,item,options.choices,options);
 }
+export async function revertLevelDialog(actor){
+ if(!actor?.isOwner)throw new Error('Sem permissão.');
+ const quote=revertLevelQuote(actor);
+ if(!quote.canRevert){
+  const items=[];
+  if(quote.pa.deficit>0){
+   const poolNotes=[];
+   if(quote.pa.commonDeficit>0)poolNotes.push(`comuns: faltam ${quote.pa.commonDeficit}`);
+   if(quote.pa.additionalDeficit>0)poolNotes.push(`adicionais: faltam ${quote.pa.additionalDeficit}`);
+   const extra=poolNotes.length>1||quote.pa.additionalDeficit>0?` (${poolNotes.join('; ')})`:'';
+   items.push(`<li>Precisa tirar <strong>${quote.pa.deficit} ponto(s) de PA</strong> — recebeu ${quote.pa.received} PA neste nível e tem ${quote.pa.available} PA disponíveis no momento${extra}.</li>`);
+  }
+  if(quote.pt.deficit>0){
+   items.push(`<li>Precisa tirar <strong>${quote.pt.deficit} PT</strong> — recebeu ${quote.pt.received} PT neste nível e tem ${quote.pt.available} PT disponíveis no momento.</li>`);
+  }
+  await foundry.applications.api.DialogV2.prompt({
+   classes:['oprpg-native','op-dialog','op-flow'],
+   position:{width:520},
+   window:{title:'Pontos insuficientes para reverter nível'},
+   content:`<div class="op-flow-summary"><span>Estilo <b>${esc(displayStyleName(quote.styleName))}</b></span><span>Nível <b>${quote.fromLevel}</b></span></div><p>Não é possível reverter este nível porque parte dos pontos recebidos já foi gasta:</p><ul>${items.join('')}</ul><p class="op-hint">Remova talentos de Haki e/ou treinamentos para liberar os pontos em falta e tente novamente.</p>`,
+   ok:{label:'Entendi'}
+  });
+  return null;
+ }
+ const levelLabel=quote.fromLevel===1&&!quote.stylesAfter.length?'1 (remover estilo)':`${quote.fromLevel} → ${quote.toLevel}`;
+ const details=[
+  `<li>Itens/benefícios deste nível removidos: <strong>${quote.itemIds.length}</strong></li>`,
+  `<li>Dado de Vida retirado dos PV: <strong>${quote.receipt.hpRoll} + Constituição</strong></li>`
+ ];
+ if(quote.pt.received>0)details.push(`<li>PT restituídos: <strong>−${quote.pt.received} PT</strong></li>`);
+ if(quote.pa.received>0)details.push(`<li>PA restituídos: <strong>−${quote.pa.received} PA</strong></li>`);
+ if(quote.startingWealthFlag&&quote.startingWealthAmount>0)details.push(`<li>Equipamento inicial restituído: <strong>−${quote.startingWealthAmount} Bellys</strong></li>`);
+ const confirmed=await foundry.applications.api.DialogV2.confirm({
+  classes:['oprpg-native','op-dialog','op-flow'],
+  position:{width:520},
+  window:{title:`Reverter ${quote.fromLevel}º nível`},
+  content:`<div class="op-flow-summary"><span>Estilo <b>${esc(displayStyleName(quote.styleName))}</b></span><span>Nível <b>${levelLabel}</b></span></div><p>Todas as escolhas e ganhos registrados neste nível serão retirados da ficha:</p><ul>${details.join('')}</ul><p class="op-hint">Atributos, perícias, PV e histórico deste nível serão revertidos automaticamente.</p>`,
+  yes:{label:'Reverter nível'},
+  no:{label:'Cancelar'}
+ });
+ if(!confirmed)return null;
+ await revertLastLevel(actor);
+ ui.notifications.info(quote.fromLevel===1&&!quote.stylesAfter.length?`1º nível de ${displayStyleName(quote.styleName)} revertido.`:`Nível ${quote.fromLevel} revertido; personagem retornou ao nível ${quote.toLevel}.`);
+ return quote;
+}
+function collectReversibleEntries(actor){
+ const entries=[];
+ for(const item of actor.items){
+  if(item.type==='training'&&item.system.training?.state!=='unlearned'){
+   const cost=Number(item.system.training?.paidCost)||0;
+   entries.push({key:`training:${item.id}`,kind:'training',id:item.id,category:'Treinamento',name:item.name,impact:cost>0?`Devolve ${cost} PT disponíveis na ficha e remove os efeitos do treinamento.`:'Remove o treinamento e seus efeitos da ficha.'});
+  }
+  const meta=item.type==='personalization'&&individualityMetadata(item);
+  if(meta&&!item.getFlag?.('oprpg-native','masteryGift')&&(!item.getFlag?.('oprpg-native','gmGranted')||game.user?.isGM)){
+   entries.push({key:`individuality:${item.id}`,kind:'individuality',id:item.id,category:meta.kind==='flaw'?'Defeito':'Singularidade',name:item.name,impact:'Remove esta singularidade/defeito e seus efeitos da ficha.'});
+  }
+ }
+ for(const receipt of actor.system.progression.receipts){
+  if(['species','background','profession'].includes(receipt.kind)){
+   const category=receipt.kind==='species'?'Raça':receipt.kind==='background'?'Antecedente':'Profissão';
+   entries.push({key:`origin:${receipt.id}`,kind:'origin',id:receipt.id,category,name:receipt.name,impact:'Remove os aumentos, benefícios e itens concedidos por esta origem para substituição.'});
+  }
+ }
+ return entries;
+}
+async function revertProgressionEntryDialog(actor,entry){
+ if(!entry)return null;
+ const confirmed=await foundry.applications.api.DialogV2.confirm({
+  classes:['oprpg-native','op-dialog','op-flow'],
+  position:{width:480},
+  window:{title:`Reverter ${entry.category}`},
+  content:`<div class="op-flow-summary"><span>Tipo <b>${esc(entry.category)}</b></span><span>Item <b>${esc(entry.name)}</b></span></div><p>${esc(entry.impact)}</p><p class="op-hint">Esta ação remove o registro e os benefícios vinculados diretamente da ficha.</p>`,
+  yes:{label:'Reverter item'},
+  no:{label:'Cancelar'}
+ });
+ if(!confirmed)return null;
+ if(entry.kind==='training'){
+  const item=actor.items.get(entry.id);
+  if(!item)throw new Error('Treinamento não encontrado na ficha.');
+  const {refunded}=await removeTraining(item);
+  ui.notifications.info(refunded>0?`Treinamento ${entry.name} revertido (+${refunded} PT restituídos).`:`Treinamento ${entry.name} revertido.`);
+ }else if(entry.kind==='individuality'){
+  await removeIndividualityItem(actor,entry.id);
+  ui.notifications.info(`${entry.category} ${entry.name} revertida da ficha.`);
+ }else if(entry.kind==='origin'){
+  await removeOrigin(actor,entry.id);
+  ui.notifications.info(`${entry.category} ${entry.name} removida da ficha.`);
+ }
+ return entry;
+}
 export async function progressionDialog(actor) {
- const styles=actor.system.progression.styles;const primary=primaryStyle(actor.system);const pending=actor.system.progression.receipts.reduce((sum,receipt)=>sum+(receipt.pending??[]).reduce((points,step)=>points+step.count*step.amount,0),0);
- let action=await prompt({window:{title:'Progressão e origens'},content:`<div class="op-flow-summary"><span>Nível <b>${actor.system.progression.level}</b></span><span>PT <b>${availableTrainingPoints(actor.system.training)}</b></span></div><ul>${styles.map(style=>`<li>${esc(style.name)} ${style.levels} · d${style.hitDie}${style.key===primary?.key?' · Principal':''}</li>`).join('')||'<li>Nenhum estilo registrado.</li>'}</ul><fieldset class="op-choice"><legend>Estilos</legend>${choiceCards('operation',[{id:'level',name:styles.length?'Subir nível':actor.system.progression.level>1?'Registrar níveis existentes':'Escolher estilo de combate'},...(styles.length?[{id:'primary',name:'Escolher estilo principal'}]:[]),...(pending?[{id:'pending',name:`Resolver escolhas pendentes (${pending} pontos)`}]:[])])}</fieldset><fieldset class="op-choice"><legend>Origens e treinamentos</legend>${choiceCards('operation',[{id:'individualities',name:'Singularidades e defeitos'},{id:'species',name:'Escolher raça'},{id:'background',name:'Escolher antecedente'},{id:'training',name:'Aprender treinamento'},{id:'culture',name:'Conferir PT de Sabedoria'}])}</fieldset><details class="op-choice"><summary>Correções e substituições</summary>${choiceCards('operation',[{id:'existing',name:'Registrar níveis anteriores'},{id:'removeOrigin',name:'Remover origem para substituição'}])}</details><details><summary>Histórico de escolhas</summary><ol>${actor.system.progression.receipts.map(receipt=>`<li>${esc(receipt.name)}${receipt.kind==='level'?` · ${receipt.level}º nível (estilo ${receipt.styleLevel})`:''} · ${receipt.benefits.length} benefício(s)</li>`).join('')}</ol></details>`,ok:{label:'Continuar',callback:(_event,_button,app)=>app.element.querySelector("form").elements.operation.value}});
+ const latestLevel=actor.system.progression.receipts.filter(receipt=>receipt.kind==='level').reduce((best,row)=>!best||row.level>=best.level?row:best,null);
+ const styles=actor.system.progression.styles;
+ const primary=primaryStyle(actor.system);
+ const pt=availableTrainingPoints(actor.system.training);
+ const pending=actor.system.progression.receipts.reduce((sum,receipt)=>sum+(receipt.pending??[]).reduce((points,step)=>points+step.count*step.amount,0),0);
+ const reversibleEntries=collectReversibleEntries(actor);
+ const receiptsList=actor.system.progression.receipts;
+ const individualityCount=actor.items.filter(item=>item.type==='personalization'&&individualityMetadata(item)&&!item.getFlag?.('oprpg-native','masteryGift')).length;
+ const styleLabel=styles.length?styles.map(style=>`${displayStyleName(style.name)} ${style.levels} (d${style.hitDie})${style.key===primary?.key?' · Principal':''}`).join(', '):'Nenhum estilo registrado';
+ const primaryDisplay=primary?`${displayStyleName(primary.name)} (${primary.levels} nível(is))`:styles[0]?displayStyleName(styles[0].name):'Nenhum';
+ const levelLabel=styles.length?'Subir nível':actor.system.progression.level>1?'Registrar níveis existentes':'Escolher estilo de combate';
+ const levelSub=styles.length?`Avançar para o ${actor.system.progression.level+1}º nível`:'Selecionar ou registrar estilo inicial da ficha';
+ const evolutionRows=`
+  <div class="op-prog-row">
+   <div class="op-prog-row-main"><span class="op-prog-icon"><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i></span><div><div class="op-prog-title">${esc(levelLabel)}</div><div class="op-prog-sub">${esc(levelSub)}</div></div></div>
+   <button type="button" class="op-prog-btn op-prog-btn--primary" data-op-prog-action="level">${styles.length?'Subir nível':'Abrir'}</button>
+  </div>
+  ${pending?`<div class="op-prog-row"><div class="op-prog-row-main"><span class="op-prog-icon op-prog-icon--warn"><i class="fa-solid fa-sparkles" aria-hidden="true"></i></span><div><div class="op-prog-title">Resolver escolhas pendentes <span class="op-prog-badge op-prog-badge--warn">${pending} pts</span></div><div class="op-prog-sub">Distribuir pontos de aprimoramento acumulados</div></div></div><button type="button" class="op-prog-btn" data-op-prog-action="pending">Resolver</button></div>`:''}
+  ${styles.length?`<div class="op-prog-row"><div class="op-prog-row-main"><span class="op-prog-icon"><i class="fa-solid fa-crown" aria-hidden="true"></i></span><div><div class="op-prog-title">Estilo principal</div><div class="op-prog-sub">Atual: ${esc(primaryDisplay)}</div></div></div><button type="button" class="op-prog-btn" data-op-prog-action="primary">Trocar</button></div>`:''}
+  <div class="op-prog-row">
+   <div class="op-prog-row-main"><span class="op-prog-icon op-prog-icon--muted"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span><div><div class="op-prog-title">Registrar níveis anteriores</div><div class="op-prog-sub">Distribuir estilos já existentes preservando os PV</div></div></div>
+   <button type="button" class="op-prog-btn" data-op-prog-action="existing">Distribuir</button>
+  </div>
+ `;
+ const originsRows=`
+  <div class="op-prog-row">
+   <div class="op-prog-row-main"><span class="op-prog-icon"><i class="fa-solid fa-star" aria-hidden="true"></i></span><div><div class="op-prog-title">Singularidades e defeitos</div><div class="op-prog-sub">${individualityCount?`${individualityCount} registrado(s) na ficha`:'Nenhuma registrada'}</div></div></div>
+   <button type="button" class="op-prog-btn" data-op-prog-action="individualities">Abrir</button>
+  </div>
+  <div class="op-prog-row">
+   <div class="op-prog-row-main"><span class="op-prog-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span><div><div class="op-prog-title">Escolher raça</div><div class="op-prog-sub">Atual: ${esc(actor.system.identity.species.name||'Nenhuma')}</div></div></div>
+   <button type="button" class="op-prog-btn" data-op-prog-action="species">Escolher</button>
+  </div>
+  <div class="op-prog-row">
+   <div class="op-prog-row-main"><span class="op-prog-icon"><i class="fa-solid fa-scroll" aria-hidden="true"></i></span><div><div class="op-prog-title">Escolher antecedente</div><div class="op-prog-sub">Atual: ${esc(actor.system.personal.background||'Nenhum')}</div></div></div>
+   <button type="button" class="op-prog-btn" data-op-prog-action="background">Escolher</button>
+  </div>
+  <div class="op-prog-row">
+   <div class="op-prog-row-main"><span class="op-prog-icon"><i class="fa-solid fa-bullseye" aria-hidden="true"></i></span><div><div class="op-prog-title">Aprender treinamento</div><div class="op-prog-sub">${pt} PT livre(s) na ficha</div></div></div>
+   <button type="button" class="op-prog-btn op-prog-btn--primary" data-op-prog-action="training">Aprender</button>
+  </div>
+  <div class="op-prog-row">
+   <div class="op-prog-row-main"><span class="op-prog-icon op-prog-icon--muted"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span><div><div class="op-prog-title">Conferir PT de Sabedoria</div><div class="op-prog-sub">Sincroniza pontos culturais pelo modificador atual</div></div></div>
+   <button type="button" class="op-prog-btn" data-op-prog-action="culture">Conferir</button>
+  </div>
+ `;
+ const revertsRows=`
+  ${latestLevel?`<div class="op-prog-row"><div class="op-prog-row-main"><span class="op-prog-icon op-prog-icon--danger"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></span><div><div class="op-prog-title">Reverter ${latestLevel.level}º nível (${esc(displayStyleName(latestLevel.name))})</div><div class="op-prog-sub">Desfaz PV, escolhas e restitui PT e PA deste nível</div></div></div><button type="button" class="op-prog-btn op-prog-btn--danger" data-op-prog-action="revertLevel">Reverter nível</button></div>`:''}
+  ${reversibleEntries.length?`
+   <div class="op-prog-row">
+    <div class="op-prog-row-main"><span class="op-prog-icon op-prog-icon--danger"><i class="fa-solid fa-trash-can-arrow-up" aria-hidden="true"></i></span><div><div class="op-prog-title">Reverter item, treinamento ou origem</div><div class="op-prog-sub">Remove treinamento, singularidade, raça, antecedente ou profissão</div></div></div>
+   </div>
+   <div class="op-prog-revert-box">
+    <select class="op-prog-select" data-op-revert-select aria-label="Selecionar item ou origem para reverter">
+     ${reversibleEntries.map((entry,index)=>`<option value="${esc(entry.key)}" ${index===0?'selected':''}>[${esc(entry.category)}] ${esc(entry.name)}</option>`).join('')}
+    </select>
+    <div class="op-prog-revert-foot">
+     <span class="op-prog-sub" data-op-revert-impact>${esc(reversibleEntries[0].impact)}</span>
+     <button type="button" class="op-prog-btn op-prog-btn--danger-solid" data-op-prog-action="revertItem">Reverter item</button>
+    </div>
+   </div>
+  `:''}
+  ${!latestLevel&&!reversibleEntries.length?`<div class="op-prog-row"><div class="op-prog-row-main"><span class="op-prog-icon op-prog-icon--muted"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span><div><div class="op-prog-title">Nada para reverter no momento</div><div class="op-prog-sub">Níveis, treinamentos, singularidades e origens aplicados aparecerão aqui.</div></div></div></div>`:''}
+ `;
+ const historyRows=receiptsList.length?receiptsList.map((receipt,index)=>`
+  <div class="op-prog-row op-prog-row--tight">
+   <div class="op-prog-row-main"><span class="op-prog-index">#${index+1}</span><div class="op-prog-title">${esc(displayStyleName(receipt.name))}</div></div>
+   <span class="op-prog-sub">${receipt.kind==='level'?`${receipt.level}º nível (estilo ${receipt.styleLevel}) · `:''}${receipt.benefits.length} benefício(s)</span>
+  </div>
+ `).join(''):`<div class="op-prog-row"><div class="op-prog-sub">Nenhuma escolha registrada no histórico ainda.</div></div>`;
+ const content=`
+  <div class="op-prog-shell">
+   <div class="op-prog-ribbon">
+    <div class="op-prog-ribbon-metrics">
+     <span>Nv <b>${actor.system.progression.level}</b></span>
+     <span>·</span>
+     <span>PT <b>${pt}</b></span>
+     <span>·</span>
+     <span>${esc(styleLabel)}</span>
+    </div>
+    ${pending?`<span class="op-prog-badge op-prog-badge--warn">${pending} pend.</span>`:''}
+   </div>
+   <div class="op-prog-tabs" role="tablist">
+    <div class="op-prog-tab-indicator" aria-hidden="true"></div>
+    <button type="button" class="op-prog-tab" role="tab" data-op-prog-tab="0" data-active aria-selected="true"><span>Evolução</span>${pending?'<span class="op-prog-tab-dot" title="Escolhas pendentes"></span>':''}</button>
+    <button type="button" class="op-prog-tab" role="tab" data-op-prog-tab="1" aria-selected="false">Origens</button>
+    <button type="button" class="op-prog-tab" role="tab" data-op-prog-tab="2" aria-selected="false">Reversões</button>
+    <button type="button" class="op-prog-tab" role="tab" data-op-prog-tab="3" aria-selected="false">Histórico</button>
+   </div>
+   <div class="op-prog-ledger" data-op-prog-panel="0">${evolutionRows}</div>
+   <div class="op-prog-ledger" data-op-prog-panel="1" hidden>${originsRows}</div>
+   <div class="op-prog-ledger" data-op-prog-panel="2" hidden>${revertsRows}</div>
+   <div class="op-prog-ledger op-prog-ledger--scroll" data-op-prog-panel="3" hidden>${historyRows}</div>
+  </div>
+ `;
+ let picked=null;
+ await foundry.applications.api.DialogV2.wait({
+  classes:['oprpg-native','op-dialog','op-flow','op-prog-dialog'],
+  position:{width:580},
+  window:{title:'Progressão e origens'},
+  rejectClose:false,
+  content,
+  render:(_event,app)=>{
+   const root=app.element;
+   const tabs=[...root.querySelectorAll('[data-op-prog-tab]')];
+   const panels=[...root.querySelectorAll('[data-op-prog-panel]')];
+   const indicator=root.querySelector('.op-prog-tab-indicator');
+   const selectTab=index=>{
+    tabs.forEach((tab,idx)=>{
+     const active=idx===index;
+     tab.toggleAttribute('data-active',active);
+     tab.setAttribute('aria-selected',String(active));
+    });
+    panels.forEach((panel,idx)=>{panel.hidden=idx!==index;});
+    if(indicator)indicator.style.transform=`translateX(${index*100}%)`;
+   };
+   tabs.forEach((tab,idx)=>tab.addEventListener('click',()=>selectTab(idx)));
+   const revertSelect=root.querySelector('[data-op-revert-select]');
+   const revertImpact=root.querySelector('[data-op-revert-impact]');
+   revertSelect?.addEventListener('change',()=>{
+    const entry=reversibleEntries.find(row=>row.key===revertSelect.value);
+    if(revertImpact&&entry)revertImpact.textContent=entry.impact;
+   });
+   root.querySelectorAll('[data-op-prog-action]').forEach(button=>{
+    button.addEventListener('click',()=>{
+     picked={action:button.dataset.opProgAction,revertKey:revertSelect?.value??''};
+     app.close();
+    });
+   });
+  },
+  buttons:[{action:'close',label:'Fechar',type:'button',default:true,callback:()=>null}]
+ });
+ if(!picked?.action)return null;
+ let action=picked.action;
  if(!styles.length&&['level','primary'].includes(action))action=actor.system.progression.level>1?'existing':'level';
  if(action==='level')return advanceDialog(actor);
+ if(action==='revertLevel')return revertLevelDialog(actor);
+ if(action==='revertItem'){
+  const entry=reversibleEntries.find(row=>row.key===picked.revertKey)??reversibleEntries[0];
+  return revertProgressionEntryDialog(actor,entry);
+ }
  if(action==='pending')return pendingAdvancementDialog(actor);
  if(action==='existing'){
   const available=availableContent('style');
@@ -220,11 +448,7 @@ export async function progressionDialog(actor) {
  if(action==='training')return trainingDialog(actor);
  if(action==='culture'){const delta=await synchronizeCulturalPoints(actor);ui.notifications.info(`${delta} PT cultural(is) recebido(s).`);}
  if(action==='primary') {
-  const key=await prompt({window:{title:'Estilo principal'},content:`<label>Estilo<select name="style" required>${styles.map(style=>`<option value="${esc(style.key)}" ${style.key===primary?.key?'selected':''}>${esc(style.name)}</option>`).join('')}</select></label><p class="op-hint">A imagem usa o estilo escolhido. Sem escolha explícita, segue o estilo com mais níveis, como na ficha antiga.</p>`,ok:{callback:(_e,_b,app)=>app.element.querySelector("form").elements.style.value}});
+  const key=await prompt({window:{title:'Estilo principal'},content:`<label>Estilo<select name="style" required>${styles.map(style=>`<option value="${esc(style.key)}" ${style.key===primary?.key?'selected':''}>${esc(displayStyleName(style.name))}</option>`).join('')}</select></label><p class="op-hint">A imagem usa o estilo escolhido. Sem escolha explícita, segue o estilo com mais níveis, como na ficha antiga.</p>`,ok:{callback:(_e,_b,app)=>app.element.querySelector("form").elements.style.value}});
   if(key&&styles.some(style=>style.key===key))await actor.update({'system.progression.primaryStyle':key,'system.identity.combatStyle':styles.find(style=>style.key===key).name,'system.appearance.wallpaper':''});
- }
- if(action==='removeOrigin'){
-  const origins=actor.system.progression.receipts.filter(r=>['species','background'].includes(r.kind));
-  const key=await prompt({window:{title:'Remover origem'},content:`<label>Origem<select name="origin">${origins.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select></label><p>Os aumentos e itens concedidos por esta origem serão removidos. Confira PV e atributos após a troca.</p>`,ok:{label:'Remover origem',callback:(_e,_b,app)=>app.element.querySelector("form").elements.origin.value}});if(key)await removeOrigin(actor,key);
  }
 }

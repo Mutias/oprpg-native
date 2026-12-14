@@ -30,22 +30,26 @@ export const NINDO_PATHS=Object.freeze([
 const norm=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 
 export const ninjaLevel=system=>(system?.progression?.styles??[]).find(style=>style.identifier===NINJA)?.levels??0;
-export const ninjaState=actor=>structuredClone(actor?.getFlag?.('oprpg-native','ninja')??{});
+export function ninjaState(actor){
+  const state=structuredClone(actor?.getFlag?.('oprpg-native','ninja')??{});
+  if(state.owariUntil!=null&&state.owariUntil<=(globalThis.game?.time?.worldTime??0))state.shadowState=false;
+  return state;
+}
 
 export function ninjaPNMax(actor){
   const level=ninjaLevel(actor?.system);
   if(level<2)return 0;
   const state=ninjaState(actor);
   const base=level>=14?level*2:level;
-  return base+(state.extraPN?10:0);
+  return base+(level>=8&&state.extraPN?10:0);
 }
 
 export function ninjaVitalityBonus(system){
   const level=ninjaLevel(system),actor=system?.parent;
   if(level<5||!actor)return 0;
-  const paths=ninjaState(actor).nindos??[];
-  if(!paths.includes('honrado'))return 0;
-  return 10+Math.max(0,level-5);
+  const state=ninjaState(actor);
+  if(!state.nindos?.includes('honrado'))return 0;
+  return 10+Math.max(0,level-(state.honradoLevel??5));
 }
 
 export function ninjaEffectActive(actor,effect){
@@ -104,7 +108,7 @@ export function ninjaActivity(item,activity,resolution){
     }
   }
 
-  if(ninjaEffect(actor,'raiton')&&(isWeapon||isTech)){
+  if(ninjaEffect(actor,'raiton')&&resolution.kind==='attack'&&(isWeapon||isTech)){
     components.push({formula:'2d6',type:'lightning',label:'Ninjutsu · Raiton'});
     notes.push('Raiton (+2d6 Elétrico)');
   }

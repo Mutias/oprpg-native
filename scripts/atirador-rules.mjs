@@ -103,10 +103,11 @@ export function atiradorItemRules(system){
   if(paths.includes('sniper')){
     add('skillProficiency','perception',1,'Visão Além do Alcance · Atirador');
     add('skillMultiplier','perception',2,'Visão Além do Alcance · Atirador');
+    if(level>=3)add('movement','climbing',9,'Posicionamento Perfeito · Atirador');
     add('movement','',15,'Corrida Contínua · Atirador');
     add('ignoreDifficultTerrain','',1,'Corrida Contínua · Atirador');
   }
-  if(level>=6&&!actor.statuses?.has?.('blinded')&&!actor.statuses?.has?.('deafened')&&!actor.statuses?.has?.('incapacitated')){
+  if(level>=6&&!actor.statuses?.has?.('blinded')&&!actor.statuses?.has?.('deaf')&&!actor.statuses?.has?.('deafened')&&!actor.statuses?.has?.('incapacitated')){
     add('saveAdvantage','dexterity',1,'Sentido de Perigo · Atirador');
   }
   if(level>=19)add('attacks','',classParameter(actor,ATIRADOR,'deus-atirador','attacks',4),'Engatilhado · Deus Atirador');

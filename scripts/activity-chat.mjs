@@ -1,3 +1,4 @@
+import {guerrilheiroArea,guerrilheiroHiddenRange} from './guerrilheiro-rules.mjs';
 import {applyBasicDifficulty} from './basic-rules.mjs';
 import {
   consumeSheetRollToken,
@@ -15,6 +16,7 @@ import {fruitDamageComponents,applyFruitTarget} from './fruit-effects.mjs';
 import {CATEGORIES,ACTIVATIONS,ATTRIBUTES} from './rules.mjs';
 import {DAMAGE_TYPES,attackResult} from './engine.mjs';
 import {fruitActivity} from './mastery-rules.mjs';
+import {saveDamageFactor} from './area-rules.mjs';
 import {areaResultsHTML,syncAreaReceiptDamage} from './area-automation.mjs';
 import {
   extractRollSummary,
@@ -76,15 +78,35 @@ export async function applyActivityDamage(message,multiplier=1){
   if(![1,.5,.25].includes(multiplier))throw new Error('Parcela de dano inválida.');
   if(!message?.isContentVisible)throw new Error('Cartão indisponível.');
   const flags=message.flags?.['oprpg-native'],operation=flags?.operation;
-  if(!operation?.requestId||operation.prepared||flags.card?.blindControl||operation.resolution?.kind==='healing')throw new Error('Este cartão não contém dano disponível.');
+  if(!operation?.requestId||operation.prepared||flags.card?.blindControl||flags.card?.readOnly||operation.resolution?.kind==='healing')throw new Error('Este cartão não contém dano disponível.');
   if(operation.resolution.cyborgMissiles===3)throw new Error('Use Resolver alvos para distribuir os três mísseis.');
   if(flags.area&&operation.resolution.kind==='save'){const {requestAreaAction}=await import('./area-automation.mjs');return requestAreaAction(message,'damage',multiplier);}
-  const components=activityDamageComponents(operation,flags.damage,1),targets=markedActivityTargets();
+  const targets=markedActivityTargets();
+  const techniqueConditions=operation.resolution.targetConditions?.length;
+  if(techniqueConditions&&!game.user.isGM)throw new Error('O Narrador resolve as salvaguardas das condições.');
+  if(techniqueConditions&&targets.length>1)throw new Error('Marque um único alvo para esta técnica.');
+  const components=operation.activity.damageFormula?.trim()||flags.damage?.length?activityDamageComponents(operation,flags.damage,1):[];
   if(operation.resolution.masteryMaximumTargets&&targets.length>operation.resolution.masteryMaximumTargets)throw new Error('Este ataque consumiu flechas para no máximo '+operation.resolution.masteryMaximumTargets+' alvos.');
   if(!targets.length)throw new Error('Marque os alvos pela ferramenta de mira.');
   for(const {actor}of targets){if(!actor.isOwner)throw new Error(`Sem permissão para alterar ${actor.name}. O mestre pode aplicar este dano.`);if(actor.type==='ship')throw new Error('Use o painel naval para aplicar dano a embarcações.');}
   const {damageActor}=await import('./services.mjs');
   const item=flags.itemUUID?await fromUuid(flags.itemUUID):null,results=[];
+  if(techniqueConditions){
+    if(!item)throw new Error('A técnica de origem está indisponível.');
+    const targetUUID=targets[0].actor.uuid;
+    const designated=operation.targetActorUUID??flags.techniqueConditionTarget;
+    if(designated&&designated!==targetUUID)throw new Error('Marque o alvo original desta técnica.');
+    if(!designated)await message.update({'flags.oprpg-native.techniqueConditionTarget':targetUUID});
+    const {resolveAgainstTargets}=await import('./target-resolution.mjs');
+    return resolveAgainstTargets(item,operation,{
+      targets:targets.map(token=>token.actor),damage:0,extraDamage:(operation.extraDamageComponents??[]).map(()=>0),
+      areaDamage:(defender,success)=>components.map(component=>({
+        ...component,amount:Math.floor(Math.floor(component.amount*multiplier)*(operation.resolution.kind==='save'
+          ?saveDamageFactor(defender,operation.resolution.saveAttribute,operation.resolution.onSave,success,{ignoreEvasion:operation.resolution.masteryNoEvasion||operation.resolution.guerrilheiroIgnoreEvasion}):1))
+      }))
+    }).then(rows=>rows.map((row,index)=>({name:targets[index].name??targets[index].actor.name,total:row.result?.total??0,duplicate:row.duplicate,conditions:row.techniqueConditions})));
+  }
+  if(!components.length)throw new Error('Role o dano antes de aplicar.');
   for(const {actor,name}of targets){
     if(damageApplied(actor,operation)){results.push({name:name??actor.name,duplicate:true});continue;}
     const current=structuredClone(components);if(operation.resolution.masteryInfernalMiss!==undefined&&operation.attack&&!operation.attack.automatic&&!operation.resolution.autoHit&&!attackResult({natural:operation.attack.natural,total:operation.attack.total,targetCR:actor.system.defense.rating}).hit){let reduction=operation.resolution.masteryInfernalMiss;for(const c of current){const take=Math.min(reduction,c.amount);c.amount-=take;reduction-=take;}}
@@ -110,9 +132,9 @@ export function refreshActivityTargets(element=null){
       const invalidTarget=automated&&[...game.user.targets].some(token=>!flags.area.saves?.some(save=>save.tokenUUID===token.document?.uuid&&save.actorUUID===token.actor?.uuid));
       const permitted=automated
         ? (game.user.isGM||flags.actorUUID&&fromUuidSync(flags.actorUUID)?.isOwner)&&flags.area.saves&&!flags.area.processing&&!flags.area.action
-        : targets.every(token=>token.actor.isOwner&&token.actor.type!=='ship');
-      apply.disabled=!permitted||invalidTarget||targets.every(token=>damageApplied(token.actor,flags.operation));
-      apply.title=invalidTarget?'Marque apenas alvos com salvaguarda registrada nesta área.':automated?'Aplicar dano conforme as salvaguardas registradas':targets.some(token=>!token.actor.isOwner)?'O mestre pode aplicar este dano aos alvos.':'Aplicar dano aos alvos marcados';
+        : (!flags.operation.resolution.targetConditions?.length||game.user.isGM)&&targets.every(token=>token.actor.isOwner&&token.actor.type!=='ship');
+      apply.disabled=!permitted||invalidTarget||(!automated&&flags.operation.resolution.targetConditions?.length&&targets.length!==1)||targets.every(token=>damageApplied(token.actor,flags.operation));
+      apply.title=invalidTarget?'Marque apenas alvos com salvaguarda registrada nesta área.':automated?'Aplicar conforme as salvaguardas registradas':flags.operation.resolution.targetConditions?.length&&!game.user.isGM?'O Narrador resolve as salvaguardas das condições.':targets.some(token=>!token.actor.isOwner)?'O mestre pode aplicar este dano aos alvos.':'Aplicar dano aos alvos marcados';
     }
   }
 }
@@ -398,7 +420,10 @@ export function activityCardHTML(card,operation=null,damage=[],area=null,damageE
   const visibleAttack=card.blindControl?null:attack;
   const atkBreakdown=card.blindControl?null:(operation?.attackBreakdown??card.attackBreakdown??null);
   const dmgBreakdown=card.blindControl?null:(operation?.damageBreakdown??card.damageBreakdown??null);
-  const actionableNotes=actionableAttackNotes(atkBreakdown);
+  const actionableNotes=[...actionableAttackNotes(atkBreakdown)];
+  if(visibleAttack?.critical&&visibleAttack.swordsmanImpetus){
+    actionableNotes.push('Lâmina Forte · Ímpeto: você pode fazer +1 ataque comum corpo a corpo neste turno.');
+  }
   const actionableHTML=actionableNotes.length?`<ul class="op-chat-actionable op-nautical-actionable">${actionableNotes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'';
 
   const cat=inferRollCategory({itemType:card.type,resolutionKind:resolution.kind,flags:{operation}});
@@ -478,11 +503,12 @@ export function activityCardHTML(card,operation=null,damage=[],area=null,damageE
 
   const hitsHTML=visibleAttack?`<div class="op-chat-hits" data-op-hits>${targetResultsHTML(card.targetResults??[])}</div>`:'';
   const areaHTML=!card.blindControl?areaResultsHTML(area,operation):'';
-  const areaConditionOnly=area?.saves&&used&&!hasDamage&&!operation.prepared&&!card.blindControl&&
-    (resolution.status||resolution.statusOnSuccess||resolution.secondaryStatus);
+  const conditionOnly=used&&!hasDamage&&!operation.prepared&&!card.blindControl&&!card.readOnly&&
+    (area?area.saves&&(resolution.status||resolution.statusOnSuccess||resolution.secondaryStatus||resolution.targetConditions?.length)
+      :resolution.targetConditions?.length);
   const applyBarHTML=damage.length&&operation?.requestId&&resolution.kind!=='healing'&&resolution.cyborgMissiles!==3&&!card.blindControl
     ?`<div class="op-chat-apply"><div class="op-chat-fractions" role="group" aria-label="Parcela do dano"><button type="button" data-op-scale="1" aria-pressed="true" title="Dano integral">1×</button><button type="button" data-op-scale="0.5" aria-pressed="false" title="Metade do dano">½</button><button type="button" data-op-scale="0.25" aria-pressed="false" title="Um quarto do dano">¼</button></div><span class="op-chat-apply-total" title="O dano base recebe os resultados de salvaguarda individualmente.">${area?'Base':'Total'} <b data-op-damage-total>${activityDamageComponents(operation,damage).reduce((sum,part)=>sum+part.amount,0)}</b></span><button type="button" data-op-chat="apply" disabled>Aplicar</button></div><p class="op-chat-targets" data-op-targets>Marque os alvos pela mira.</p><p class="op-chat-feedback" role="status" aria-live="polite"></p>`
-    :areaConditionOnly?'<div class="op-chat-apply"><button type="button" data-op-chat="apply" disabled>Aplicar efeitos</button></div><p class="op-chat-targets" data-op-targets>Marque os alvos pela mira.</p><p class="op-chat-feedback" role="status" aria-live="polite"></p>':'';
+    :conditionOnly?'<div class="op-chat-apply"><button type="button" data-op-chat="apply" disabled>Aplicar efeitos</button></div><p class="op-chat-targets" data-op-targets>Marque os alvos pela mira.</p><p class="op-chat-feedback" role="status" aria-live="polite"></p>':'';
 
   const statusLines=[];
   if(card.blindControl)statusLines.push('Resultados enviados em segredo ao Narrador.');
@@ -675,15 +701,10 @@ export async function createActivityCard(item,options={}){
       if(special.includes('veloz')){
         guerrillaExtra=Math.floor((selected.activity.guerrilheiroGrade??item.system.grade)/2);
       }
-      if(special.includes('escondida')&&!/toque|pessoal/i.test(selected.activity.range??'')){
-        selected.activity={
-          ...selected.activity,
-          range:selected.activity.range.replace(/\d+(?:[.,]\d+)?/,value=>String(Number(value.replace(',','.'))*2))
-        };
-      }
+      if(special.includes('escondida'))selected.activity=guerrilheiroHiddenRange(selected.activity);
       if(special.includes('insistente')){
         if(selected.resolution.kind==='attack')previewAdvantage=true;
-        if(selected.resolution.kind==='save')selected.resolution={...selected.resolution,onSave:'half'};
+        if(selected.resolution.kind==='save'&&guerrilheiroArea(selected.activity))selected.resolution={...selected.resolution,onSave:'half',guerrilheiroIgnoreEvasion:true};
       }
       if(special.includes('otimizada')){
         selected.resolution={...selected.resolution,maximizeDamage:true};
@@ -1298,7 +1319,7 @@ export async function bindActivityCard(message,html){
     const scale=event.target.closest('[data-op-scale]');if(scale){const currentFlags=globalThis.game?.messages?.get?.(message.id)?.flags?.['oprpg-native']??message.flags?.['oprpg-native']??flags;multiplier=Number(scale.dataset.opScale);root.querySelectorAll('[data-op-scale]').forEach(button=>button.setAttribute('aria-pressed',String(button===scale)));const totalEl=root.querySelector('[data-op-damage-total]');if(totalEl)totalEl.textContent=activityDamageComponents(currentFlags.operation,currentFlags.damage,multiplier).reduce((sum,part)=>sum+part.amount,0);return;}
     const button=event.target.closest('[data-op-chat]');if(!button||button.disabled)return;
     button.disabled=true;root.setAttribute('aria-busy','true');
-    try{const modeValue=root.querySelector('[data-op-chat-mode]')?.value??(event.shiftKey&&!event.altKey&&!event.ctrlKey&&!event.metaKey?'advantage':event.altKey&&!event.shiftKey&&!event.ctrlKey&&!event.metaKey?'disadvantage':(event.ctrlKey||event.metaKey)&&!event.shiftKey&&!event.altKey?'normal':null);const result=await operateActivityCard(message,button.dataset.opChat,{mode:modeValue,critical:event.shiftKey,multiplier});if(button.dataset.opChat==='apply'&&root.isConnected)root.querySelector('.op-chat-feedback').textContent=result.map(target=>`${target.name}: ${target.pending?'resolvendo automaticamente':target.duplicate?'já aplicado':target.total??0}`).join(' · ');}
+    try{const modeValue=root.querySelector('[data-op-chat-mode]')?.value??(event.shiftKey&&!event.altKey&&!event.ctrlKey&&!event.metaKey?'advantage':event.altKey&&!event.shiftKey&&!event.ctrlKey&&!event.metaKey?'disadvantage':(event.ctrlKey||event.metaKey)&&!event.shiftKey&&!event.altKey?'normal':null);const result=await operateActivityCard(message,button.dataset.opChat,{mode:modeValue,critical:event.shiftKey,multiplier});if(button.dataset.opChat==='apply'&&root.isConnected)root.querySelector('.op-chat-feedback').textContent=result.map(target=>`${target.name}: ${target.pending?'resolvendo automaticamente':target.duplicate?'já aplicado':target.total??0}${target.conditions?.length?` · ${target.conditions.join(', ')}`:''}`).join(' · ');}
     catch(error){ui.notifications.error(error.message);}
     finally{root.removeAttribute('aria-busy');if(button.isConnected)button.disabled=false;refreshActivityTargets();}
   });

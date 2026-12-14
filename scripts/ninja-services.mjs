@@ -22,9 +22,9 @@ function pnRow(resources,max){
     row={id:NINJA_RESOURCES.pn,name:'Pontos de Ninjutsu (PN)',value:max,max,recovery:'shortOrLong',source:'ninja'};
     resources.push(row);
   }
+  row.value=Math.min(max,Math.max(0,row.value+max-row.max));
   row.max=max;
   row.recovery='shortOrLong';
-  row.value=Math.min(max,row.value);
   return row;
 }
 
@@ -54,8 +54,10 @@ export async function toggleNinjaShadowState(actor,{payOwari=false}={}){
       if(row.value<5)throw new Error('Owari exige 5 PN.');
       row.value-=5;
       state.shadowState=true;
+      state.owariUntil=(globalThis.game?.time?.worldTime??0)+60;
     }else{
       state.shadowState=!state.shadowState;
+      state.owariUntil=null;
     }
     await actor.update({'flags.oprpg-native.ninja':state,'system.resources':resources});
     return {shadowState:state.shadowState};
@@ -68,6 +70,9 @@ export async function useNinjaNinjutsu(actor,artId){
   const art=NINJUTSU_ARTS.find(a=>a.id===artId);
   if(!art)throw new Error('Arte de Ninjutsu inválida.');
   return actorCommand(actor,async()=>{
+    const state=ninjaState(actor);
+    const both=level>=8&&!state.extraPN;
+    if(!both&&state.ninjutsuSet&&state.ninjutsuSet!==art.set)throw new Error('Esta arte pertence ao outro conjunto de Ninjutsu.');
     const resources=(actor.system.resources??[]).map(r=>({...r}));
     const row=pnRow(resources,ninjaPNMax(actor));
     if(row.value<art.cost)throw new Error(`${art.name} exige ${art.cost} PN (${row.value}/${row.max}).`);
@@ -85,7 +90,7 @@ export async function useNinjaNinjutsu(actor,artId){
         flags:{'oprpg-native':{ninja:{kind:art.id,until:(globalThis.game?.time?.worldTime??0)+60}}}
       }]);
     }
-    await actor.update({'system.resources':resources});
+    await actor.update({'system.resources':resources,...(!both&&!state.ninjutsuSet?{'flags.oprpg-native.ninja.ninjutsuSet':art.set}:{})});
     await postNinjaCard(actor,`Ninjutsu · ${art.name}`,`${art.summary} (−${art.cost} PN · restante: ${row.value}/${row.max} PN).`);
     return {remainingPN:row.value};
   });
@@ -132,8 +137,10 @@ export async function toggleNinjaNindo(actor,nindoId,element='fire'){
       while(list.length>=cap)list.shift();
       list.push(nindoId);
     }
+    if(!list.includes('honrado'))state.honradoLevel=null;
+    else if(nindoId==='honrado')state.honradoLevel=level;
     state.nindos=list;
-    if(element)state.element=element;
+    if(nindoId==='desastre'&&['fire','cold','lightning'].includes(element))state.element=element;
     await actor.update({'flags.oprpg-native.ninja':state});
     return {nindos:list};
   });
@@ -143,7 +150,7 @@ export async function rollNinjaAssassinate(actor,{shurikenElemental=false}={}){
   const level=ninjaLevel(actor?.system);
   if(level<3)throw new Error('Assassinar exige Ninja nível 3+.');
   return actorCommand(actor,async()=>{
-    const roll=await new Roll('3d4').evaluate();
+    const roll=await new Roll(`${level}d4`).evaluate();
     let elRoll=null;
     const state=ninjaState(actor);
     if(shurikenElemental&&level>=5&&(state.nindos??[]).includes('desastre')){

@@ -7,7 +7,7 @@ import {swordsmanPrimary} from './swordsman-rules.mjs';
 import {guerrilheiroPrimary} from './guerrilheiro-rules.mjs';
 import {cyborgPrimary} from './cyborg-rules.mjs';
 import {rokushikiPrimary} from './rokushiki-rules.mjs';
-import {CATALOG} from './catalog.mjs';
+import {STYLE_PRIMARY_ATTRIBUTES} from './rules.mjs';
 
 const normalized=text=>String(text??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export const masteryWeapon=(item,kind)=>item?.type==='weapon'&&normalized(item.system.identifier+' '+item.name).includes(kind);
@@ -16,7 +16,7 @@ export const masteryPrepared=(actor,id)=>masteryEffect(actor,'prepared:'+id);
 export const masteryCommonSource=item=>item.flags?.['oprpg-native']?.masteryCommon?{actor:item.actor,type:'weapon',system:item.system,uuid:item.uuid,id:item.id,getFlag:item.getFlag?.bind(item)}:item;
 export function masteryStyleAttributes(actor){
  const primary={'black-leg':blacklegPrimary,'espadachim-careca':swordsmanPrimary,guerrilheiro:guerrilheiroPrimary,ciborgue:cyborgPrimary,rokushiki:rokushikiPrimary};
- return [...new Set((actor.system.progression?.styles??[]).map(style=>primary[style.identifier]?.(actor.system)??CATALOG.find(item=>item.type==='style'&&item.system.identifier===style.identifier)?.system.primaryAttribute).filter(Boolean))];
+ return [...new Set((actor.system.progression?.styles??[]).map(style=>primary[style.identifier]?.(actor.system)??globalThis.__oprpgCatalog?.find(item=>item.type==='style'&&item.system.identifier===style.identifier)?.system.primaryAttribute??STYLE_PRIMARY_ATTRIBUTES[style.identifier]).filter(Boolean))];
 }
 export function masteryStatuses(actor,statuses=actor?.statuses){
  const result=new Set(statuses??[]);

@@ -75,7 +75,7 @@ export async function learnFruitPoint(actor,id,grade,custom=null){
  assertActor(actor);const l=fruitAllowances(actor.system,{active:fruitAwake(actor)}),slot=l.grades.find(g=>g.grade===grade);if(!slot?.point)throw new Error('Este perfil não concede um Point neste espaço.');
  if(id!=='custom'&&!FRUIT_POINTS.some(p=>p.id===id))throw new Error('Point desconhecido.');
  return actorCommand(actor,async()=>{const occupied=actor.items.filter(i=>['point','technique'].includes(fruitMetadata(i)?.kind)&&fruitMetadata(i).grade===grade&&fruitMetadata(i).category===actor.system.fruit.category);if(occupied.length)throw new Error('Este espaço já possui uma técnica ou Point. Remova ou mova a escolha anterior antes de substituí-la.');
-  const data=fruitItemData('point',id,{grade,...scope(actor)});if(custom){if(!custom.name?.trim()||!custom.description?.trim())throw new Error('Informe o nome e os traços do Point.');const max=grade===1?0:grade*2;if(!Number.isInteger(custom.virtualPoints)||custom.virtualPoints<0||custom.virtualPoints>max)throw new Error('O custo dos traços realçados excede o espaço de Point.');data.name=custom.name.trim();data.system.description=custom.description;data.system.origin='homebrew';data.flags['oprpg-native'].fruit.virtualPoints=custom.virtualPoints;data.effects=[fruitEffectData(id,data.name)];}
+  const data=fruitItemData('point',id,{grade,fruitName:actor.system.fruit?.name??'',...scope(actor)});if(custom){if(!custom.name?.trim()||!custom.description?.trim())throw new Error('Informe o nome e os traços do Point.');const max=grade===1?0:grade*2;if(!Number.isInteger(custom.virtualPoints)||custom.virtualPoints<0||custom.virtualPoints>max)throw new Error('O custo dos traços realçados excede o espaço de Point.');data.name=custom.name.trim();data.system.description=custom.description;data.system.origin='homebrew';data.flags['oprpg-native'].fruit.virtualPoints=custom.virtualPoints;data.effects=[fruitEffectData(id,data.name)];}
   const [item]=await actor.createEmbeddedDocuments('Item',[data]);return item;
  });
 }
@@ -89,7 +89,22 @@ export async function learnFruitManifestation(actor,id,slot,custom=null){
  });
 }
 const pointActivities={
- arm:{name:'Heavy Gong',grade:1,level:1,pp:2,formula:'2d10',type:'bludgeoning'},brain:{name:'Scope',grade:4,level:9,pp:7,kind:'utility',duration:'Até 1 minuto'},claw:{name:'Savage Attack',grade:5,level:12,pp:10,formula:'9d10',type:'slashing'},guard:{name:'Heavy Guard',grade:2,level:3,pp:4,kind:'utility',activation:'reaction',duration:'Até o início do próximo turno'},horn:{name:'Big Horn',grade:4,level:9,pp:8,formula:'7d10',type:'piercing'},jump:{name:'Strong Leg',grade:1,level:1,pp:2,kind:'utility',activation:'bonus',duration:'Até o início do próximo turno'},poison:{name:'Poison Sting',grade:3,level:6,pp:6,kind:'attack',duration:'Até 1 minuto'},scale:{name:'Dragon Armor',grade:4,level:9,pp:8,kind:'utility',activation:'bonus',duration:'Até 1 minuto'},tail:{name:'Tail Whip',grade:3,level:6,pp:6,formula:'3d10',type:'bludgeoning'},wing:{name:'Razor Wind',grade:2,level:3,pp:4,formula:'4d6',type:'slashing',kind:'save',range:'Cone de 15 metros'}
+ arm:{name:'Heavy Gong',grade:1,level:1,pp:2,formula:'2d10',type:'bludgeoning'},
+ battle:{name:'Battle Hunger',grade:4,level:9,pp:8,kind:'utility',duration:'Até 1 minuto'},
+ brain:{name:'Scope',grade:4,level:9,pp:7,kind:'utility',duration:'Até 1 minuto'},
+ claw:{name:'Savage Attack',grade:5,level:12,pp:10,formula:'9d10',type:'slashing'},
+ corpse:{name:'Corpse Party',grade:1,level:1,pp:1,formula:'2d10',type:'bludgeoning'},
+ guard:{name:'Heavy Guard',grade:2,level:3,pp:4,kind:'utility',activation:'reaction',duration:'Até o início do próximo turno'},
+ horn:{name:'Big Horn',grade:4,level:9,pp:8,formula:'7d10',type:'piercing'},
+ hungry:{name:'Bite of the Dead',grade:2,level:3,pp:4,formula:'2d10',type:'piercing'},
+ jump:{name:'Strong Leg',grade:1,level:1,pp:2,kind:'utility',activation:'bonus',duration:'Até o início do próximo turno'},
+ poison:{name:'Poison Sting',grade:3,level:6,pp:6,kind:'attack',duration:'Até 1 minuto'},
+ prehistoric:{name:'Tempuraudon',grade:4,level:9,pp:8,formula:'8d10',type:'piercing',range:'Até 27 metros, Linha'},
+ scale:{name:'Dragon Armor',grade:4,level:9,pp:8,kind:'utility',activation:'bonus',duration:'Até 1 minuto'},
+ tail:{name:'Tail Whip',grade:3,level:6,pp:6,formula:'3d10',type:'bludgeoning'},
+ trunk:{name:'Bigan',grade:3,level:6,pp:6,formula:'3d10',type:'bludgeoning'},
+ tusk:{name:'Stampede',grade:4,level:9,pp:8,formula:'8d8',type:'piercing',kind:'save',range:'Linha de 9 m × 1,5 m',area:{shape:'line',distance:9,width:1.5}},
+ wing:{name:'Razor Wind',grade:2,level:3,pp:4,formula:'4d6',type:'slashing',kind:'save',range:'Cone de 15 metros'}
 };
 export async function pointTechnique(actor,point,variant='primary'){
  const m=fruitMetadata(point);assertActor(actor);let spec=pointActivities[m?.id];
@@ -97,10 +112,19 @@ export async function pointTechnique(actor,point,variant='primary'){
  if(variant==='scope-technique')spec={...pointActivities.brain,name:'Scope · técnica única',pp:3,kind:'utility'};
  if(variant==='sweep')spec={name:'Cauda Selvagem',grade:1,level:1,pp:0,formula:actor.system.combat.unarmedDamage,type:'bludgeoning',activation:'bonus',range:'Corpo a corpo · 1,5 metro',common:true,sweep:true};
  if(variant==='projectile')spec={name:'Dragon Lance',grade:1,level:1,pp:0,formula:'1d12',type:'piercing',activation:'bonus',range:'Linha de 15 metros',common:true};
+ if(variant==='fall-apart')spec={name:'Fall Apart · Parte Separada',grade:1,level:1,pp:0,formula:'1d8+3',type:'bludgeoning',activation:'bonus',range:'Corpo a corpo · 1,5 metro',common:true,noAttrDamage:true};
+ if(variant==='brains-bite')spec={name:'Brains... · Mordida',grade:1,level:1,pp:0,formula:'4d6',type:'piercing',activation:'action',range:'Toque',common:true};
+ if(variant==='area')spec={name:'Tempuraudon · Área',grade:4,level:9,pp:8,formula:'8d8',type:'piercing',kind:'save',range:'Linha de 9 m × 1,5 m',area:{shape:'line',distance:9,width:1.5}};
  if(!spec)throw new Error('Este Point usa seus traços passivos ou suas atividades próprias.');
  if(actor.system.progression.level<spec.level)throw new Error('A técnica interna exige nível '+spec.level+'.');
+ const fruitLabel=actor.system.fruit?.name?.trim()||'Akuma no Mi (Zoan)';
+ const actLabel=({powerful:'Ação Poderosa',bonus:'Ação Bônus',reaction:'Reação',action:'Ação'})[spec.activation??'powerful']??'Ação Poderosa';
  const key=point.id+':'+variant;let item=actor.items.find(i=>fruitMetadata(i)?.pointActivity===key);
- if(!item){const data={name:point.name+' · '+spec.name,type:spec.common?'weapon':'technique',img:point.img,system:{identifier:'fruit-point-'+m.id+'-'+variant,origin:'official',rulesReviewed:true,grade:spec.grade,description:point.system.description,source:point.system.source,tags:['fruit-technique',...(spec.common?['weaponCategory:corporal']:[])],...(spec.common?{weapon:{properties:spec.sweep?[]:['À distância'],normalRange:spec.sweep?0:15,maximumRange:spec.sweep?0:15}}:{}),activity:{costFamily:'fruit',activation:spec.activation??'powerful',attribute:'strength',proficient:true,powerCost:spec.pp,damageFormula:spec.formula??'',range:spec.range??(spec.kind==='utility'?'Pessoal':'Toque'),duration:spec.duration??'Instantâneo'},resolution:{kind:spec.kind??'attack',addAttributeToAttack:true,damageType:spec.type??'bludgeoning',saveAttribute:'dexterity',onSave:'half',addAttributeToDamage:spec.common&&!spec.sweep}},flags:{'oprpg-native':{fruit:{kind:'point-activity',id:m.id,pointActivity:key,sourcePoint:point.id,variant}}}};[item]=await actor.createEmbeddedDocuments('Item',[data]);}
+ if(!item){
+  const description=String(point.system.description??'').replaceAll('Akuma no Mi (Zoan)',fruitLabel);
+  const data={name:point.name+' · '+spec.name,type:spec.common?'weapon':'technique',img:point.img,system:{identifier:'fruit-point-'+m.id+'-'+variant,origin:'official',rulesReviewed:true,grade:spec.grade,description,source:point.system.source,tags:['fruit-technique',...(spec.common?['weaponCategory:corporal']:[])],...(spec.common?{weapon:{properties:['sweep','fall-apart','brains-bite'].includes(variant)?[]:['À distância'],normalRange:['sweep','fall-apart','brains-bite'].includes(variant)?0:15,maximumRange:['sweep','fall-apart','brains-bite'].includes(variant)?0:15}}:{}),activity:{costFamily:'fruit',activation:spec.activation??'powerful',attribute:'strength',proficient:true,powerCost:spec.pp,damageFormula:spec.formula??'',range:spec.range??(spec.kind==='utility'?'Pessoal':'Toque'),duration:spec.duration??'Instantâneo',requirements:`${fruitLabel}, ${actLabel}`,...(spec.area?{area:spec.area}:{})},resolution:{kind:spec.kind??'attack',addAttributeToAttack:true,damageType:spec.type??'bludgeoning',saveAttribute:'dexterity',onSave:'half',addAttributeToDamage:Boolean(spec.common&&!spec.sweep&&!spec.noAttrDamage)}},flags:{'oprpg-native':{fruit:{kind:'point-activity',id:m.id,pointActivity:key,sourcePoint:point.id,variant}}}};
+  [item]=await actor.createEmbeddedDocuments('Item',[data]);
+ }
  return item;
 }
 export async function fruitAreaTechnique(actor,awakening,kind,config){
@@ -132,6 +156,12 @@ export async function useFruitPower(actor,item,action){assertActor(actor);if(ite
  }
  if(m.kind==='profile'&&id==='simple'){resources=spend(actor,'Técnica Preparada',actor.system.proficiency.bonus,'shortOrLong');await addEffect('prepared-technique');text='Próxima técnica de 1º grau de Akuma no Mi sem PP.';}
  if(m.kind==='point'&&id==='kung-fu'){resources=spend(actor,'Estilo da Cobra',fruitParameter(actor,id,'uses',3));text='Ação adicional para um ataque desarmado, Disparada ou Esquivar.';}
+ if(m.kind==='point'&&id==='battle'&&action==='warcry'){resources=spend(actor,'Warcry',fruitParameter(actor,id,'uses',5),'shortOrLong');text='Grito de guerra (ação bônus): aliados até 9 m ganham vantagem nos ataques comuns até o fim do próximo turno.';}
+ if(m.kind==='point'&&id==='hungry'&&action==='brains'){await addEffect('brains',{seconds:60});text='Brains... ativo por 1 minuto: ataques comuns substituídos por mordida (4d6 + FOR Perfurante).';}
+ if(m.kind==='point'&&id==='walking-dead'&&action==='night-stalker'){const selected=[...(game.user.targets??[])];if(selected.length===1)await addEffect('next-advantage',{targetUUID:selected[0].actor?.uuid});text='Night Stalker: teleporte até 1,5 m de criatura visível e vantagem no próximo ataque comum.';}
+ if(m.kind==='point'&&id==='immortal'&&action==='eternity-survive'){await actor.update({'system.vitality.value':1,'system.vitalityState.dead':false});text='Eternity (reação): retornou a 1 PV ao final do turno do inimigo.';}
+ if(m.kind==='point'&&id==='immortal'&&action==='eternity-revive'){await healInside(actor,Math.floor(actor.system.vitality.max/2));await actor.update({'system.exhaustion':Math.min(6,(actor.system.exhaustion??0)+1)});text='Eternity: após 30 min com 0 PV, retornou com metade dos PV máximos e +1 nível de exaustão.';}
+ if(m.kind==='point'&&id==='trunk'&&action==='trunk-boost'){await addEffect('extra-dice',{dice:fruitParameter(actor,id,'dice',2)});text='Arma de Tromba: próxima técnica com a tromba recebe +2 dados de dano.';}
  if(m.kind==='manifestation'){
   if(id==='orbes'){
    const max=fruitParameter(actor,id,'maximum',Math.max(0,actor.system.attributes.dexterity.modifier));state.orbs??=0;

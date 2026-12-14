@@ -14,7 +14,7 @@ import {ninjaVitalityBonus} from './ninja-rules.mjs';
 import {samuraiVitalityBonus} from './samurai-rules.mjs';
 import {carryingLimits} from './species-rules.mjs';
 import {zoanProfile} from './fruit.mjs';
-import {fruitItem,fruitParameter,fruitBodyBoost,fruitUnarmed} from './fruit-rules.mjs';
+import {fruitItem,fruitParameter,fruitBodyBoost,fruitUnarmed,fruitPointActive} from './fruit-rules.mjs';
 import {activeItemRules} from "./item-rules.mjs";
 import {hasLearnedTraining} from './training-catalog-rules.mjs';
 import {boundPreparedResources} from './resource-limits.mjs';
@@ -22,7 +22,7 @@ import {movementSpeeds,proficiencyFactor,underwaterContext} from './mechanics.mj
 import {ATTRIBUTES, attributeModifier, proficiencyBonus} from "./rules.mjs";
 import {SKILLS, hakiStage} from "./engine.mjs";
 import {advancementBenefits,hitDicePools,progressionHP,primaryStyle} from "./advancement.mjs";
-import {conditionSet,movementFromConditions} from "./conditions.mjs";
+import {CONDITIONS,conditionSet,movementFromConditions} from "./conditions.mjs";
 const f = foundry.data.fields;
 const number = (initial = 0, options = {}) => new f.NumberField({required: true, nullable: false, integer: true, initial, ...options});
 const string = (initial = "", options = {}) => new f.StringField({required: true, nullable: false, initial, ...options});
@@ -34,7 +34,12 @@ const nullableNumber = () => new f.NumberField({required:true,nullable:true,init
 const recoveryFields=()=>({recovery:string("none",{choices:["none","short","long","shortOrLong","day","interval","recharge"]}),amountFormula:string(),intervalFormula:string("1d6"),intervalUnit:string("days",{choices:["seconds","minutes","hours","days"]}),rechargeFormula:string("1d6"),rechargeThreshold:number(5),readyAt:nullableNumber(),lastRechargeEpoch:string()});
 const customResource = () => schema({id:string(),name:string(),value:number(0,{min:0}),max:number(0,{min:0}),recoveryAmount:new f.NumberField({initial:null,nullable:true,min:0,integer:true}),...recoveryFields(),source:string()});
 const activityFields=()=>({attribute:string("strength",{choices:Object.keys(ATTRIBUTES)}),proficiencyMode:string("manual",{choices:["manual","style"]}),activation:string("other",{choices:["action","powerful","bonus","reaction","legendary","passive","other"]}),proficient:boolean(),ammunitionItem:string(),ammunitionCost:number(0,{min:0}),powerCost:number(0,{min:0}),costMode:string('final',{choices:['final','construction']}),costFamily:string('combat',{choices:['combat','fruit']}),creationReduction:number(0,{min:0}),damageFormula:string(),range:string(),targetLabel:string(),duration:string(),requirements:string(),surgicalControl:boolean(),area:schema({shape:string("auto",{choices:["auto","none","circle","cone","line","emanation"]}),distance:number(0,{min:0,integer:false}),width:number(0,{min:0,integer:false})}),concentration:boolean()});
-const resolutionFields=()=>({kind:string("attack",{choices:["attack","save","healing","utility"]}),attackBonus:nullableNumber(),addAttributeToAttack:boolean(),saveAttribute:string("constitution",{choices:Object.keys(ATTRIBUTES)}),secondarySaveAttribute:string("auto",{nullable:true,choices:["auto","none",...Object.keys(ATTRIBUTES)]}),saveDC:nullableNumber(),damageType:string("bludgeoning"),onSave:string("none",{choices:["none","half"]}),addAttributeToDamage:boolean(),criticalThreshold:number(20,{min:1,max:20}),ignoreBudget:boolean(),countsAsTechnique:new f.BooleanField({initial:true}),legendaryCost:number(1,{min:1})});
+const resolutionFields=()=>({targetConditions:new f.ArrayField(schema({
+  status:string("prone",{choices:Object.keys(CONDITIONS)}),
+  saveAttribute:string("constitution",{choices:Object.keys(ATTRIBUTES)}),
+  seconds:number(0,{min:0,max:60}),
+  area:boolean()
+}),{initial:[]}),kind:string("attack",{choices:["attack","save","healing","utility"]}),attackBonus:nullableNumber(),addAttributeToAttack:boolean(),saveAttribute:string("constitution",{choices:Object.keys(ATTRIBUTES)}),secondarySaveAttribute:string("auto",{nullable:true,choices:["auto","none",...Object.keys(ATTRIBUTES)]}),saveDC:nullableNumber(),damageType:string("bludgeoning"),onSave:string("none",{choices:["none","half"]}),addAttributeToDamage:boolean(),criticalThreshold:number(20,{min:1,max:20}),ignoreBudget:boolean(),countsAsTechnique:new f.BooleanField({initial:true}),legendaryCost:number(1,{min:1})});
 
 
 const requirement=()=>schema({attributes:list(),minimum:number(1,{min:1})});
@@ -108,6 +113,7 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     const zoan=zoanProfile(this.fruit,this.movement,this.parent);
     this.vitality.max+=zoan.hpBonus;
     if(fruitBodyBoost(this.parent))this.vitality.max+=fruitParameter(this.parent,'awakening','hp',50);
+    if(fruitPointActive(this.parent,'immortal'))this.vitality.max+=fruitParameter(this.parent,'immortal','vitality',80);
     this.zoanSummary=zoan;
     this.environment.sizeCategory=zoan.size||(this.identity.species.size||this._source?.environment?.sizeCategory||this.environment.sizeCategory);
     this.vitality.max=Math.max(0,this.vitality.max);

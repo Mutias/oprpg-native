@@ -9,11 +9,12 @@ import {blacklegLevel,blacklegMovement,blacklegEffect,blacklegBlocked} from './b
 import {swordsmanApogee,swordsmanDiscount,swordsmanAura,swordsmanPosture,swordsmanExhaustion,swordsmanEffect,swordsmanFeintSlow} from './swordsman-rules.mjs';
 import {karateTrait,karateEffect,karateDiscount,karateGrabs} from './karate-rules.mjs';
 import {zoanProfile} from './fruit.mjs';
-import {fruitDiscount,fruitEffect} from './fruit-rules.mjs';
+import {fruitDiscount,fruitEffect,fruitPointActive,fruitParameter} from './fruit-rules.mjs';
 import {activeItemRules} from './item-rules.mjs';
 import {movementFromConditions,conditionSet} from './conditions.mjs';
 import {hakiEffect} from './haki-rules.mjs';
 import {hasLearnedTraining} from './training-catalog-rules.mjs';
+import {espadachimActivePostures} from './espadachim-rules.mjs';
 import {aventureiroLevel,aventureiroHasWhipEquipped} from './aventureiro-rules.mjs';
 
 const matches=(rule,item)=>!rule.key||rule.key===item.type||rule.key===item.system.identifier;
@@ -72,7 +73,7 @@ export function movementSpeeds(system,items=[],statuses=[]){
   }
   if(!weakened&&hasLearnedTraining(system.parent,'bom-nadador'))result.swimming=Math.max(result.swimming,15);
   if(swordsmanAura(system.parent,'cavalo'))result.distance=Math.max(result.distance,movementFromConditions(15,conditionSet(masteryStatuses(system.parent,statuses),{...system.vitality,dead:system.vitalityState?.dead})));
-  if(swordsmanPosture(system.parent,'rokutoryu'))result.climbing=result.distance;
+  if(swordsmanPosture(system.parent,'rokutoryu')||espadachimActivePostures(system.parent).includes('rokutoryu'))result.climbing=Math.max(result.climbing,result.distance);
   if(blacklegLevel(system)>=5&&system.environment?.submerged)result.swimming=result.distance;
   if(cyborgEffect(system.parent,'legs')?.flags['oprpg-native'].cyborg.mode==='climb')result.climbing=result.distance;
   if(guerrilheiroEffect(system.parent,'super'))result.distance=movementFromConditions(classParameter(system.parent,'guerrilheiro','super-soldado','movement',18),conditionSet(masteryStatuses(system.parent,statuses),{...system.vitality,dead:system.vitalityState?.dead}));
@@ -98,6 +99,7 @@ export function movementSpeeds(system,items=[],statuses=[]){
   if(fruitEffect(actor,'poison-sting'))for(const mode of Object.keys(result))result[mode]/=2;
   if(hakiEffect(actor,'royal-pressure'))for(const mode of Object.keys(result))result[mode]/=2;
   if(fruitEffect(actor,'strong-leg'))for(const mode of Object.keys(result))result[mode]=Math.max(result[mode],raw[mode]??0);
+  if(!weakened&&fruitPointActive(actor,'walking-dead'))result.distance=result.distance>0?fruitParameter(actor,'walking-dead','speed',7.5):0;
   return result;
 }
 

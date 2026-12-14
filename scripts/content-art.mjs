@@ -54,6 +54,7 @@ const ART={
   "carateca-homem-peixe": "ui/official/classes/carateca.webp",
   "ciborgue": "ui/official/classes/ciborgue.webp",
   "espadachim": "ui/official/classes/espadachim.webp",
+  "espadachim-careca": "ui/class-banners/espadachim-careca-retrato.png",
   "guerrilheiro": "ui/official/classes/guerrilheiro.webp",
   "lutador": "ui/official/classes/lutador.webp",
   "ninja": "ui/official/classes/ninja.webp",

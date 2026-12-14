@@ -37,7 +37,7 @@ export function samuraiSheetContext(actor){
   if(state.oath&&SAMURAI_OATHS[state.oath])extras.push(SAMURAI_OATHS[state.oath].name.replace('Juramento ',''));
   if(samuraiEffect(actor,'concentration'))extras.push('Concentração Total');
   if(samuraiEffect(actor,'sunacchi'))extras.push('Sunacchi ativo');
-  if(level>=6&&state.armorMode!=='alt')extras.push(`Armadura ${state.armorHP??samuraiArmorMax(level)}/${samuraiArmorMax(level)} PV`);
+  if(level>=6&&state.armorMode==='reserve')extras.push(`Armadura ${state.armorHP??samuraiArmorMax(level)}/${samuraiArmorMax(level)} PV`);
   return {
     level,
     ryuLabel:`Armamento d${samuraiWeaponDie(level)} · ${ryu}${state.ryuActive?' (ativo)':''}`,
@@ -55,20 +55,20 @@ export async function samuraiDialog(actor){
 
   const entries=[
     {id:'ryu',name:`Estilo Ryu (atual: ${SAMURAI_RYU[state.ryu]?.name??'definir'}${state.ryuActive?' · ativo':''})`},
-    {id:'ryu-toggle',name:state.ryuActive?'Desativar conversão de Ryu':'Ativar conversão de Ryu'}
+    {id:'ryu-toggle',name:state.ryuActive?'Desativar dado extra de Ryu':'Ativar dado extra de Ryu'}
   ];
-  if(level>=2)entries.push({id:'oath',name:`Juramento (atual: ${SAMURAI_OATHS[state.oath]?.name??'escolher'})`});
-  if(level>=2&&state.oath==='protecao')entries.push({id:'holistic',name:'Medicina Holística (curar nível×d6 PV + nível PP)'});
+  if(level>=2&&!state.oath)entries.push({id:'oath',name:`Escolher Juramento definitivo`});
+  if(level>=2&&state.oath==='protecao')entries.push({id:'holistic',name:'Medicina Holística · Curar nível × d6 PV'});
   if(level>=3)entries.push({id:'path',name:`Caminho do Samurai (atual: ${SAMURAI_PATHS[state.path]?.name??'escolher'})`});
-  if(level>=3&&state.path==='ronin')entries.push({id:'reckless',name:samuraiEffect(actor,'reckless')?'Desativar Descuidado (Ronin)':'Ativar Descuidado (Ronin)'});
+  if(level>=5&&state.path==='ronin')entries.push({id:'reckless',name:samuraiEffect(actor,'reckless')?'Desativar Descuidado (Ronin)':'Ativar Descuidado (Ronin)'});
   if(level>=5){
     const r=res.find(e=>e.id===SAMURAI_RESOURCES.totalConcentration);
     entries.push({id:'concentration',name:conc?'Encerrar Concentração Total':`Concentração Total (${r?.value??(level>=12?3:1)}/${r?.max??(level>=12?3:1)})`});
   }
   if(level>=5&&state.path==='shogun')entries.push({id:'punishment',name:samuraiEffect(actor,'punishment')?'Desativar Punição (Shogun)':'Ativar Punição (-5/+10 · Shogun)'});
   if(level>=6){
-    entries.push({id:'armor-mode',name:`Armadura Samurai (modo: ${state.armorMode==='alt'?'+10 PV máx':'Reserva 5×nível'})`});
-    if(state.armorMode!=='alt')entries.push({id:'armor-hp',name:`Ajustar Reserva da Armadura (${state.armorHP??samuraiArmorMax(level)}/${samuraiArmorMax(level)} PV)`});
+    entries.push({id:'armor-mode',name:`Armadura Samurai (modo: ${state.armorMode==='alt'?'+10 PV máx':state.armorMode==='reserve'?'Reserva 5×nível':'sem armadura'})`});
+    if(state.armorMode==='reserve')entries.push({id:'armor-hp',name:`Ajustar Reserva da Armadura (${state.armorHP??samuraiArmorMax(level)}/${samuraiArmorMax(level)} PV)`});
   }
   if(level>=9&&state.path==='ronin')entries.push({id:'hostiles',name:`Desvantagem Favorável · Inimigos (${state.nearbyHostiles??0})`});
   if(level>=10){

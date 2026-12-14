@@ -61,18 +61,22 @@ export function temporaryHP(current,incoming,choice) {
   if (current && incoming && !["keep","replace"].includes(choice)) throw new RuleDecisionRequired("Escolha manter ou substituir os PV temporários; eles não se somam.");
   return choice==="keep" ? current : incoming;
 }
-export function resolveDamage(vitality,{components,resistances=[],shieldResistances=[],vulnerabilities=[],immunities=[],bypassMitigation=false,bypassTemporary=false,bypassTemporaryHP=false,temporaryTypes=null,ignoreResistanceImmunity=false,ignoreReductions=false,overlapOrder=null,deathPolicy="player",knockout=false}={}) {
+export function resolveDamage(vitality,{components,resistances=[],shieldResistances=[],resistTrue=false,forgedBody=false,samuraiArmor=0,makeup=0,vulnerabilities=[],immunities=[],bypassMitigation=false,bypassTemporary=false,bypassTemporaryHP=false,temporaryTypes=null,ignoreResistanceImmunity=false,ignoreReductions=false,overlapOrder=null,deathPolicy="player",knockout=false}={}) {
   if(!Array.isArray(components)||!components.length) throw new Error("Informe componentes de dano.");
   if(!["player","npc"].includes(deathPolicy)) throw new Error("Política de morte inválida.");
   const result=structuredClone(vitality);integer(result.value,"PV");integer(result.max,"PV máximos");integer(result.temporary??0,"PV temporários");integer(result.negative??0,"PV negativos");
   integer(result.shield??0,'Pontos de Escudo');
+  integer(samuraiArmor,"Armadura Samurai");integer(makeup,"Makeup Armor");
+  let armorAbsorbed=0,makeupAbsorbed=0;
   const trace=[];let total=0,shieldLeft=bypassTemporary?0:result.shield??0,shieldAbsorbed=0;
   for(const component of components) {
     integer(component.amount,"Dano");integer(component.reduction??0,"Redução");integer(component.minimumDamage??0,"Dano mínimo");
     if(!Object.hasOwn(DAMAGE_TYPES,component.type)) throw new Error("Tipo de dano desconhecido.");
-    let amount=component.amount;
+    const armor=Math.min(samuraiArmor-armorAbsorbed,component.amount);
+    armorAbsorbed+=armor;
+    let amount=component.amount-armor;
     if(!bypassMitigation&&!ignoreReductions&&!component.masteryUnreduced&&component.type!=='true') amount=Math.max(0,amount-(component.reduction??0));
-    const resist=!bypassMitigation && !ignoreResistanceImmunity && !component.ignoreResistance && component.type!=="true" && new Set(resistances).has(component.type);
+    const resist=!bypassMitigation && !ignoreResistanceImmunity && !component.ignoreResistance && (component.type!=="true"||resistTrue) && resistances.includes(component.type);
     const vulnerable=!bypassMitigation && (component.forceVulnerability||new Set(vulnerabilities).has(component.type));
     const immune=!bypassMitigation && !ignoreResistanceImmunity && !component.ignoreImmunity && component.type!=="true" && new Set(immunities).has(component.type);
     if(resist&&vulnerable&&!overlapOrder) throw new RuleDecisionRequired("A fonte não define aqui a ordem entre resistência e vulnerabilidade simultâneas. Escolha a resolução explicitamente.");
@@ -82,7 +86,8 @@ export function resolveDamage(vitality,{components,resistances=[],shieldResistan
     else if(resist&&vulnerable) amount=overlapOrder==='cancel'?amount:overlapOrder==='resistanceThenVulnerability' ? Math.floor(amount/2)*2 : Math.floor(amount*2/2);
     else if(resist) amount=Math.floor(amount/2);
     else if(vulnerable) amount*=2;
-    if(!immune&&component.amount>0&&component.minimumDamage)amount=Math.max(component.minimumDamage,amount);
+    if(resist&&forgedBody&&!ignoreReductions&&!component.masteryUnreduced)amount=Math.max(0,amount-10);
+    if(!immune&&component.amount>armor&&component.minimumDamage)amount=Math.max(component.minimumDamage,amount);
     let shield=0;
     if(shieldLeft>0){
       // Shield resistance protects this reserve only; overflow keeps the actor's own mitigation.
@@ -91,16 +96,20 @@ export function resolveDamage(vitality,{components,resistances=[],shieldResistan
       if(layerResist&&vulnerable&&!overlapOrder)throw new RuleDecisionRequired('Escolha a resolução de resistência e vulnerabilidade simultâneas.');
       if(layerResist&&vulnerable&&!['cancel','resistanceThenVulnerability','vulnerabilityThenResistance'].includes(overlapOrder))throw new Error('Ordem inválida.');
       let layer=immune?(component.immunityHalf?Math.floor(raw/2):0):layerResist&&vulnerable?(overlapOrder==='cancel'?raw:overlapOrder==='resistanceThenVulnerability'?Math.floor(raw/2)*2:raw):layerResist?Math.floor(raw/2):vulnerable?raw*2:raw;
-      if(!immune&&component.amount>0&&component.minimumDamage)layer=Math.max(component.minimumDamage,layer);
+      if(resist&&forgedBody&&!ignoreReductions&&!component.masteryUnreduced)layer=Math.max(0,layer-10);
+      if(!immune&&component.amount>armor&&component.minimumDamage)layer=Math.max(component.minimumDamage,layer);
       shield=Math.min(shieldLeft,layer);shieldLeft-=shield;shieldAbsorbed+=shield;
       if(layer<=shield)amount=0;
+      else if(shield&&layerResist===resist){amount=layer-shield;}
       else if(shield){
         const factor=immune&&component.immunityHalf?.5:layerResist&&vulnerable?1:layerResist?.5:vulnerable?2:1;
         const overflow=Math.max(0,raw-shield/factor);
         amount=immune&&component.immunityHalf?Math.floor(overflow/2):resist&&vulnerable?(overlapOrder==='cancel'?overflow:overlapOrder==='resistanceThenVulnerability'?Math.floor(overflow/2)*2:overflow):resist?Math.floor(overflow/2):vulnerable?overflow*2:overflow;
       }
     }
-    trace.push({type:component.type,original:component.amount,reduction:bypassMitigation||ignoreReductions||component.masteryUnreduced||component.type==='true'?0:component.reduction??0,resist,vulnerable,immune,final:amount+shield,shield,unshielded:amount,bypassTemporaryHP:Boolean(component.bypassTemporaryHP)});total+=amount+shield;
+    const paint=Math.min(makeup-makeupAbsorbed,amount);
+    makeupAbsorbed+=paint;
+    trace.push({type:component.type,armor,makeup:paint,original:component.amount,reduction:bypassMitigation||ignoreReductions||component.masteryUnreduced||component.type==='true'?0:component.reduction??0,resist,vulnerable,immune,final:amount+shield+armor,shield,unshielded:amount-paint,bypassTemporaryHP:Boolean(component.bypassTemporaryHP)});total+=amount+shield;
   }
   if(Object.hasOwn(result,'shield'))result.shield-=shieldAbsorbed;
   let temporaryEligible=trace.filter(c=>!c.bypassTemporaryHP).reduce((sum,c)=>sum+c.unshielded,0);
@@ -109,14 +118,14 @@ export function resolveDamage(vitality,{components,resistances=[],shieldResistan
   }
   const temporaryAbsorbed=bypassTemporary||bypassTemporaryHP ? 0 : Math.min(result.temporary??0,temporaryEligible);
   result.temporary=(result.temporary??0)-temporaryAbsorbed;
-  const realDamage=total-shieldAbsorbed-temporaryAbsorbed;
+  const realDamage=total-shieldAbsorbed-temporaryAbsorbed-makeupAbsorbed;
   const before=result.value;
   result.value=Math.max(0,before-realDamage);
   if(before===0 && realDamage>0) result.negative=(result.negative??0)+realDamage;
   const massive=before>0 && result.value===0 && realDamage-before>=result.max;
   const negativeFatal=before===0 && realDamage>0 && result.negative>=result.max;
   if(realDamage>0&&result.value===0) result.dead=Boolean(result.dead||massive||negativeFatal||(deathPolicy==="npc"&&!knockout));
-  return {vitality:result,total,realDamage,shieldAbsorbed,temporaryAbsorbed,massive,trace};
+  return {vitality:result,total:total+armorAbsorbed,armorAbsorbed,makeupAbsorbed,realDamage,shieldAbsorbed,temporaryAbsorbed,massive,trace};
 }
 
 export function absorbProtection(value,incoming,{discardOverflow=false}={}) {

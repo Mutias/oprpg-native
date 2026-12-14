@@ -29,6 +29,14 @@ export function blacklegAdvanceSequence(actor,state){
   }
  }
 }
+export function blacklegExtraKicks(state,context){
+ return context?.isOwnTurn&&state.wayEpoch===context.ownEpoch?state.extraKicks??0:0;
+}
+export function blacklegParryCounter(state,context){
+ const counter=state.parryCounter;
+ const epoch=context?.globalEpoch??`time:${globalThis.game?.time?.worldTime??0}`;
+ return counter?.sourceUUID&&!counter.used&&counter.epoch===epoch?counter:null;
+}
 export const blacklegCredit=actor=>{const credit=blacklegState(actor).diableCredit;return credit&&!credit.used&&blacklegBoundaryActive(actor,credit.boundary)?credit:null;};
 export const blacklegHits=(actor,context,targetUUID)=>{const hits=blacklegState(actor).hits;return hits?.epoch===(context?.globalEpoch??`time:${globalThis.game?.time?.worldTime??0}`)?hits.targets?.[targetUUID?.replaceAll('.','%2E')]??0:0;};
 export const blacklegShootPending=actor=>[...(actor?.effects??[])].find(effect=>effect.flags?.['oprpg-native']?.blackleg?.kind==='shoot-pending'&&blacklegEffectActive(actor,effect));
@@ -63,13 +71,13 @@ export function blacklegActivity(item,activity,resolution){
  }
  const diable=blacklegEffect(actor,'diable'),ifrit=diable?.flags['oprpg-native'].blackleg.ifrit,components=[];
  if(diable&&blacklegKick(item)){
-  components.push({formula:classParameter(actor,BLACKLEG,'diable-jambe','kick',`1d${blacklegFireDie(level,ifrit)}`,{diable:blacklegFireDie(level,ifrit)}),type:'fire',label:ifrit?'Ifrit Jambe':'Diable Jambe',blackleg:true});
-  if(ifrit)components.push({formula:String(classParameter(actor,BLACKLEG,'ifrit-jambe','damage',5)),type:'fire',label:'Ifrit Jambe · dano fixo',excludeFromCritical:true,blackleg:true});
+  components.push({formula:classParameter(actor,BLACKLEG,'diable-jambe','kick',`1d${blacklegFireDie(level,ifrit)}`,{diable:blacklegFireDie(level,ifrit)}),type:'fire',label:ifrit?'Ifrit Jambe':'Diable Jambe',blackleg:true,ignoreResistance:Boolean(ifrit),ignoreImmunity:level>=19,blacklegHell:level>=19});
+  if(ifrit)components.push({formula:String(classParameter(actor,BLACKLEG,'ifrit-jambe','damage',5)),type:'fire',label:'Ifrit Jambe · dano fixo',excludeFromCritical:true,blackleg:true,ignoreResistance:true,ignoreImmunity:level>=19,blacklegHell:level>=19});
  }
  if(diable&&item.type==='technique'&&activity.damageFormula){
   const faces=activity.damageFormula.match(/^\s*\d+d(\d+)(?=\s|[+-]|$)/i)?.[1];
   if(!faces)throw new Error('Diable Jambe exige que o dado próprio esteja no início da fórmula da técnica, por exemplo 6d10.');
-  const grade=activity.blacklegGrade??activity.swordsmanGrade??activity.karateGrade??item.system.grade;
+  const grade=activity.blacklegGrade??activity.swordsmanGrade??activity.karateGrade??activity.rokushikiGrade??activity.guerrilheiroGrade??activity.cyborgGrade??item.system.grade;
   const count=level>=19&&own?classParameter(actor,BLACKLEG,'hell-memories','technique',grade,{grau:grade}):classParameter(actor,BLACKLEG,'diable-jambe','technique',Math.max(1,Math.floor(grade/2)),{grau:grade,meioGrau:Math.max(1,Math.floor(grade/2))});
   components.push({formula:`${count}d${faces}`,type:'fire',label:level>=19&&own?'Hell Memories':'Diable Jambe',blackleg:true,ignoreResistance:Boolean(ifrit),ignoreImmunity:level>=19,blacklegHell:level>=19});
  }

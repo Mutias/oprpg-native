@@ -4,6 +4,7 @@ import {
   LUTADOR_POSITIONS,
   lutadorLevel,
   lutadorActivePositions,
+  lutadorPositionCap,
   lutadorBrutalDiceMax
 } from './lutador-rules.mjs';
 import {
@@ -46,7 +47,7 @@ export async function lutadorDialog(actor){
   ];
   if(level>=2)entries.push({id:'feat',name:`Bom de Briga · Usar Feito (${res(LUTADOR_RESOURCES.feats,prof)})`});
   if(level>=3){
-    entries.push({id:'position',name:`Posições de Luta (ativas: ${positions.length}/${level>=6?2:1})`});
+    entries.push({id:'position',name:`Posições de Luta (ativas: ${positions.length}/${lutadorPositionCap(level)})`});
     if(positions.includes('foco-batalha'))entries.push({id:'battle-focus',name:'Foco de Batalha · Recuperar 4 PP'});
   }
   if(level>=6){

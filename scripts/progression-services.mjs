@@ -1,6 +1,6 @@
 import {SPECIES_RARE_TEXT} from './species-book-text.mjs';
 import {ZOAN_TRAITS,PREDATOR_TRAIT} from './zoan-traits.mjs';
-import {synchronizeAwakeningAmbition,synchronizeRoyalAmbition} from './haki.mjs';
+import {awakeningBaseTarget,additionalAmbition,synchronizeAwakeningAmbition,synchronizeRoyalAmbition} from './haki.mjs';
 import {applySpecialTraining,syncKujaTraining} from './training-specials.mjs';
 import {professionPlan} from './profession.mjs';
 import {professionGrantedData,professionInitialSupplies} from './profession-services.mjs';
@@ -253,3 +253,194 @@ export function removeTraining(item){return actorCommand(item.actor,async()=>{
  catch(error){const missing=documents.filter(i=>!actor.items.get(i._id));if(receipt&&missing.length)await actor.createEmbeddedDocuments('Item',missing,{keepId:true});await actor.update({'system.training':beforeSystem.training,'system.progression':beforeSystem.progression,'system.haki':beforeSystem.haki,'system.resources':beforeSystem.resources,'flags.oprpg-native.ambitionSources':beforeSources});throw error;}
  return {refunded:refund};
  });}
+
+const STARTING_WEALTH_FLAGS={rokushiki:'rokushikiStartingWealth',ciborgue:'cyborgStartingWealth',guerrilheiro:'guerrilheiroStartingWealth','black-leg':'blacklegStartingWealth','espadachim-careca':'swordsmanStartingWealth'};
+
+export function revertLevelQuote(actor){
+ assertCharacter(actor);
+ if(!actor.isOwner)throw new Error('Sem permissão para reverter níveis desta ficha.');
+ const history=receipts(actor);
+ const levelReceipts=history.filter(row=>row.kind==='level');
+ if(!levelReceipts.length)throw new Error('Nenhum nível registrado pela progressão para reverter.');
+ const receipt=levelReceipts.reduce((best,row)=>row.level>=best.level?row:best);
+ const fromLevel=Number(receipt.level)||1,toLevel=Math.max(1,fromLevel-1);
+ const stylesAfter=clone(actor.system.progression.styles??[]);
+ const styleEntry=stylesAfter.find(entry=>entry.key===receipt.styleKey||entry.identifier===receipt.styleKey);
+ if(styleEntry)styleEntry.levels=Math.max(0,(Number(styleEntry.levels)||0)-1);
+ const filteredStyles=stylesAfter.filter(entry=>entry.levels>0);
+
+ const ptLevel=fromLevel<=10&&fromLevel%2===0?3:0;
+ let ptWisdom=0;
+ if(hasCulturalTraining(actor.system.identity?.species)){
+  const rawWis=Number(actor.toObject().system.attributes?.wisdom?.base??actor.system.attributes?.wisdom?.base??10);
+  const wisBenefits=row=>row.filter(b=>b.kind==='attribute'&&b.key==='wisdom');
+  const unintegratedAll=history.flatMap(r=>wisBenefits(r.benefits??[])).filter(b=>!b.integrated).reduce((sum,b)=>sum+Number(b.amount||0),0);
+  const receiptWis=wisBenefits(receipt.benefits??[]);
+  const integratedInReceipt=receiptWis.filter(b=>b.integrated).reduce((sum,b)=>sum+Number(b.amount||0),0);
+  const unintegratedInReceipt=receiptWis.filter(b=>!b.integrated).reduce((sum,b)=>sum+Number(b.amount||0),0);
+  if(integratedInReceipt+unintegratedInReceipt>0){
+   const oldWisMod=Math.max(0,attributeModifier(rawWis+unintegratedAll));
+   const newWisMod=Math.max(0,attributeModifier(rawWis+unintegratedAll-unintegratedInReceipt-integratedInReceipt));
+   const highWater=Number(actor.system.training?.wisdomHighWater??0);
+   if(newWisMod<highWater)ptWisdom=Math.max(0,Math.min(highWater,oldWisMod)-newWisMod);
+  }
+ }
+ const ptReceived=ptLevel+ptWisdom;
+ const ptAvailable=Math.max(0,Number(actor.system.training?.points??0));
+ const ptDeficit=Math.max(0,ptReceived-ptAvailable);
+
+ const haki=actor.system.haki??{};
+ const hakiState=clone(actor.getFlag?.('oprpg-native','hakiState')??{});
+ const grantedBefore=Number(hakiState.awakeningBaseGranted??0);
+ const firstLevel=hakiState.awakeningLevel;
+ const prevAwakeningTarget=fromLevel>1&&grantedBefore>0&&firstLevel!=null?(toLevel<firstLevel?0:awakeningBaseTarget(toLevel,firstLevel)):grantedBefore;
+ const paCommonReceived=fromLevel>1&&grantedBefore>0&&firstLevel!=null?Math.max(0,grantedBefore-prevAwakeningTarget):0;
+
+ const kingGranted=Number(haki.kingBonusGranted??0);
+ const prevRoyalTarget=fromLevel>1?Math.max(0,2*(toLevel-9)):0;
+ const paRoyalReceived=fromLevel>1&&kingGranted>0?Math.max(0,kingGranted-prevRoyalTarget):0;
+
+ const kujaStart=actor.system.training?.kujaStartedLevel??-1;
+ const kujaGranted=Number(actor.system.training?.kujaGranted??0);
+ const prevKujaTarget=fromLevel>1&&kujaStart>=0&&kujaGranted>0?(toLevel<kujaStart?0:Math.min(10,kujaStart+2*(Math.floor(toLevel/2)-Math.floor(kujaStart/2)))):kujaGranted;
+ const paKujaReceived=fromLevel>1&&kujaStart>=0&&kujaGranted>0?Math.max(0,kujaGranted-prevKujaTarget):0;
+
+ const paAdditionalReceived=paRoyalReceived+paKujaReceived;
+ const paReceived=paCommonReceived+paAdditionalReceived;
+ const paCommonAvailable=Math.max(0,Number(haki.unspent??0));
+ const paAdditionalAvailable=additionalAmbition(haki);
+ const paCommonDeficit=Math.max(0,paCommonReceived-paCommonAvailable);
+ const paAdditionalDeficit=Math.max(0,paAdditionalReceived-paAdditionalAvailable);
+ const paDeficit=paCommonDeficit+paAdditionalDeficit;
+ const paAvailable=Math.min(paCommonReceived,paCommonAvailable)+Math.min(paAdditionalReceived,paAdditionalAvailable);
+
+ const itemIds=[...new Set([...(receipt.items??[]),...actor.items.filter(item=>item.getFlag?.('oprpg-native','grantReceipt')===receipt.id).map(item=>item.id)])].filter(id=>actor.items.get(id));
+ const startingWealthFlag=fromLevel===1&&filteredStyles.length===0?STARTING_WEALTH_FLAGS[receipt.styleKey]??null:null;
+ const wealthRecord=startingWealthFlag?actor.getFlag?.('oprpg-native',startingWealthFlag):null;
+ const startingWealthAmount=Number(wealthRecord?.total??0)||0;
+
+ return {
+  receipt,
+  fromLevel,
+  toLevel,
+  styleName:receipt.name,
+  styleKey:receipt.styleKey,
+  stylesAfter:filteredStyles,
+  itemIds,
+  pt:{received:ptReceived,level:ptLevel,wisdom:ptWisdom,available:ptAvailable,deficit:ptDeficit},
+  pa:{
+   received:paReceived,
+   commonReceived:paCommonReceived,
+   additionalReceived:paAdditionalReceived,
+   royalReceived:paRoyalReceived,
+   kujaReceived:paKujaReceived,
+   commonAvailable:paCommonAvailable,
+   additionalAvailable:paAdditionalAvailable,
+   available:paAvailable,
+   deficit:paDeficit,
+   commonDeficit:paCommonDeficit,
+   additionalDeficit:paAdditionalDeficit,
+   prevAwakeningTarget,
+   prevRoyalTarget,
+   prevKujaTarget
+  },
+  startingWealthFlag,
+  startingWealthAmount,
+  canRevert:ptDeficit===0&&paDeficit===0
+ };
+}
+
+export function revertLastLevel(actor){
+ return actorCommand(actor,async()=>{
+  const quote=revertLevelQuote(actor);
+  if(!quote.canRevert){
+   const parts=[];
+   if(quote.pa.deficit>0)parts.push(`${quote.pa.deficit} PA`);
+   if(quote.pt.deficit>0)parts.push(`${quote.pt.deficit} PT`);
+   throw new Error(`Pontos disponíveis insuficientes para reverter o ${quote.fromLevel}º nível. Precisa tirar ${parts.join(' e ')}.`);
+  }
+  const beforeSystem=actor.toObject().system;
+  const beforeHakiState=clone(actor.getFlag?.('oprpg-native','hakiState')??{});
+  const beforeAmbitionSources=clone(actor.getFlag?.('oprpg-native','ambitionSources')??{});
+  const beforeWealth=quote.startingWealthFlag?clone(actor.getFlag?.('oprpg-native',quote.startingWealthFlag)??null):null;
+  const documents=quote.itemIds.map(id=>actor.items.get(id)?.toObject()).filter(Boolean);
+
+  const nextReceipts=receipts(actor).filter(row=>row.id!==quote.receipt.id);
+  const changes={
+   'system.progression.receipts':nextReceipts,
+   'system.progression.styles':quote.stylesAfter,
+   'system.progression.level':quote.toLevel,
+   'system.resources':(actor.system.resources??[]).filter(row=>!quote.itemIds.some(id=>row.id==='item:'+id||row.source===`Actor.${actor.id}.Item.${id}`))
+  };
+
+  if(!quote.stylesAfter.length){
+   changes['system.progression.primaryStyle']='';
+   changes['system.identity.combatStyle']='';
+  }else if(actor.system.progression.primaryStyle&&!quote.stylesAfter.some(s=>s.key===actor.system.progression.primaryStyle)){
+   changes['system.progression.primaryStyle']=quote.stylesAfter[0].key;
+   changes['system.identity.combatStyle']=quote.stylesAfter[0].name;
+  }
+
+  if(quote.pt.received>0)changes['system.training.points']=Math.max(0,(actor.system.training?.points??0)-quote.pt.received);
+  if(quote.pt.wisdom>0)changes['system.training.wisdomHighWater']=Math.max(0,(actor.system.training?.wisdomHighWater??0)-quote.pt.wisdom);
+
+  if(quote.pa.commonReceived>0){
+   changes['system.haki.unspent']=Math.max(0,(actor.system.haki?.unspent??0)-quote.pa.commonReceived);
+   const nextHakiState=clone(beforeHakiState);
+   nextHakiState.awakeningBaseGranted=quote.pa.prevAwakeningTarget;
+   if(nextHakiState.awakeningLevel!=null&&quote.toLevel<nextHakiState.awakeningLevel&&!actor.system.haki?.awakened){
+    delete nextHakiState.awakeningLevel;
+    changes['flags.oprpg-native.hakiState.-=awakeningLevel']=null;
+   }
+   changes['flags.oprpg-native.hakiState']=nextHakiState;
+  }
+
+  if(quote.pa.additionalReceived>0){
+   changes['system.haki.additionalGranted']=Math.max(0,(actor.system.haki?.additionalGranted??0)-quote.pa.additionalReceived);
+   const nextSources=clone(beforeAmbitionSources);
+   if(quote.pa.royalReceived>0){
+    changes['system.haki.kingBonusGranted']=quote.pa.prevRoyalTarget;
+    if(nextSources.rei){
+     if(quote.pa.prevRoyalTarget<=0){delete nextSources.rei;changes['flags.oprpg-native.ambitionSources.-=rei']=null;}
+     else nextSources.rei={...nextSources.rei,granted:quote.pa.prevRoyalTarget};
+    }
+   }
+   if(quote.pa.kujaReceived>0){
+    changes['system.training.kujaGranted']=quote.pa.prevKujaTarget;
+    if(nextSources.kuja){
+     if(quote.pa.prevKujaTarget<=0){delete nextSources.kuja;changes['flags.oprpg-native.ambitionSources.-=kuja']=null;}
+     else nextSources.kuja={...nextSources.kuja,granted:quote.pa.prevKujaTarget};
+    }
+   }
+   changes['flags.oprpg-native.ambitionSources']=nextSources;
+  }
+
+  if(quote.startingWealthFlag){
+   changes['system.currency']=Math.max(0,(actor.system.currency??0)-quote.startingWealthAmount);
+   changes[`flags.oprpg-native.-=${quote.startingWealthFlag}`]=null;
+  }
+
+  await actor.update(changes);
+  try{
+   if(quote.itemIds.length)await actor.deleteEmbeddedDocuments('Item',quote.itemIds);
+  }catch(error){
+   const missing=documents.filter(doc=>!actor.items.get(doc._id));
+   if(missing.length)await actor.createEmbeddedDocuments('Item',missing,{keepId:true});
+   const rollback={
+    'system.progression':beforeSystem.progression,
+    'system.attributes':beforeSystem.attributes,
+    'system.training':beforeSystem.training,
+    'system.haki':beforeSystem.haki,
+    'system.currency':beforeSystem.currency,
+    'system.resources':beforeSystem.resources,
+    'system.identity.combatStyle':beforeSystem.identity?.combatStyle??'',
+    'flags.oprpg-native.hakiState':beforeHakiState,
+    'flags.oprpg-native.ambitionSources':beforeAmbitionSources
+   };
+   if(quote.startingWealthFlag&&beforeWealth!==null)rollback[`flags.oprpg-native.${quote.startingWealthFlag}`]=beforeWealth;
+   await actor.update(rollback);
+   throw error;
+  }
+  return quote;
+ });
+}

@@ -1,3 +1,4 @@
+import {espadachimLevel} from './espadachim-rules.mjs';
 import {basicEffect} from './basic-rules.mjs';
 import {guerrilheiroEffect} from './guerrilheiro-rules.mjs';
 import {classParameter} from './class-effects.mjs';
@@ -67,9 +68,10 @@ export function swordsmanGrip(actor,item,kind){
   const chosen=benefits(actor.system).some(value=>value.key===`Espadachim · Lâmina ${kind==='gentle'?'Gentil':'Forte'}`);
   return chosen&&(kind==='gentle'?weaponProperties(item).finesse:!weaponProperties(item).finesse);
 }
-export function swordsmanActivity(item,activity,resolution){
+export function swordsmanActivity(item,activity,resolution,{apogeeRange='double'}={}){
   const actor=item.actor,level=swordsmanLevel(actor?.system);
-  if(!level&&![...(actor?.items??[])].some(i=>i.getFlag?.('oprpg-native','masteryGift')==='aptidao-sensorial'))return {activity,resolution};
+  const apogee=hasApogee(item,activity,actor?.system);
+  if(!level&&!apogee&&![...(actor?.items??[])].some(i=>i.getFlag?.('oprpg-native','masteryGift')==='aptidao-sensorial'))return {activity,resolution};
   activity={...activity};resolution={...resolution};
   if(revisedSwordsman(item)&&['technique','auxiliary'].includes(item.type)){
     activity.attribute=swordsmanPrimary(actor.system);
@@ -105,7 +107,7 @@ export function swordsmanActivity(item,activity,resolution){
     if(swordsmanPosture(actor,'kyutoryu')){resolution.bypassTemporaryHP=true;resolution.ignoreResistanceImmunity=true;resolution.ignoreReductions=true;}
     if(swordsmanAura(actor,'caranguejo'))resolution.ignoreImmunityTypes=['slashing'];
   }
-  if(level>=15&&item.type==='technique'&&swordTechnique(item,activity))activity.range=swordsmanRange(activity.range,{apogee:'double'});
+  if(apogee&&['double','short'].includes(apogeeRange))activity.range=swordsmanRange(activity.range,{apogee:apogeeRange});
   return {activity,resolution};
 }
 export function swordsmanStableDamage(item,formula,{throwing=false}={}){
@@ -116,8 +118,9 @@ export function swordsmanCriticalFormula(item,formula){
   const level=swordsmanLevel(item.actor?.system),faces=formula.match(/^\s*\d+d(\d+)(?=\s|[+-]|$)/i)?.[1];
   return level>=3&&cuttingWeapon(item)&&swordsmanWielded(item.actor).some(entry=>entry.item.id===item.id)&&faces?`${level>=18?3:level>=15?2:1}d${faces}`:null;
 }
+const hasApogee=(item,activity,system)=>item.type==='technique'&&(swordsmanLevel(system)>=15||espadachimLevel(system)>=15)&&swordTechnique(item,activity);
 export function swordsmanApogee(item,activity,system,base){
-  const applies=item.type==='technique'&&swordsmanLevel(system)>=15&&/arma[s]?\s+cortante/i.test(activity.requirements??'');
+  const applies=hasApogee(item,activity,system);
   const grade=activity.swordsmanGrade??item.system.grade;
   return {base:applies&&grade===1?0:applies&&grade>=2&&grade<=5?Math.floor(base/2):base,zero:applies&&grade===1};
 }
@@ -128,11 +131,16 @@ export function swordsmanDiscount(item,activity,system){
 }
 export function swordsmanAddDice(formula,count){
   if(!count)return formula;
-  // shortcut: o dado próprio deve ser o primeiro grupo NdF; fórmulas com grupos precisam de identificação explícita antes de automatizar seus dados adicionais.
-  const match=formula.match(/^\s*(\d+)d(\d+)(?=\s|[+-]|$)(.*)$/i);if(!match)throw new Error('Coloque o dado próprio no início da fórmula, por exemplo 4d10 + @for, antes de aplicar dados adicionais.');
-  return `${Number(match[1])+count}d${match[2]}${match[3]}`;
+  const text=String(formula??'');
+  const terms=[...text.matchAll(/(^|[^\w@])(\d+)d(\d+)(?![\w@])/gi)];
+  if(!terms.length)throw new Error('Informe ao menos um dado (ex.: 4d10 + @for) antes de aplicar dados adicionais.');
+  const target=terms.reduce((best,cur)=>Number(cur[2])>Number(best[2])?cur:best,terms[0]);
+  const start=target.index+target[1].length;
+  const before=text.slice(0,start);
+  const after=text.slice(start+target[2].length+1+target[3].length);
+  return `${before}${Number(target[2])+count}d${target[3]}${after}`;
 }
-export function swordsmanRange(range,{strong=false,kokuto=false,apogee='normal'}={}){
+export function swordsmanRange(range='',{strong=false,kokuto=false,apogee='normal'}={}){
   if(!/linha|cone|esfera|cilindro/i.test(range)&&apogee==='normal')return range;
   if(/toque/i.test(range))return range;
   const match=range.match(/\d+(?:[.,]\d+)?/);if(!match)return range;

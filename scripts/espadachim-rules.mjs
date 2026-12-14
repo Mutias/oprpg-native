@@ -1,4 +1,4 @@
-import {classParameter} from './class-effects.mjs';
+import {swordTechnique,swordsmanRange} from './swordsman-rules.mjs';
 import {weaponProperties} from './weapon-mechanics.mjs';
 import {equippedWeapons} from './equipment-state.mjs';
 
@@ -24,11 +24,14 @@ export const ESPADACHIM_AURAS=Object.freeze([
   {id:'cavalo',name:'Cavalo · Investida Indomável',summary:'Proficiência+dobro em Atletismo, desl. 15 m e ignora terreno difícil/exaustão'},
   {id:'corvo',name:'Corvo · Ataque Extra',summary:'Ataca 2 vezes ao usar a ação Atacar'},
   {id:'dragao',name:'Dragão · Liberação Fatigante',summary:'Maximiza dano de técnica até 4º grau (recebe 2 níveis de Exaustão)'},
-  {id:'gaviao',name:'Gavião · Olhos de Águia',summary:'+3 nas jogadas de ataque com técnicas cortantes e vantagem em Percepção (visão)'},
+  {id:'gaviao',name:'Gavião · Olhos de Gavião',summary:'+3 nas jogadas de ataque de técnicas que exigem arma cortante'},
   {id:'gorila',name:'Gorila · Brilho Sangrento',summary:'Dano mínimo de técnicas cortantes igual à metade do máximo dos dados'},
   {id:'leao',name:'Leão · Aura do Rei',summary:'Converte dano de técnica em Psíquico (metade em múltiplos alvos)'},
   {id:'rinoceronte',name:'Rinoceronte · Fôlego Imparável',summary:'Ignora penalidades de exaustão até nível 5 por 5 min (1×/descanso longo)'},
-  {id:'touro',name:'Touro · Aura da Força',summary:'+30 PV máximos e dobro do alcance contra objetos'}
+  {id:'lobo',name:'Lobo · Astúcia Instintiva',summary:'Técnica sem efeito pode custar grau − 1 PP, mínimo 1 PP'},
+  {id:'ogro',name:'Ogro · Arauto do Submundo',summary:'Proficiência dobrada em Intimidação e ação bônus de 2 PP para encerrar condição ou efeito negativo'},
+  {id:'tigre',name:'Tigre · Caçada Selvagem',summary:'Reação para perseguir e atacar uma criatura em fuga'},
+  {id:'touro',name:'Touro · Corpo Parrudo',summary:'+10 PV máximos e mais 5 por nível posterior de personagem, até +40'}
 ]);
 export const ESPADACHIM_RESOURCES=Object.freeze({
   stolenDice:'espadachim:roubar-dados',
@@ -78,14 +81,13 @@ export function espadachimActivePostures(actor){
   const state=espadachimState(actor);
   const blades=espadachimBladeCount(actor);
   if(!blades)return [];
-  const demonActive=Boolean(espadachimEffect(actor,'demon'));
+  const demonActive=level>=14&&espadachimEffect(actor,'demon')?.flags['oprpg-native'].espadachim.useMinuteFree;
   const learned=new Set(state.postures??[]);
   const perfected=new Set(level>=11?(state.perfected??[]):[]);
   const active=[];
   for(const [id,meta]of Object.entries(ESPADACHIM_POSTURES)){
-    const hasPosture=learned.has(id)||state.activePosture===id;
-    if(!hasPosture&&!perfected.has(id)&&!demonActive)continue;
-    if(perfected.has(id)||demonActive||blades===meta.blades)active.push(id);
+    const hasPosture=learned.has(id)||(!state.postures&&state.activePosture===id);
+    if(perfected.has(id)||hasPosture&&(blades===meta.blades||demonActive&&blades<meta.blades))active.push(id);
   }
   return active;
 }
@@ -94,7 +96,11 @@ export function espadachimVitalityBonus(system){
   const actor=system?.parent;
   const level=espadachimLevel(system);
   if(level<6||!actor)return 0;
-  return espadachimAuraLearned(actor,'touro')?classParameter(actor,ESPADACHIM,'aura-bestial','touro',30):0;
+  const state=espadachimState(actor);
+  if(!state.auras?.includes('touro'))return 0;
+  // Fichas anteriores não registravam a aquisição. Preserve o bônus já concedido.
+  if(!state.bullLevel)return 30;
+  return Math.min(40,10+5*Math.max(0,(system.progression.level??level)-state.bullLevel));
 }
 
 export function espadachimStolenPP(system){
@@ -121,11 +127,12 @@ export function espadachimItemRules(system){
   if(level>=6&&espadachimAuraLearned(actor,'cavalo')){
     add('movement','',15,'Aura do Cavalo · Espadachim');
     add('ignoreDifficultTerrain','',1,'Aura do Cavalo · Espadachim');
-    if(system.skills?.athletics?.proficient){
-      add('skillMultiplier','athletics',2,'Aura do Cavalo · Espadachim');
-    }else{
-      add('skillProficiency','athletics',1,'Aura do Cavalo · Espadachim');
-    }
+    add('skillProficiency','athletics',1,'Aura do Cavalo · Espadachim');
+    add('skillMultiplier','athletics',2,'Aura do Cavalo · Espadachim');
+  }
+  if(level>=6&&espadachimAuraLearned(actor,'ogro')){
+    add('skillProficiency','intimidation',1,'Aura do Ogro · Espadachim');
+    add('skillMultiplier','intimidation',2,'Aura do Ogro · Espadachim');
   }
   if(level>=6&&espadachimAuraLearned(actor,'corvo')){
     add('attacks','',2,'Aura do Corvo · Espadachim');
@@ -142,7 +149,7 @@ export function espadachimActivity(item,activity,resolution){
   const state=espadachimState(actor);
   const blades=espadachimBladeCount(actor);
   const isBlade=isEspadachimBlade(item);
-  const isTechSlash=item.type==='technique'&&(resolution.damageType==='slashing'||norm(activity.requirements??'').includes('cortante'));
+  const isTechSlash=item.type==='technique'&&swordTechnique(item,activity);
   const postures=espadachimActivePostures(actor);
 
   if(isBlade&&blades>0&&postures.includes('ittoryu')){
@@ -154,6 +161,7 @@ export function espadachimActivity(item,activity,resolution){
   if(level>=3&&isBlade&&blades>0){
     const margin=level>=18?17:level>=15?18:19;
     const extraDice=level>=18?3:level>=15?2:1;
+    resolution={...resolution,styleCriticalDice:(resolution.styleCriticalDice??0)+extraDice};
     if(margin<(resolution.criticalThreshold??20)){
       resolution={...resolution,criticalThreshold:margin,espadachimCritMargin:margin};
     }
@@ -182,8 +190,18 @@ export function espadachimActivity(item,activity,resolution){
     }
   }
 
-  if(level>=3&&isTechSlash&&(level>=6||state.grip==='forte')){
-    notes.push('Lâmina Forte (+6 m em alcance de área)');
+  if(level>=3&&swordTechnique(item,activity)){
+    const wielded=espadachimWieldedBlades(actor);
+    if((level>=6||state.grip==='forte')&&wielded.some(entry=>!weaponProperties(entry.item).finesse)){
+      const range=swordsmanRange(activity.range??'',{strong:true});
+      if(range!==activity.range&&range){
+        activity={...activity,range};
+        notes.push('Lâmina Forte (+6 m em alcance de área)');
+      }
+    }
+    if((level>=6||state.grip==='gentil')&&wielded.some(entry=>weaponProperties(entry.item).finesse)){
+      resolution={...resolution,ignoreResistanceTypes:[...new Set([...(resolution.ignoreResistanceTypes??[]),'slashing'])]};
+    }
   }
 
   if(level>=6&&(isBlade||isTechSlash)&&espadachimAuraLearned(actor,'caranguejo')){
@@ -193,13 +211,14 @@ export function espadachimActivity(item,activity,resolution){
     notes.push('Aura do Caranguejo (ignora imunidade Cortante)');
   }
 
-  if(level>=6&&isTechSlash&&espadachimAuraLearned(actor,'gaviao')){
+  if(level>=6&&isTechSlash&&espadachimAuraLearned(actor,'gorila'))resolution={...resolution,swordsmanMinimumHalf:true};
+  if(level>=6&&isTechSlash&&resolution.kind==='attack'&&espadachimAuraLearned(actor,'gaviao')){
     resolution={...resolution,espadachimAttackBonus:(resolution.espadachimAttackBonus??0)+3};
     notes.push('Aura do Gavião (+3 acerto em técnicas)');
   }
 
-  if(level>=14&&isTechSlash&&espadachimEffect(actor,'demon')){
-    resolution={...resolution,damageType:'true'};
+  if(level>=14&&isTechSlash&&resolution.damageType==='slashing'&&espadachimEffect(actor,'demon')){
+    resolution={...resolution,damageType:'true',saveDisadvantage:true,styleAdvantage:resolution.kind==='attack'};
     notes.push('Aura Demoníaca (vantagem no acerto, desvantagem na Salv. e dano Verdadeiro)');
   }
 

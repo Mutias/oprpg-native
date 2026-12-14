@@ -29,7 +29,7 @@ export function fruitParameter(actor,id,key,fallback=0,extra={}){
  const param=[...item.effects].filter(e=>!e.disabled&&!e.isSuppressed&&e.transfer!==false).flatMap(e=>e.flags?.['oprpg-native']?.classAutomation?.parameters??[]).find(p=>p.key===key);if(!param)return fallback;
  const data=classEffectRollData(actor,'fruit',extra);validateDamageFormula(param.formula,data,{deterministic:!param.dice});return param.dice?Roll.replaceFormulaData(param.formula,data):new Roll(param.formula,data).evaluateSync().total;
 }
-export function fruitPointActive(actor,id){return Boolean(fruitItem(actor,id,'point')&&(id==='heavy'||id==='light'||actor.system.fruit.form==='hybrid'&&actor.system.fruit.point===id));}
+export function fruitPointActive(actor,id){return Boolean(fruitItem(actor,id,'point')&&(['heavy','light','immortal'].includes(id)||actor.system.fruit.form==='hybrid'&&actor.system.fruit.point===id));}
 export function fruitSpecialAllowed(id,f,slot){if(slot.createdOnly)return false;if(['arauto','extremo'].includes(id))return f.category==='logia';if(['implacavel','destruidor'].includes(id))return ['A','S'].includes(f.rarity);if(id==='elemental')return f.category==='logia'||slot.id==='awakened';return true;}
 export const fruitVirtualBudget=activation=>({passive:3,other:5,bonus:8,reaction:8,powerful:9})[activation]??0;
 export function fruitRules(system){
@@ -38,6 +38,7 @@ export function fruitRules(system){
  if(fruitPointActive(a,'light'))add('saveAdvantage','dexterity',1,'Light Point');
  const guard=fruitEffect(a,'guard');if(guard)add('defense','',guard.flags['oprpg-native'].fruit.defense,'Guard Point');
  const brain=fruitEffect(a,'brain');if(brain&&(!brain.flags['oprpg-native'].fruit.boundary||!timerExpired(brain.flags['oprpg-native'].fruit.boundary,globalThis.game?.combat)))add('attackBonus','',0,'Brain Point');
+ const battleHunger=fruitEffect(a,'battle-hunger');if(battleHunger)add('attackBonus','melee',fruitParameter(a,'battle','attack',2),'Battle Hunger');
  return rules;
 }
 export function fruitDiscount(item,activity,system){const f=system.fruit,a=system.parent;if(activity.costFamily!=='fruit'||fruitSuppressed(a))return 0;let reduction=0;const grade=item.system.grade??1;
