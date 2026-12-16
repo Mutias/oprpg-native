@@ -141,6 +141,102 @@ export const CREW_ROLES = Object.freeze([
   { id: 'lookout', group: 'maintenance', name: 'Sentinela', summary: 'Vigília nas casas de vigilância dos mastros (conta para o setor Vigilância).' }
 ]);
 
+export const SHIP_ROLE_FEATURES = Object.freeze([
+  {
+    id: 'feature-peso-do-mundo-capitao',
+    name: 'Peso do Mundo (Capitão)',
+    type: 'feature',
+    img: 'systems/oprpg-native/ui/naval/peso-do-mundo.webp',
+    system: {
+      identifier: 'peso-do-mundo-capitao',
+      origin: 'official',
+      contentVersion: '2.1',
+      source: 'OP RPG — Jogador 2.1, p.298',
+      rulesReviewed: true,
+      tags: ['ship-role', 'ship-role:captain'],
+      description: '<section class="op-rule-summary" aria-label="Características principais"><dl class="op-rule-facts"><div><dt>Função do Navio</dt><dd>Capitão</dd></div><div><dt>Usos</dt><dd>3 por descanso longo</dd></div><div><dt>Ativação</dt><dd>Ao falhar em jogada de ataque, Teste de Atributo ou Salvaguarda</dd></div></dl><div class="op-rule-body"><p>O capitão pode repetir qualquer jogada de ataque (comum ou Técnicas), Teste de Atributo ou Salvaguarda em que tenha falhado, devendo utilizar o segundo resultado, desde que haja ao menos um membro da tripulação próximo ou que a ação esteja diretamente relacionada ao bem-estar do grupo.</p><p>Essa característica pode ser usada até <strong>3 vezes</strong>, e você recupera todos os seus usos ao término de um <strong>descanso longo</strong>.</p></div></section>',
+      activity: {
+        activation: 'other',
+        range: 'Grupo próximo / tripulação',
+        targetLabel: 'Própria jogada com falha',
+        duration: 'Instantâneo'
+      },
+      resolution: {
+        kind: 'utility',
+        countsAsTechnique: false
+      },
+      uses: {
+        value: 3,
+        max: 3,
+        recovery: 'long'
+      }
+    }
+  },
+  {
+    id: 'feature-peso-do-mundo-imediato',
+    name: 'Peso do Mundo (Imediato)',
+    type: 'feature',
+    img: 'systems/oprpg-native/ui/naval/peso-do-mundo.webp',
+    system: {
+      identifier: 'peso-do-mundo-imediato',
+      origin: 'official',
+      contentVersion: '2.1',
+      source: 'OP RPG — Jogador 2.1, p.298',
+      rulesReviewed: true,
+      tags: ['ship-role', 'ship-role:firstMate'],
+      description: '<section class="op-rule-summary" aria-label="Características principais"><dl class="op-rule-facts"><div><dt>Função do Navio</dt><dd>Imediato</dd></div><div><dt>Usos</dt><dd>1 por descanso longo</dd></div><div><dt>Requisito</dt><dd>Capitão inconsciente ou ausente</dd></div></dl><div class="op-rule-body"><p>Se o capitão estiver inconsciente ou ausente, o imediato pode utilizar a habilidade <strong>Peso do Mundo</strong> para repetir qualquer jogada de ataque (comum ou Técnicas), Teste de Atributo ou Salvaguarda em que tenha falhado, devendo utilizar o segundo resultado, desde que haja ao menos um membro da tripulação próximo ou que a ação esteja diretamente relacionada ao bem-estar do grupo.</p><p>Essa característica não pode ser usada novamente até que o imediato complete um <strong>descanso longo</strong>.</p></div></section>',
+      activity: {
+        activation: 'other',
+        range: 'Grupo próximo / tripulação',
+        targetLabel: 'Própria jogada com falha (capitão ausente/inconsciente)',
+        duration: 'Instantâneo',
+        requirements: 'Capitão inconsciente ou ausente'
+      },
+      resolution: {
+        kind: 'utility',
+        countsAsTechnique: false
+      },
+      uses: {
+        value: 1,
+        max: 1,
+        recovery: 'long'
+      }
+    }
+  },
+  {
+    id: 'feature-ordem-do-capitao',
+    name: 'Ordem do Capitão',
+    type: 'feature',
+    img: 'systems/oprpg-native/ui/naval/ordem-do-capitao.webp',
+    system: {
+      identifier: 'ordem-do-capitao',
+      origin: 'official',
+      contentVersion: '2.1',
+      source: 'OP RPG — Jogador 2.1, p.298',
+      rulesReviewed: true,
+      tags: ['ship-role', 'ship-role:captain'],
+      description: '<section class="op-rule-summary" aria-label="Características principais"><dl class="op-rule-facts"><div><dt>Função do Navio</dt><dd>Capitão</dd></div><div><dt>Ativação</dt><dd>Sem necessidade de ação</dd></div><div><dt>Duração</dt><dd>1 minuto</dd></div><div><dt>Recarga</dt><dd>1d8 descansos longos</dd></div></dl><div class="op-rule-body"><p>O capitão pode ordenar que um ou mais tripulantes que consigam ouvi-lo cumpram uma instrução específica, sem precisar usar qualquer ação.</p><p>Durante <strong>1 minuto</strong>, todas as criaturas afetadas recebem <strong>vantagem</strong> em jogadas de ataque (comum), Testes de Atributo e Salvaguardas diretamente relacionados ao cumprimento dessa ordem.</p><p>Essa característica pode ser usada novamente após <strong>1d8 descansos longos</strong>.</p></div></section>',
+      activity: {
+        activation: 'other',
+        range: 'Tripulantes que consigam ouvir',
+        targetLabel: 'Um ou mais tripulantes',
+        duration: '1 minuto'
+      },
+      resolution: {
+        kind: 'utility',
+        countsAsTechnique: false
+      },
+      uses: {
+        value: 1,
+        max: 1,
+        recovery: 'interval',
+        intervalFormula: '1d8',
+        intervalUnit: 'days'
+      }
+    }
+  }
+]);
+
 const ROLE_BY_ID = new Map(CREW_ROLES.map(role => [role.id, role]));
 const COMMAND_ROLE_IDS = new Set(['captain', 'firstMate', 'commander']);
 

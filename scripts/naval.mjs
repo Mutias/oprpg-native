@@ -448,27 +448,49 @@ export async function navalAttack(actor,{cannonIndex,target,distance,ammunitionI
     const hasHelmsman=hasProfession(steer,'timoneiro')||Boolean(actor.system.naval.helmsmanActive);
     const sizeIdx=Math.max(0,Object.keys(SHIP_SIZES).indexOf(actor.system.naval.size));
     const rhythmBonus=hasHelmsman?3+2*sizeIdx:0;
-    const state=actor.system.naval.state.epoch===context.ownEpoch?{...actor.system.naval.state}:{epoch:context.ownEpoch,manoeuvreUsed:false,manoeuvresUsed:0,combatUsed:false,cannons:[]};
+    const state=actor.system.naval.state.epoch===context.ownEpoch?{...actor.system.naval.state}:{epoch:context.ownEpoch,manoeuvreUsed:false,manoeuvresUsed:0,combatUsed:false,hadHit:false,cannons:[]};
     const slot=actor.system.naval.cannons[cannonIndex],profile=CANNONS[slot?.model];
     const rhythmActive=hasHelmsman&&state.cannons.length>=1&&state.cannons.length<3+rhythmBonus;
     if(!profile||(!rhythmActive&&state.cannons.includes(cannonIndex))||slot.destroyed)throw new Error('Canhão indisponível neste turno.');
     if(!crewConfirmed||!Number.isFinite(distance)||distance<0||distance>profile.max)throw new Error('Confirme efetivo, apontamento e alcance.');
     if(profile.batteries&&!preparedEnergy)throw new Error('Canhão de energia exige 10 minutos de preparo e concentração.');
     const ammo=actor.items.get(ammunitionItem),needed=profile.batteries??1;if(!ammo||ammo.system.equipment.quantity<needed)throw new Error('Munição/baterias insuficientes.');
-    const captain=await fromUuid(actor.system.naval.captainUUID);if(!captain?.isOwner||captain.type==='ship')throw new Error('Escolha um capitão sob seu controle.');
+    const rosterCaptainUuid=actor.system.crew?.roster?.find?.(entry=>entry?.actorUuid&&Array.isArray(entry.roles)&&entry.roles.includes('captain'))?.actorUuid;
+    const captainUuid=actor.system.naval.captainUUID||rosterCaptainUuid;
+    const captain=captainUuid?await fromUuid(captainUuid):null;
+    if(!captain?.isOwner||captain.type==='ship')throw new Error('Escolha um capitão sob seu controle.');
     const bombardeadorBonus=hasLearnedTraining(captain,'bombardeador')?captain.system.proficiency.bonus:0;
     const masterAtArmsBonus=Array.isArray(actor.system.crew?.roster)&&actor.system.crew.roster.some(entry=>Array.isArray(entry?.roles)&&entry.roles.includes('masterAtArms'))?3:0;
-    const modifier=Math.max(captain.system.attributes.presence.modifier,gunnersDexterity)+profile.bonus+bombardeadorBonus+masterAtArmsBonus;
+    const gunnersDex=Number.isFinite(Number(gunnersDexterity))?Number(gunnersDexterity):0;
+    const captainPre=captain.system.attributes?.presence?.modifier??0;
+    const modifier=Math.max(captainPre,gunnersDex)+profile.bonus+bombardeadorBonus+masterAtArmsBonus;
     const count=state.cannons.length;if(count>=3+rhythmBonus&&!['bombardment','test'].includes(strategy))throw new Error('Depois do terceiro canhão, escolha Bombardeio ou Tiros de Teste.');
     let amount=0,hit=false,roll=null;
+    const testBonusUsed=strategy==='attack'?(state.testBonus??0):0;
     const targetSurf=Boolean(target.effects?.some(e=>!e.disabled&&e.flags?.['oprpg-native']?.navalSurf));
     if(strategy==='test'){state.testBonus=(state.testBonus??0)+3;}
-    else if(strategy==='bombardment'){amount=Math.floor((await new Roll(ammo.system.ammunitionDamage).evaluate()).total*profile.multiplier/2);hit=hitDamage>0;if(!hit)throw new Error('Bombardeio exige ataque anterior bem-sucedido confirmado.');}
+    else if(strategy==='bombardment'){
+      hit=hitDamage>0||Boolean(state.hadHit);if(!hit)throw new Error('Bombardeio exige ataque anterior bem-sucedido confirmado.');
+      amount=Math.floor((await new Roll(ammo.system.ammunitionDamage||'3d10').evaluate()).total*profile.multiplier/2);
+    }
     else if(profile.save){const commander=await fromUuid(target.system.naval.captainUUID);if(!commander?.isOwner||commander.type==='ship')throw new Error('Defina o comandante do alvo para a salvaguarda.');const save=await savingThrow(commander,'dexterity',profile.save,{sheetToken:authorized?issueSheetRollToken():null});amount=(await new Roll(profile.formula).evaluate()).total;if(save.success)amount=Math.floor(amount/2);hit=true;}
-    else {const dis=distance>profile.normal||targetSurf;roll=await new Roll(`${dis?'2d20kl':'1d20'} + ${modifier+(state.testBonus??0)}`).evaluate();state.testBonus=0;const natural=roll.dice.find(die=>die.faces===20).results.find(value=>value.active!==false&&!value.discarded).result;hit=natural===20||natural!==1&&roll.total>=target.system.defense.rating;amount=hit?Math.floor((await new Roll(profile.formula??ammo.system.ammunitionDamage).evaluate()).total*(profile.multiplier??1)):0;}
+    else {const dis=distance>profile.normal||targetSurf;roll=await new Roll(`${dis?'2d20kl':'1d20'} + ${modifier+testBonusUsed}`).evaluate();state.testBonus=0;const natural=roll.dice.find(die=>die.faces===20).results.find(value=>value.active!==false&&!value.discarded).result;hit=natural===20||natural!==1&&roll.total>=target.system.defense.rating;amount=hit?Math.floor((await new Roll(profile.formula??(ammo.system.ammunitionDamage||'3d10')).evaluate()).total*(profile.multiplier??1)):0;}
+    state.hadHit=Boolean(state.hadHit||hit);
     const before=ammo.system.equipment.quantity;state.cannons=[...state.cannons,cannonIndex];state.combatUsed=true;
     await ammo.update({'system.equipment.quantity':before-needed});try{await actor.update({'system.naval.state':state});}catch(error){await ammo.update({'system.equipment.quantity':before});throw error;}
-    return {amount,hit,roll};
+    try{
+      if(globalThis.ChatMessage){
+        const bonusParts=[`Base ${Math.max(captainPre,gunnersDex)>=0?'+':''}${Math.max(captainPre,gunnersDex)}`,`Canhão +${profile.bonus}`];
+        if(masterAtArmsBonus)bonusParts.push(`Homem das Armas +${masterAtArmsBonus}`);
+        if(bombardeadorBonus)bonusParts.push(`Bombardeador +${bombardeadorBonus}`);
+        if(testBonusUsed)bonusParts.push(`Tiros de Teste +${testBonusUsed}`);
+        const label=strategy==='test'?'Tiros de Teste (+3 no próximo ataque)':strategy==='bombardment'?`Bombardeio · ${amount} de dano`:profile.save?`${profile.name} (Salvaguarda CD ${profile.save}) · ${amount} de dano`:`${profile.name} · Acerto ${roll?.total??modifier} (${bonusParts.join(' · ')}) · ${hit?`Acertou (${amount} de dano)`:'Errou'}`;
+        if(roll&&authorized)await sendAuthorizedRollMessage(roll,{speaker:ChatMessage.getSpeaker({actor}),flavor:`${profile.name} vs ${target.name} · ${label}`},{rollMode:game.settings?.get?.('core','rollMode')});
+        else if(roll)await roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:`${profile.name} vs ${target.name} · ${label}`},{rollMode:game.settings?.get?.('core','rollMode')});
+        else await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:`<div class="op-chat-note"><strong>${actor.name} · ${profile.name}</strong> vs ${target.name}<br>${label}</div>`});
+      }
+    }catch{}
+    return {amount,hit,roll,modifier,masterAtArmsBonus,bombardeadorBonus,testBonusUsed};
   });
   if(result.amount)await shipDamage(target,result.amount);return result;
 }

@@ -95,10 +95,12 @@ export function validateChoices(steps,choices,system) {
    if(!step.options.includes(key))throw new Error(`Opção inválida em ${step.label}.`);
    if(step.kind==='attribute') {
     if(!Object.hasOwn(ATTRIBUTES,key))throw new Error('Atributo desconhecido.');
+    if(step.maxPerOption&&selected.filter(entry=>entry===key).length>step.maxPerOption)throw new Error(`${ATTRIBUTES[key]} aceita no máximo ${step.maxPerOption} escolha(s) em ${step.label}.`);
     const amount=integer(step.amount,1,10,'Aumento');projected[key]+=amount;
     const master=step.id==='mestre-atributos'||step.id.endsWith('-master-attributes');
     const raised=master&&[...(system.progression?.receipts??[]).flatMap(receipt=>receipt.benefits??[]),...benefits].some(benefit=>benefit.kind==='trait'&&(benefit.key==='Limite 30: '+ATTRIBUTES[key]||step.id==='rokushiki-master-attributes'&&benefit.key==='Rokushiki · limite 30: '+ATTRIBUTES[key]));
-    const cap=Math.max(step.cap||20,key==='will'&&system.haki?.kingGift?26:0,raised?30:0);
+    const eidetic=key==='wisdom'&&(system.identity?.species?.identifier==='valar'||system.identity?.species?.benefits?.includes('memoria-eidetica')||benefits.some(benefit=>benefit.kind==='trait'&&benefit.key==='racial-benefit:memoria-eidetica'));
+    const cap=Math.max(step.cap||20,eidetic?22:0,key==='will'&&system.haki?.kingGift?26:0,raised?30:0);
     if(projected[key]>cap)throw new Error(`${ATTRIBUTES[key]} ultrapassa o limite ${cap}.`);
     benefits.push({kind:'attribute',key,amount});
    }else if(step.kind==='skill') {

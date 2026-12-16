@@ -24,7 +24,7 @@ const esc=value=>foundry.utils.escapeHTML(String(value??''));
 const stages=current=>`<ol class="op-flow-steps" aria-label="Etapas da origem">${['Raça','Variante','Benefícios'].map((label,index)=>`<li class="${index===current?'current':''}" ${index===current?'aria-current="step"':''}>${index+1} · ${label}</li>`).join('')}</ol>`;
 const prompt=options=>nativePrompt({...options,classes:['oprpg-native','op-dialog','op-flow'],position:{width:650}});
 export function availableContent(type) {
- return contentLibrary(type).filter(item=>type!=='style'||item.system.identifier!=='espadachim').map(item=>({uuid:item.uuid,name:item.name,identifier:item.system.identifier,family:item.system.family,source:item.system.source,homebrew:item.system.origin==='homebrew',img:contentArtwork(item),description:item.system.description,previewHTML:item.system.origin==='official'?bookDescription(item)?.summaryHTML:null}));
+ return contentLibrary(type).filter(item=>type!=='style'||item.system.identifier!=='espadachim').map(item=>({uuid:item.uuid,name:item.name,identifier:item.system.identifier,family:item.system.family,source:item.system.source,homebrew:item.system.origin==='homebrew'||item.system.tags?.includes('homebrew'),img:contentArtwork(item),description:item.system.description,previewHTML:item.system.origin==='official'?bookDescription(item)?.summaryHTML:(item.system.summaryHTML||null)}));
 }
 function choiceLabel(key){if(!key.startsWith('Guerrilheiro · ')&&!key.startsWith('Ciborgue · ')&&!key.startsWith('Rokushiki · '))return key;const value=key.split(': ').at(-1),name=key.startsWith('Rokushiki · trocar: ')?value.split(' > ').map(k=>SPECIALIZATIONS[k]).join(' → '):SPECIALIZATIONS[value]??ATTRIBUTES[value]??effectNames[value]??DAMAGE_TYPES[value]??({flying:'Voo',swimming:'Natação',climbing:'Escalada'})[value]??ZOAN_TRAITS.find(trait=>trait.id===value)?.name??contentLibrary('weapon').find(item=>item.system.identifier===value)?.name;return name?key.slice(0,key.lastIndexOf(': ')+2)+name:key;}
 const optionLabel=(step,key)=>['attribute','save'].includes(step.kind)?ATTRIBUTES[key]:['skill','skillMultiplier'].includes(step.kind)?SKILLS[key]?.label:contentReference(key)?.name||choiceLabel(key);
@@ -110,7 +110,7 @@ export async function speciesPicker(){
  const families=speciesFamilies(availableContent('species'));
  let selectedFamily='';
  while(true){
- const family=await prompt({window:{title:'Escolher raça · 1 de 2'},content:stages(0)+choiceCards('family',families.map(group=>({id:group.id,name:group.name,img:(group.bases[0]??group.variants[0])?.img})),{selected:selectedFamily}),buttons:game.user.isGM?[{action:'mixed',label:'Compor mestiço',type:'button',callback:()=> '__op_mixed__'}]:[],ok:{label:'Continuar',callback:(_e,_b,app)=>app.element.querySelector('form').elements.family.value}});
+ const family=await prompt({window:{title:'Escolher raça · 1 de 2'},content:stages(0)+choiceCards('family',families.map(group=>{const lead=group.bases[0]??group.variants[0];return {id:group.id,name:group.name,img:lead?.img,source:lead?.source,homebrew:Boolean(lead?.homebrew),previewHTML:lead?.previewHTML};}),{selected:selectedFamily}),buttons:game.user.isGM?[{action:'mixed',label:'Compor mestiço',type:'button',callback:()=> '__op_mixed__'}]:[],ok:{label:'Continuar',callback:(_e,_b,app)=>app.element.querySelector('form').elements.family.value}});
  if(!family)return null;
  if(family==='__op_mixed__')return mixedSpeciesDialog();
  const group=families.find(group=>group.id===family);

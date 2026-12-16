@@ -1,4 +1,4 @@
-# One Piece RPG — v1.2.0 (Foundry VTT V14)
+# One Piece RPG — v1.2.1 (Foundry VTT V14)
 
 Sistema completo e independente de **One Piece RPG** para **Foundry VTT V14** (`id: oprpg-native`, compatível e verificado na versão `14.367`). Construído sem dependências externas de outros sistemas, reunindo fichas de **Personagem**, **NPC/Ameaça** e **Navio**, árvore interativa de **Haki**, subsistema completo de **Akuma no Mi**, **HUD de Combate Náutica**, **Chat Card Náutico** e compêndios organizados do **Livro do Jogador 2.1** e **Manual dos Inimigos**.
 
@@ -37,6 +37,14 @@ Sempre que uma nova release for publicada no GitHub, basta clicar em **Update** 
 3. Selecione o arquivo `.json`, confira os dados na prévia e confirme. A forma alternativa aparece como outra atividade do mesmo item.
 
 A importação usa o atributo principal configurado na ficha para a jogada de ataque e para calcular a CD da técnica. Cada salvaguarda continua usando o atributo indicado no Ateliê, e a prévia sinaliza efeitos que exigem resolução manual pela mesa.
+
+---
+
+## Novidades da Versão 1.2.1
+
+- **Nova Raça Valar (Homebrew):** 16 PV base, deslocamento 12 m / natação 6 m, 4 pontos de atributo distribuíveis (máx. +2 por atributo), teto 22 em Sabedoria (*Memória Eidética*) e badge `Homebrew` no seletor de raças.
+- **Funções de Navio & Combate Naval (Cap. 13):** características **Peso do Mundo (Capitão)**, **Peso do Mundo (Imediato)** e **Ordem do Capitão** com ícones em resolução nativa (`ui/naval/`), sincronização automática na tripulação, pasta `Funções de Navio` no compêndio e correções de disparo de canhões (`Homem das Armas +3`, Bombardeio e Destreza automática do atirador).
+- **Aba Profissões:** corrigido o vínculo de lazy loading (`[data-profession-catalog]`) em `scripts/legacy-layout.mjs` que impedia alternar para outras profissões além da primeira.
 
 ---
 

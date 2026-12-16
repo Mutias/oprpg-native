@@ -29,7 +29,11 @@ export const RACIAL_BENEFITS={
  'pisada-firme':{name:'Pisada Firme',text:'Deslocamento normal de 12 m e terreno difícil não o reduz; prevalece um deslocamento maior.',rules:[racialRule('movement','distance',12),racialRule('ignoreDifficultTerrain','',1)]},
  'forca-superior':{name:'Força Superior',text:'Proficiência mais metade da proficiência, arredondada para baixo, em testes e salvaguardas de Força.',rules:strengthRules(1.5)},
  'corpo-marinho':{name:'Corpo Marinho',text:'Escolha um Traço Comum de Zoan adicional, coerente com o ancestral marinho e aprovado pelo Narrador, ignorando o requisito de forma.'},
- 'natacao-superior':{name:'Natação Superior',text:'Nado de 18 m e Disparada como ação bônus enquanto nadando.',rules:[racialRule('movement','swimming',18)]}
+ 'natacao-superior':{name:'Natação Superior',text:'Nado de 18 m e Disparada como ação bônus enquanto nadando.',rules:[racialRule('movement','swimming',18)]},
+ 'adaptabilidade-superior':{name:'Adaptabilidade Superior',text:'Após permanecer mais de 1 hora em um determinado ambiente, recebe imunidade a efeitos causados pelo ambiente e resistência a dano do elemento vinculado a ele (Fogo, Frio, Veneno, etc.), limitado a um ambiente/dano por vez, durando 1 mês ou até exposição a outro ambiente.'},
+ 'memoria-eidetica':{name:'Memória Eidética',text:'Processa informações rapidamente e retém qualquer informação, imagem ou som ouvido indefinidamente; seu valor máximo de Sabedoria passa a ser 22.'},
+ 'mente-brilhante':{name:'Mente Brilhante',text:'Sua profissão sempre estará 2 subdivisões acima da sua. Além disso, pode escolher uma segunda profissão principal (recebendo características, perícias e até graduação Grão-Mestre caso ainda não possua uma segunda) entre Arqueólogo, Cientista, Médico e Navegador.'},
+ 'afinidade-permanente':{name:'Afinidade Permanente',text:'Após exposição prolongada aprovada pelo Mestre a um elemento (exceto Fogo), torna-se imune a ele permanentemente (escolha única e irreversível) e pode manipulá-lo parcialmente com as mãos nuas caso possua meio de produzi-lo.'}
 };
 export const HUMAN_FLAWS={
  'Ganância':'−2 em testes e salvaguardas diante de tesouro ou relacionados a ele.',
@@ -65,7 +69,8 @@ export const SPECIES_DIFFICULTIES={
  humanos:{name:'Aspectos Humanos',text:'Escolha uma falha humana; Kujas não mestiças escolhem duas.'},
  lunarianos:{name:'Cabeça a Prêmio',text:'Ao expor a aparência em público, o Narrador joga 1d12; com 6 ou menos, haverá perseguidores no dia seguinte.'},
  minks:{name:'Instintos Animalescos',text:'Diante do estímulo ligado ao animal: salvaguarda de Vontade CD 15 ou Atordoado por 1d4 turnos, terminando ao receber dano.'},
- 'povo-do-mar':{name:'Criatura do Mar',text:'Respira no ar e na água; brânquias bloqueadas ou ressecadas podem causar asfixia submersa. Precisa de duas vezes a água normal, ou quatro vezes em dia quente, para evitar exaustão diária.'}
+ 'povo-do-mar':{name:'Criatura do Mar',text:'Respira no ar e na água; brânquias bloqueadas ou ressecadas podem causar asfixia submersa. Precisa de duas vezes a água normal, ou quatro vezes em dia quente, para evitar exaustão diária.'},
+ valar:{name:'Preconceito (Severo), Caça às Bruxas e Curiosidade Extrema',text:'Preconceito (Severo): tratado com Preconceito Severo ao interagir com qualquer humano (Cap. 5). Caça às Bruxas: ao aparecer em público pela primeira vez em uma região, cidade ou vila, o mestre rola 1d12; em 1, pode ser perseguido por alguma organização. Curiosidade Extrema: sempre que ignorar uma nova descoberta ou algo diferente sobre qualquer uma de suas profissões (principais ou auxiliares), recebe −2 em todas as jogadas no d20 mesmo com vantagem (exceto testes relacionados às suas profissões).'}
 };
 const ALL=Object.keys(SKILLS);
 export function speciesSteps(item,options={}){

@@ -6,6 +6,7 @@ import {
   SHIP_STRUCTURE_LIMITS,
   CREW_ROLE_GROUPS,
   CREW_ROLES,
+  SHIP_ROLE_FEATURES,
   OFFICIAL_SHIP_ROOMS,
   evaluateShipRooms,
   evaluateShipCrew,
@@ -64,6 +65,34 @@ function syncShipCrewUpdates(ship,roster,totalAboard,{removedActorUuid='',forceC
   return updates;
 }
 
+async function syncShipRoleFeaturesForActor(ship,actorUuid,roles=[]){
+  if(!ship?.uuid||!actorUuid)return;
+  const linked=(await fromUuid(actorUuid).catch(()=>null))??resolveActorSync(actorUuid);
+  if(!linked||!linked.isOwner||linked.type==='ship')return;
+  const roleSet=new Set(Array.isArray(roles)?roles:[]);
+  const wanted=SHIP_ROLE_FEATURES.filter(def=>{
+    const tags=def.system?.tags??[];
+    return (roleSet.has('captain')&&tags.includes('ship-role:captain'))||(roleSet.has('firstMate')&&tags.includes('ship-role:firstMate'));
+  });
+  const wantedIds=new Set(wanted.map(def=>def.system.identifier));
+  const items=[...(linked.items??[])];
+  const autoItems=items.filter(item=>item.getFlag?.('oprpg-native','shipRoleFeature')===ship.uuid);
+  const toRemove=autoItems.filter(item=>!wantedIds.has(item.system?.identifier)).map(item=>item.id);
+  if(toRemove.length&&typeof linked.deleteEmbeddedDocuments==='function'){
+    await linked.deleteEmbeddedDocuments('Item',toRemove);
+  }
+  const existingIds=new Set(items.filter(item=>!toRemove.includes(item.id)).map(item=>item.system?.identifier).filter(Boolean));
+  const toCreate=wanted.filter(def=>!existingIds.has(def.system.identifier)).map(def=>{
+    const copy=structuredClone(def);
+    delete copy.id;
+    copy.flags={...(copy.flags??{}),'oprpg-native':{...(copy.flags?.['oprpg-native']??{}),shipRoleFeature:ship.uuid}};
+    return copy;
+  });
+  if(toCreate.length&&typeof linked.createEmbeddedDocuments==='function'){
+    await linked.createEmbeddedDocuments('Item',toCreate);
+  }
+}
+
 export async function assignShipActorCrew(ship,actorUuid,roles=[]){
   if(!ship?.isOwner)throw new Error('Sem permissão.');
   const linked=actorUuid?(await fromUuid(actorUuid).catch(()=>null))??resolveActorSync(actorUuid):null;
@@ -71,6 +100,7 @@ export async function assignShipActorCrew(ship,actorUuid,roles=[]){
   const next=assignCrewMember(ship.system,{kind:'actor',actorUuid:linked.uuid,name:linked.name,roles},linked);
   const updates=syncShipCrewUpdates(ship,next.roster,next.totalAboard);
   await ship.update(updates);
+  await syncShipRoleFeaturesForActor(ship,linked.uuid,next.member?.roles??roles);
   return next;
 }
 
@@ -89,6 +119,10 @@ export async function editShipCrewMember(ship,memberId,patch){
   const next=updateCrewMemberRoles(ship.system,memberId,patch,linked);
   const updates=syncShipCrewUpdates(ship,next.roster,next.totalAboard,{forceCaptainSync:Boolean(current?.actorUuid)});
   await ship.update(updates);
+  if(current?.actorUuid){
+    const edited=next.roster.find(m=>m.id===memberId);
+    await syncShipRoleFeaturesForActor(ship,current.actorUuid,edited?.roles??[]);
+  }
   return next;
 }
 
@@ -98,6 +132,7 @@ export async function removeShipCrewMember(ship,memberId){
   const next=removeCrewEntry(ship.system,memberId);
   const updates=syncShipCrewUpdates(ship,next.roster,next.totalAboard,{removedActorUuid:current?.actorUuid||''});
   await ship.update(updates);
+  if(current?.actorUuid)await syncShipRoleFeaturesForActor(ship,current.actorUuid,[]);
   return next;
 }
 
@@ -412,10 +447,17 @@ export class OriginalLayoutShipSheet extends OPRPGActorSheet{
           const cannonIndex=Number(target.dataset.cannonIndex),slot=this.actor.system.naval?.cannons?.[cannonIndex],profile=CANNONS[slot?.model];
           if(!profile)throw new Error('Canhão indisponível.');
           const ships=[...(game.actors??[])].filter(a=>a.type==='ship'&&a!==this.actor&&a.isOwner);
-          const ammos=this.actor.items.filter(item=>item.type==='equipment');
+          const ammos=this.actor.items.filter(item=>item.type==='equipment').sort((a,b)=>(b.system.ammunitionDamage?1:0)-(a.system.ammunitionDamage?1:0));
           if(!ships.length||!ammos.length)return openRulePanel(this.actor,{selectedOperation:'cannon',sheetSession:issueSheetDialogSession()});
-          const choice=await foundry.applications.api.DialogV2.prompt({window:{title:`Disparar #${cannonIndex+1} · ${profile.name}`},content:`<label>Navio alvo<select name="target">${ships.map(s=>`<option value="${esc(s.uuid)}">${esc(s.name)}</option>`).join('')}</select></label><label>Munição / bateria<select name="ammo">${ammos.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${a.system.equipment?.quantity??0})</option>`).join('')}</select></label><label>Distância (m) · máx ${profile.max} m<input type="number" name="distance" min="0" value="${profile.normal}"></label><label>Maior mod. Destreza dos atiradores<input type="number" name="dexterity" step="1" value="0"></label><label>Estratégia<select name="strategy"><option value="attack">Ataque</option><option value="bombardment">Bombardeio</option><option value="test">Tiros de Teste</option></select></label><label class="op-checkbox"><input type="checkbox" name="crew"> Efetivo e apontamento confirmados</label>${profile.batteries?'<label class="op-checkbox"><input type="checkbox" name="energy"> Canhão de energia preparado (10 min)</label>':''}`,ok:{label:'Disparar',callback:(_e,_b,app)=>{const f=app.element.querySelector('form').elements;return {cannonIndex,target:ships.find(s=>s.uuid===f.target.value),ammunitionItem:f.ammo.value,distance:Number(f.distance.value),gunnersDexterity:Number(f.dexterity.value),strategy:f.strategy.value,crewConfirmed:f.crew.checked,preparedEnergy:Boolean(f.energy?.checked)};}}});
-          if(choice){const res=await navalAttack(this.actor,{...choice,sheetToken:issueSheetRollToken()});ui.notifications.info(res.hit?`Impacto no alvo: ${res.amount} de dano!`:'Disparo errou ou foi registrado como tiro de teste.');}
+          const roster=this.actor.system.crew?.roster??[];
+          const hasMasterAtArms=roster.some(entry=>Array.isArray(entry?.roles)&&entry.roles.includes('masterAtArms'));
+          const gunnerDexMods=roster.filter(entry=>entry?.actorUuid&&Array.isArray(entry.roles)&&(entry.roles.includes('gunner')||entry.roles.includes('masterAtArms'))).map(entry=>resolveActorSync(entry.actorUuid)?.system?.attributes?.dexterity?.modifier).filter(Number.isFinite);
+          const defaultDex=gunnerDexMods.length?Math.max(...gunnerDexMods):0;
+          const hadHit=Boolean(this.actor.system.naval?.state?.hadHit);
+          const testBonus=Number(this.actor.system.naval?.state?.testBonus??0);
+          const bonusHint=`<p class="op-hint">Canhão +${profile.bonus}${hasMasterAtArms?' · <strong>Homem das Armas (+3)</strong>':''}${testBonus?` · Tiros de Teste (+${testBonus})`:''}</p>`;
+          const choice=await foundry.applications.api.DialogV2.prompt({window:{title:`Disparar #${cannonIndex+1} · ${profile.name}`},content:`${bonusHint}<label>Navio alvo<select name="target">${ships.map(s=>`<option value="${esc(s.uuid)}">${esc(s.name)}</option>`).join('')}</select></label><label>Munição / bateria<select name="ammo">${ammos.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}${a.system.ammunitionDamage?` (${a.system.ammunitionDamage})`:''} · ${a.system.equipment?.quantity??0} un.</option>`).join('')}</select></label><label>Distância (m) · normal ${profile.normal} / máx ${profile.max} m<input type="number" name="distance" min="0" value="${profile.normal}"></label><label>Maior mod. Destreza dos atiradores<input type="number" name="dexterity" step="1" value="${defaultDex}"></label><label>Estratégia<select name="strategy"><option value="attack">Ataque</option><option value="bombardment">Bombardeio (½ dano se já acertou neste turno)</option><option value="test">Tiros de Teste (+3 no próximo ataque)</option></select></label><label class="op-checkbox"><input type="checkbox" name="crew"> Efetivo e apontamento confirmados</label><label class="op-checkbox"><input type="checkbox" name="priorHit" ${hadHit?'checked':''}> Confirmar acerto anterior (para Bombardeio)</label>${profile.batteries?'<label class="op-checkbox"><input type="checkbox" name="energy"> Canhão de energia preparado (10 min)</label>':''}`,ok:{label:'Disparar',callback:(_e,_b,app)=>{const f=app.element.querySelector('form').elements;return {cannonIndex,target:ships.find(s=>s.uuid===f.target.value),ammunitionItem:f.ammo.value,distance:Number(f.distance.value),gunnersDexterity:Number(f.dexterity.value),strategy:f.strategy.value,crewConfirmed:f.crew.checked,hitDamage:f.priorHit.checked?1:0,preparedEnergy:Boolean(f.energy?.checked)};}}});
+          if(choice){const res=await navalAttack(this.actor,{...choice,sheetToken:issueSheetRollToken()});ui.notifications.info(choice.strategy==='test'?'Tiros de Teste registrados (+3 no próximo ataque).':res.hit?`Impacto no alvo: ${res.amount} de dano!`:'Disparo errou o alvo.');}
         }catch(error){ui.notifications.error(error.message);}
       },
       shipAddActorCrew:async function(){

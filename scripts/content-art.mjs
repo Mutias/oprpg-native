@@ -20,6 +20,9 @@ export const CLASS_BANNERS=Object.freeze({
 export function classBannerArt(key){return CLASS_BANNERS[key]??null;}
 const ART={
   'black-leg':'ui/official/classes/black-leg.webp',
+  "peso-do-mundo-capitao": "ui/naval/peso-do-mundo.webp",
+  "peso-do-mundo-imediato": "ui/naval/peso-do-mundo.webp",
+  "ordem-do-capitao": "ui/naval/ordem-do-capitao.webp",
   "aprimoramento-de-atributo": "ui/native-art/aprimoramento-de-atributo.webp",
   "concentracao-inabalavel": "ui/native-art/concentracao-inabalavel.webp",
   "corpo-de-guerreiro": "ui/native-art/corpo-de-guerreiro.webp",

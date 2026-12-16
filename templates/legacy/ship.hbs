@@ -133,7 +133,10 @@
 
       <div class="op-entity-grid">
         <section class="op-refsheet-paper op-span-all">
-          <h3><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> Convés de Canhões ({{navalSummary.totalCannons}})</h3>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <h3 style="margin:0;"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> Convés de Canhões ({{navalSummary.totalCannons}})</h3>
+            {{#if crewSummary.hasMasterAtArms}}<span class="op-status-pill is-good"><i class="fa-solid fa-bullseye" aria-hidden="true"></i> Homem das Armas ativo (+3 acerto)</span>{{/if}}
+          </div>
           <ul class="op-cannon-grid">
             {{#each navalSummary.cannons}}
             <li class="op-cannon-card {{#if destroyed}}is-destroyed{{/if}}">
