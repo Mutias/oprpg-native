@@ -52,6 +52,9 @@
       <div class="op-gl-metric" title="Dados de Vida disponíveis / máximo">
         <small>DV</small><strong>{{system.hitDice.available}}/{{system.hitDice.max}}</strong>
       </div>
+      <button type="button" data-action="rollInitiative" class="unbutton op-gl-metric op-gl-metric-init" title="{{initiativeExplanation}}" aria-label="Rolar Iniciativa ({{signedInitiative}})" {{#unless canUse}}disabled{{/unless}}>
+        <small>INI</small><strong>{{signedInitiative}}</strong>
+      </button>
       {{#if system.vitality.negative}}
       <div class="op-gl-metric op-gl-metric-neg" title="Pontos de Vida Negativos">
         <small>NEG</small><strong>{{system.vitality.negative}}</strong>
@@ -80,6 +83,7 @@
     <span>Prof. <b>+{{system.proficiency.bonus}}</b></span>
     <button type="button" data-action="configureMovement" class="unbutton" title="{{movementExplanation}}">MOV <b>{{system.effectiveMovement}}m</b></button>
     <span>DV <b>{{system.hitDice.available}}/{{system.hitDice.max}}</b></span>
+    <button type="button" data-action="rollInitiative" class="unbutton" title="{{initiativeExplanation}}" aria-label="Rolar Iniciativa ({{signedInitiative}})" {{#unless canUse}}disabled{{/unless}}>INI <b>{{signedInitiative}}</b></button>
     {{#if system.vitality.negative}}<span>PV neg. <b>{{system.vitality.negative}}</b></span>{{/if}}
     <button type="button" data-action="configureResources" aria-label="Configurar PV e PP" title="Configurar PV e PP" class="unbutton op-gl-metric-gear"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
   </div>

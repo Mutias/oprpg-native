@@ -9,7 +9,7 @@ const GL_TEMPLATE_BASE='systems/oprpg-native/templates/grandline';
 const GL_PRIMARY_TABS=new Set(['details','features','techniques','powers','inventory']);
 
 function glSkillProf(skill){
-  if(!skill?.proficient)return {profIcon:'prof_0.png',profLabel:'Sem proficiência'};
+  if(!skill?.proficient)return skill?.halfProficient?{profIcon:'prof_1.png',profLabel:'Meia proficiência (Versatilidade Humana)'}:{profIcon:'prof_0.png',profLabel:'Sem proficiência'};
   const mult=Number(skill.effectiveMultiplier??skill.multiplier??1);
   if(mult<=0.5)return {profIcon:'prof_1.png',profLabel:'Meia proficiência'};
   if(mult>=1.5)return {profIcon:'prof_3.png',profLabel:'Especialização'};

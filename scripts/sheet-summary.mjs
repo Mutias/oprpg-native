@@ -31,7 +31,10 @@ export function sheetSummary(system,items=[]){
   const skillDetails=Object.fromEntries(Object.entries(SKILLS).map(([id,config])=>{
     const skill=system.skills?.[id];if(!skill)return [id,''];
     const attrKey=skillAttribute(id,skill);
-    const lines=[`${ATTRIBUTES[attrKey]}${attrKey!==config.attribute?' (alterado)':''}: ${system.attributes?.[attrKey]?.modifier??0}`,`Proficiência: ${skill.proficient?system.proficiency?.bonus??0:0} × ${skill.effectiveMultiplier??skill.multiplier}`,`Bônus manual: ${skill.bonus??0}`];
+    const profLine=!skill.proficient&&skill.halfProficient
+      ?`Versatilidade Humana (meia proficiência): +${Math.floor((system.proficiency?.bonus??0)/2)} (${system.proficiency?.bonus??0} × 0,5)`
+      :`Proficiência: ${skill.proficient?system.proficiency?.bonus??0:0} × ${skill.effectiveMultiplier??skill.multiplier}`;
+    const lines=[`${ATTRIBUTES[attrKey]}${attrKey!==config.attribute?' (alterado)':''}: ${system.attributes?.[attrKey]?.modifier??0}`,profLine,`Bônus manual: ${skill.bonus??0}`];
     for(const receipt of receipts)for(const benefit of receipt.benefits??[])if(benefit.key===id&&['skill','skillBonus','skillMultiplier'].includes(benefit.kind))lines.push(`${receipt.name}: ${benefit.kind==='skill'?'proficiência':benefit.kind==='skillMultiplier'?`proficiência × ${benefit.amount}`:`bônus ${benefit.amount}`}`);
     for(const rule of rules)if(rule.key===id&&['skill','skillProficiency','skillMultiplier'].includes(rule.kind)||rule.key===attrKey&&['attributeProficiency','attributeMultiplier','attributeBonus'].includes(rule.kind))lines.push(`${rule.source}: ${rule.kind.includes('Multiplier')?`proficiência × ${rule.value}`:rule.kind.includes('Proficiency')?'proficiência':`bônus ${rule.value}`}`);
     if(id==='haki'&&['Treinado','Perito'].includes(system.haki?.stage))lines.push(`Haki ${system.haki.stage}: proficiência`);

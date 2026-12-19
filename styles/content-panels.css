@@ -29,7 +29,7 @@
 .oprpg-native.op-reference .op-training-card.learned{border-color:#b18d47;background:#322b22;}
 .oprpg-native.op-reference .op-training-card.progress{border-color:#85a8a8;}
 .oprpg-native.op-reference .op-training-card>header{display:flex;align-items:start;justify-content:space-between;gap:10px;}
-.oprpg-native.op-reference .op-training-card h4{font-size:16px;color:#f0e4d0;line-height:1.4;}
+.oprpg-native.op-reference .op-training-card h4{font-size:18px;font-weight:700;color:#f4e8d4;line-height:1.3;letter-spacing:0.01em;}
 .oprpg-native.op-reference .op-training-price{white-space:nowrap;font-size:12px;color:#f4d990;border:1px solid #9b7b43;border-radius:4px;padding:3px 7px;background:#352c23;}
 .oprpg-native.op-reference .op-training-badges{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;font-size:11px;}
 .oprpg-native.op-reference .op-training-badges>span{padding:3px 6px;background:#211c1f;color:#dfc188;border:1px solid #725a41;border-radius:4px;}

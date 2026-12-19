@@ -489,6 +489,11 @@
   border-color: var(--hud-gold);
 }
 
+.oprpg-native.op-combat-hud .op-hud-prof-dot.is-half {
+  background: linear-gradient(90deg, var(--hud-gold) 50%, transparent 50%);
+  border-color: var(--hud-gold);
+}
+
 .oprpg-native.op-combat-hud .op-hud-stat-name {
   min-width: 0;
   overflow: hidden;

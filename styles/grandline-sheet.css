@@ -1087,7 +1087,7 @@
 /* Vitals Row (attribute cards use shared Brasão Imperial styles in reference-sheet.css) */
 .op-grandline .op-gl-vitals-row {
   display: grid;
-  grid-template-columns: minmax(210px, 1.35fr) minmax(135px, 0.85fr) auto;
+  grid-template-columns: minmax(190px, 1.05fr) minmax(120px, 0.72fr) auto;
   gap: 6px;
   align-items: stretch;
 }
@@ -1233,7 +1233,7 @@
 .op-grandline .op-gl-metrics {
   display: flex;
   align-items: stretch;
-  gap: 5px;
+  gap: 4px;
 }
 
 .op-grandline .op-gl-metrics .op-gl-metric {
@@ -1241,8 +1241,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 52px;
-  padding: 5px 8px;
+  min-width: 48px;
+  padding: 5px 6px;
   border: 0;
   background: url("../ui/grandline/assets/slot_recurso_1.png") center / 100% 100% no-repeat;
   color: #FFF8EC;
@@ -1264,6 +1264,7 @@
 
 .op-grandline .op-gl-metric strong {
   font: 800 15.5px/1.1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
   color: #FFF8EC;
 }
 
@@ -1275,8 +1276,8 @@
 .op-grandline button.op-gl-metric-gear {
   display: grid;
   place-items: center;
-  width: 34px;
-  min-width: 34px;
+  width: 32px;
+  min-width: 32px;
   border: 0;
   background: url("../ui/grandline/assets/slot_recurso_1.png") center / 100% 100% no-repeat;
   color: #F4C869;
@@ -1710,6 +1711,18 @@
   display: inline-flex;
   align-items: center;
   margin: 0;
+}
+
+.op-grandline .op-gl-prof-box input[data-half-proficient="true"]:not(:checked) {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  min-height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid #4A3422;
+  background: linear-gradient(90deg, #4A3422 50%, rgba(255, 248, 232, 0.72) 50%);
+  cursor: pointer;
 }
 
 .op-grandline .op-gl-prof-img {
@@ -3710,18 +3723,18 @@
 .op-grandline .op-training-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 .op-grandline .op-training-filters label { color: var(--sheet-light-text); text-shadow: var(--gl-text-outline); }
 .op-grandline .op-training-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: var(--sheet-light-text); text-shadow: var(--gl-text-outline); }
-.op-grandline .op-training-group-title { color: #FFF3D6; text-shadow: var(--gl-text-outline); }
+.op-grandline .op-training-group-title { margin: 14px 0 6px; padding-bottom: 5px; border-bottom: 1px solid var(--sheet-gold-soft); font: 700 18px/1.25 var(--font-display); color: #FFF5DC; text-shadow: var(--gl-text-outline); }
 .op-grandline .op-training-search { flex: 1 1 200px; }
 .op-grandline .op-training :is(input, select, textarea) { min-height: 30px; padding: 4px 8px; border-radius: 4px; border: 1px solid var(--sheet-gold-soft); background: var(--sheet-navy); color: var(--sheet-light-text); }
 .op-grandline .op-training select { color-scheme: dark; }
 .op-grandline .op-gl-tech-toolbar select[data-technique-filter] option,
 .op-grandline .op-training select option { background-color: var(--sheet-navy); color: var(--sheet-light-text); }
 .op-grandline .op-training-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
-.op-grandline .op-training-complexity { grid-column: 1 / -1; margin: 8px 0 2px; padding-bottom: 4px; border-bottom: 1px solid var(--sheet-gold-soft); font: 700 13px/1.2 var(--font-display); color: #FFE19A; text-transform: uppercase; letter-spacing: 0.05em; text-shadow: var(--gl-text-outline); }
+.op-grandline .op-training-complexity { grid-column: 1 / -1; margin: 10px 0 3px; padding-bottom: 4px; border-bottom: 1px solid var(--sheet-gold-soft); font: 700 13.5px/1.25 var(--font-display); color: #FFE19A; text-transform: uppercase; letter-spacing: 0.05em; text-shadow: var(--gl-text-outline); }
 .op-grandline .op-training-card { padding: 10px 12px; border-radius: var(--gl-radius); border: 1px solid var(--sheet-gold-soft); background: var(--sheet-navy); display: grid; gap: 6px; }
 .op-grandline .op-training-card > header { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
-.op-grandline .op-training-card h4 { margin: 0; font-size: 15px; color: #FFF3D6; }
-.op-grandline .op-training-price { white-space: nowrap; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--sheet-gold); background: rgba(8, 21, 35, 0.78); color: #FFE19A; font-size: 11.5px; font-weight: 700; }
+.op-grandline .op-training-card h4 { margin: 0; font: 700 18px/1.25 var(--font-display); letter-spacing: 0.015em; text-transform: none; color: #FFF7E2; }
+.op-grandline .op-training-price { white-space: nowrap; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--sheet-gold); background: rgba(8, 21, 35, 0.78); color: #FFE19A; font-size: 12px; font-weight: 700; }
 .op-grandline .op-training-badges { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; }
 .op-grandline .op-training-badges > span { padding: 2px 7px; border-radius: 4px; background: rgba(8, 21, 35, 0.72); border: 1px solid var(--sheet-gold-soft); color: #F5DFAC; }
 .op-grandline .op-training-card.learned { border-color: var(--sheet-gold); background: var(--sheet-navy-mid); }
@@ -3851,6 +3864,9 @@
     padding: 0 6px;
     font-size: 11.5px;
   }
+}
+
+@container gl-sheet (max-width: 980px) {
   .op-grandline .op-gl-vitals-row {
     grid-template-columns: minmax(180px, 1.2fr) minmax(120px, 0.8fr);
   }
@@ -3858,9 +3874,6 @@
     grid-column: 1 / -1;
     justify-content: flex-start;
   }
-}
-
-@container gl-sheet (max-width: 980px) {
   .op-grandline .op-gl-nav-btn[data-priority="secondary"] {
     display: none;
   }

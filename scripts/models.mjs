@@ -135,6 +135,7 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     this.haki.celestialObservationAvailable=this.haki.awakened&&this.identity.species.celestialObservation?15-this.haki.celestialObservationSpent:0;
     this.haki.spent=this.haki.armament+this.haki.observation+this.haki.king;
     this.haki.stage=hakiStage(this.haki.spent);
+    const hasVersatility=hasLearnedTraining(this.parent,'versatilidade-humana');
     for(const [id,skill] of Object.entries(this.skills)) {
       const attrKey=skillAttribute(id,skill);
       const attribute=this.attributes[attrKey];
@@ -142,7 +143,10 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
       const racialBonus=this.progression.receipts.flatMap(r=>r.benefits).filter(b=>b.kind==="skillBonus"&&b.key===id).reduce((sum,b)=>sum+b.amount,0);
       const proficient=skill.proficient||benefits.skills.has(id)||rules.some(r=>r.kind==='skillProficiency'&&r.key===id||r.kind==='attributeProficiency'&&r.key===attrKey)||(id==="haki"&&["Treinado","Perito"].includes(this.haki.stage));
       skill.effectiveMultiplier=proficiencyFactor(skill.multiplier,[...rules.filter(r=>r.kind==='skillMultiplier'&&r.key===id||r.kind==='attributeMultiplier'&&r.key===attrKey),...this.progression.receipts.flatMap(r=>r.benefits).filter(b=>b.kind==='skillMultiplier'&&b.key===id).map(b=>({value:b.amount}))]);
-      const extraVersatility=!proficient&&hasLearnedTraining(this.parent,'versatilidade-humana')?Math.floor(this.proficiency.bonus/2):0;
+      const halfProficient=!proficient&&hasVersatility;
+      skill.halfProficient=halfProficient;
+      if(halfProficient)skill.effectiveMultiplier=0.5;
+      const extraVersatility=halfProficient?Math.floor(this.proficiency.bonus/2):0;
       skill.total=(skill.override ?? attribute.modifier+(proficient?Math.floor(this.proficiency.bonus*skill.effectiveMultiplier):extraVersatility)+skill.bonus+racialBonus+itemBonus+rules.filter(r=>r.kind==='attributeBonus'&&r.key===attrKey).reduce((sum,r)=>sum+r.value,0))-2*swordsmanExhaustion(this);
       skill.passive=10+skill.total+(skill.passiveBonus??0);
       if(proficient)skill.proficient=true;
@@ -183,13 +187,18 @@ export class NPCData extends CharacterData {
     super.prepareDerivedData(); this.proficiency.bonus = this.proficiencyOverride;
     this.power.max=Math.max(0,(this.power.maxOverride??0)+masteryPowerBonus(this.parent)+(fruitBodyBoost(this.parent)?fruitParameter(this.parent,"awakening","pp",10):0)-individualityRestProfile(this.parent).powerPenalty);
     boundPreparedResources(this,this._source);
+    const npcVersatility=hasLearnedTraining(this.parent,'versatilidade-humana');
     for(const [id,skill] of Object.entries(this.skills)) {
       const attrKey=skillAttribute(id,skill);
       const rules=activeItemRules(this,[...(this.parent?.items??[])]);
       const proficient=skill.proficient||(id==="haki"&&["Treinado","Perito"].includes(this.haki.stage));
+      const halfProficient=!proficient&&npcVersatility;
+      skill.halfProficient=halfProficient;
+      if(halfProficient)skill.effectiveMultiplier=0.5;
       const itemBonus=rules.filter(r=>r.kind==='skill'&&r.key===id).reduce((sum,r)=>sum+r.value,0);
       const racialBonus=this.progression.receipts.flatMap(r=>r.benefits).filter(b=>b.kind==='skillBonus'&&b.key===id).reduce((sum,b)=>sum+b.amount,0);
-      skill.total=(skill.override ?? this.attributes[attrKey].modifier+(proficient?Math.floor(this.proficiencyOverride*skill.effectiveMultiplier):0)+skill.bonus+itemBonus+racialBonus+rules.filter(r=>r.kind==='attributeBonus'&&r.key===attrKey).reduce((sum,r)=>sum+r.value,0))-2*swordsmanExhaustion(this);
+      const extraVersatility=halfProficient?Math.floor(this.proficiencyOverride/2):0;
+      skill.total=(skill.override ?? this.attributes[attrKey].modifier+(proficient?Math.floor(this.proficiencyOverride*skill.effectiveMultiplier):extraVersatility)+skill.bonus+itemBonus+racialBonus+rules.filter(r=>r.kind==='attributeBonus'&&r.key===attrKey).reduce((sum,r)=>sum+r.value,0))-2*swordsmanExhaustion(this);
       skill.passive=10+skill.total+(skill.passiveBonus??0);
     }
     if(this.parent?.getFlag?.('oprpg-native','cyborgProtoOwner')){this.skills.perception.passive=15;this.exhaustion=0;}

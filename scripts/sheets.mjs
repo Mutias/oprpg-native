@@ -424,6 +424,14 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       favorites:this.actor.items.filter(item=>(system.favorites??[]).includes(item.id)).map(item=>({id:item.id,name:item.name,img:item.img,canUse:Boolean(item.system.activity)&&item.system.activity.activation!=="passive"})),
       styleLevels:(system.progression?.styles??[]).map(style=>({...style,name:displayStyleName(style.name)})),hasAutomatedLevels:Boolean(system.progression?.styles?.length),primaryStyleName:displayStyleName(primaryStyle(system)?.name||system.identity?.combatStyle),headerArt:encodeURI(headerImage(system)).replaceAll("'","%27").replaceAll('"',"%22").replaceAll("(","%28").replaceAll(")","%29"),
       initiativeBonus:numbers?.initiative??0,
+      signedInitiative:(numbers?.initiative??0)>=0?`+${numbers?.initiative??0}`:String(numbers?.initiative??0),
+      initiativeExplanation:numbers?.initiativeBreakdown?[
+        `Destreza: ${numbers.initiativeBreakdown.dexterity>=0?'+':''}${numbers.initiativeBreakdown.dexterity}`,
+        ...(numbers.initiativeBreakdown.versatility?[`Versatilidade Humana: +${numbers.initiativeBreakdown.versatility}`]:[]),
+        ...(numbers.initiativeBreakdown.bonus?[`Bônus em Destreza: ${numbers.initiativeBreakdown.bonus>=0?'+':''}${numbers.initiativeBreakdown.bonus}`]:[]),
+        ...(numbers.initiativeBreakdown.exhaustionPenalty?[`Exaustão: −${numbers.initiativeBreakdown.exhaustionPenalty}`]:[]),
+        `Total: ${numbers.initiative>=0?'+':''}${numbers.initiative} · Clique para rolar`
+      ].join('\n'):'Rolar Iniciativa',
       hitDicePercent:Math.max(0,Math.min(100,100*(system.hitDice?.available??0)/(system.hitDice?.max||1))),healthPercent:Math.max(0,Math.min(100,100*system.vitality.value/(system.vitality.max||1))),powerPercent:system.power?Math.max(0,Math.min(100,100*system.power.value/(system.power.max||1))):0,
       showAssistant, detailsActive: tab === "details", contentActive: tab === "content", creationActive: tab === "creation",
       hasFruit:fruitAvailable,

@@ -83,7 +83,13 @@ export class OPRPGActor extends foundry.documents.Actor {
     const match=tokenId?combatants.find(c=>c.tokenId===tokenId):combatants.length===1?combatants[0]:null;
     const initNumbers=actorNumbers(this.system,this.type);
     const initMod=initNumbers.initiative;
-    const initCard={category:'initiative',title:'Iniciativa',actorName:this.name,actorImg:this.img,advantage,disadvantage,noCritical:hasIndividuality(this,'mediocre'),sources:[{value:`${initMod>=0?'+':''}${initMod}`,source:'Iniciativa'}]};
+    const bd=initNumbers.initiativeBreakdown??{dexterity:initMod,bonus:0,versatility:0,exhaustionPenalty:0};
+    const signed=v=>`${v>=0?'+':'-'}${Math.abs(v)}`;
+    const initSources=[{value:signed(bd.dexterity),source:'Destreza'}];
+    if(bd.versatility)initSources.push({value:signed(bd.versatility),source:'Versatilidade Humana'});
+    if(bd.bonus)initSources.push({value:signed(bd.bonus),source:'Bônus em Destreza'});
+    if(bd.exhaustionPenalty)initSources.push({value:`-${bd.exhaustionPenalty}`,source:`Exaustão (${initNumbers.exhaustion})`});
+    const initCard={category:'initiative',title:'Iniciativa',actorName:this.name,actorImg:this.img,advantage,disadvantage,noCritical:hasIndividuality(this,'mediocre'),sources:initSources};
     if(match){
       if(authorized&&typeof game.combat?.setInitiative==='function'){
         const roll=await new Roll(formula).evaluate();

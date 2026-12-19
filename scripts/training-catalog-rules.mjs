@@ -192,7 +192,7 @@ export const TRAINING_SPECS=Object.freeze({
   },
   'versatilidade-humana':{
     activation:'passive',
-    note:'Adiciona metade do Bônus de Proficiência (arredondado para baixo) a perícias e testes de atributo sem proficiência.'
+    note:'Adiciona metade do Bônus de Proficiência (arredondado para baixo) à Iniciativa, perícias e testes de atributo sem proficiência.'
   },
   hakka:{
     activation:'reaction',actionKind:'hakka',

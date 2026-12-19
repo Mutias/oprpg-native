@@ -11,7 +11,7 @@ import {equippedCount} from './equipment-state.mjs';
 import {weaponProperties} from './weapon-mechanics.mjs';
 import {resolveAmmunitionItem} from './inventory.mjs';
 import {featureUseStatus, limitedFeatureSpec} from './feature-uses.mjs';
-import {isManagedTrainingFeature, configureTrainingCatalog} from './training-catalog-rules.mjs';
+import {isManagedTrainingFeature, configureTrainingCatalog, hasLearnedTraining} from './training-catalog-rules.mjs';
 import {BASIC_ACTIVE, activeBonus as BASIC_BONUS_IDS} from './basic-catalog.mjs';
 import {hakiControls} from './haki-use.mjs';
 import {hakiEffect} from './haki-rules.mjs';
@@ -1277,6 +1277,7 @@ export function buildStatsDrawer(actor) {
     const source = sys.skills?.[id] ?? {};
     const attrKey = skillAttribute(id, source);
     const attr = numbers.attributes[attrKey];
+    const halfProficient = Boolean(source.halfProficient || (!source.proficient && hasLearnedTraining(actor, 'versatilidade-humana')));
     let total = source.total;
     if (!Number.isFinite(total)) {
       try {
@@ -1287,9 +1288,9 @@ export function buildStatsDrawer(actor) {
           multiplier: [0.5, 1, 1.5, 2].includes(source.multiplier) ? source.multiplier : 1,
           bonus: Number(source.bonus ?? 0) || 0,
           exhaustion: Math.min(6, Math.max(0, numbers.exhaustion))
-        }).bonus;
+        }).bonus + (halfProficient ? Math.floor(numbers.proficiency / 2) : 0);
       } catch {
-        total = attr?.modifier ?? 0;
+        total = (attr?.modifier ?? 0) + (halfProficient ? Math.floor(numbers.proficiency / 2) : 0);
       }
     }
     const passiveBonus = Number(source.passiveBonus ?? 0) || 0;
@@ -1299,6 +1300,7 @@ export function buildStatsDrawer(actor) {
       attribute: attrKey,
       attributeAbbreviation: ATTRIBUTE_ABBREVIATIONS[attrKey],
       proficient: Boolean(source.proficient),
+      halfProficient,
       multiplier: Number(source.effectiveMultiplier ?? source.multiplier ?? 1) || 1,
       total,
       signed: signedNumber(total),

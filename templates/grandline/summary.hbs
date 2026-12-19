@@ -18,7 +18,7 @@
                   {{#if grantedProficiency}}
                   <input type="checkbox" checked disabled data-derived="true" title="Concedida pela origem">
                   {{else}}
-                  <input type="checkbox" name="system.skills.{{id}}.proficient" {{#if manualProficient}}checked{{/if}} {{#unless @root.editable}}disabled{{/unless}}>
+                  <input type="checkbox" name="system.skills.{{id}}.proficient" {{#if manualProficient}}checked{{/if}} {{#if halfProficient}}data-half-proficient="true" title="Meia proficiência (Versatilidade Humana) — marque para proficiência completa"{{/if}} {{#unless @root.editable}}disabled{{/unless}}>
                   {{/if}}
                 </label>
                 {{else}}

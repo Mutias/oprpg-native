@@ -1,6 +1,7 @@
 import {swordsmanExhaustion} from './swordsman-rules.mjs';
 import {activeItemRules} from './item-rules.mjs';
 import {fruitPhysicalModifier} from './fruit-rules.mjs';
+import {hasLearnedTraining} from './training-catalog-rules.mjs';
 import {ATTRIBUTES,attributeModifier,proficiencyBonus} from "./rules.mjs";
 const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
 export function actorNumbers(system,type="character") {
@@ -15,6 +16,10 @@ export function actorNumbers(system,type="character") {
     const save=(Number.isFinite(source.saveOverride)?source.saveOverride:testModifier+finite(source.saveBonus,0)+(source.saveProficient?Math.floor(proficiency*(source.saveMultiplier??1)):0))-2*exhaustion;
     return [id,{...source,base,modifier,testModifier,label,saveTotal:save,signedModifier:modifier>=0?`+${modifier}`:String(modifier)}];
   }));
-  const initiativeBonus=activeItemRules(system,[...(system.parent?.items??[])]).filter(rule=>rule.kind==='attributeBonus'&&rule.key==='dexterity').reduce((sum,rule)=>sum+rule.value,0);
-  return {attributes,proficiency,exhaustion,initiative:attributes.dexterity.modifier+initiativeBonus-2*exhaustion};
+  const rules=activeItemRules(system,[...(system.parent?.items??[])]);
+  const initiativeBonus=rules.filter(rule=>rule.kind==='attributeBonus'&&rule.key==='dexterity').reduce((sum,rule)=>sum+rule.value,0);
+  const dexAttrProficient=rules.some(rule=>rule.kind==='attributeProficiency'&&rule.key==='dexterity');
+  const initiativeVersatility=!dexAttrProficient&&hasLearnedTraining(system.parent,'versatilidade-humana')?Math.floor(proficiency/2):0;
+  const initiative=attributes.dexterity.modifier+initiativeBonus+initiativeVersatility-2*exhaustion;
+  return {attributes,proficiency,exhaustion,initiative,initiativeBreakdown:{dexterity:attributes.dexterity.modifier,bonus:initiativeBonus,versatility:initiativeVersatility,exhaustionPenalty:2*exhaustion}};
 }

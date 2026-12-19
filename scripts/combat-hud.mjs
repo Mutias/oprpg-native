@@ -479,8 +479,8 @@ function renderDrawerHTML(drawer, {isOwner = false, drawerOpen = false, drawerTa
         groupVisibleCount++;
         anyVisibleSkill = true;
       }
-      return `<button type="button" class="op-hud-stat-row op-hud-skill-row ${skill.proficient ? 'is-proficient' : ''}" data-action="rollSkill" data-skill="${esc(skill.id)}" data-skill-search="${esc(searchStr)}" ${matches ? '' : 'hidden'} ${!isOwner ? 'disabled' : ''} title="Rolar ${esc(skill.label)} (${esc(abbr)}) · Passiva ${esc(skill.passive)}">
-        <span class="op-hud-prof-dot ${skill.proficient ? 'is-filled' : ''}" aria-hidden="true"></span>
+      return `<button type="button" class="op-hud-stat-row op-hud-skill-row ${skill.proficient ? 'is-proficient' : skill.halfProficient ? 'is-half' : ''}" data-action="rollSkill" data-skill="${esc(skill.id)}" data-skill-search="${esc(searchStr)}" ${matches ? '' : 'hidden'} ${!isOwner ? 'disabled' : ''} title="Rolar ${esc(skill.label)} (${esc(abbr)})${skill.halfProficient ? ' · Meia proficiência' : ''} · Passiva ${esc(skill.passive)}">
+        <span class="op-hud-prof-dot ${skill.proficient ? 'is-filled' : skill.halfProficient ? 'is-half' : ''}" aria-hidden="true"></span>
         <span class="op-hud-stat-name">${esc(skill.label)}</span>
         <span class="op-hud-skill-passive" title="Passiva">P${esc(skill.passive)}</span>
         <strong class="op-hud-stat-mod">${esc(modText)}</strong>
