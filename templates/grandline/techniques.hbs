@@ -1,0 +1,92 @@
+<div class="op-gl-techniques" data-technique-list>
+  <div class="op-gl-tech-toolbar">
+    <div class="op-technique-search op-gl-search-box">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" data-technique-search data-op-list-control placeholder="Buscar técnicas…" aria-label="Buscar técnicas">
+      <button type="button" class="unbutton" data-technique-clear aria-label="Limpar busca" title="Limpar busca"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      <button type="button" class="unbutton" data-technique-filters aria-label="Filtrar técnicas" title="Filtrar técnicas"><i class="fa-solid fa-filter" aria-hidden="true"></i></button>
+      <button type="button" class="unbutton" data-technique-sort aria-label="Ordenar técnicas por nome" title="Ordenar por nome" aria-pressed="false"><i class="fa-solid fa-arrow-down-a-z" aria-hidden="true"></i></button>
+    </div>
+    <select data-technique-filter data-op-list-control aria-label="Filtro de técnicas" hidden>
+      <option value="all">Todas as técnicas</option>
+      <option value="favorites">Favoritas</option>
+    </select>
+    {{#if canUse}}
+    <div class="op-gl-tech-toolbar-btns">
+      <button type="button" class="op-gl-btn" data-action="importAtelierTechnique"><i class="fa-solid fa-file-import" aria-hidden="true"></i> Importar do Ateliê</button>
+      <details class="op-gl-add-menu">
+        <summary class="op-gl-btn op-gl-btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i> Adicionar</summary>
+        <div class="op-gl-add-popover">
+          <button type="button" data-action="addLibraryContent" data-type="technique">Técnica de combate (catálogo)</button>
+          <button type="button" data-action="addLibraryContent" data-type="auxiliary">Auxiliar (catálogo)</button>
+          <button type="button" data-action="createItem" data-type="technique">Criar técnica</button>
+          <button type="button" data-action="createItem" data-type="auxiliary">Criar auxiliar</button>
+        </div>
+      </details>
+    </div>
+    {{/if}}
+  </div>
+
+  <div class="op-gl-tech-thead op-gl-tech-cols" aria-hidden="true">
+    <span>Técnica</span>
+    <span>Tempo</span>
+    <span>Alcance</span>
+    <span>Alvo</span>
+    <span>Rolar / CD</span>
+    <span>Fórmula / Tipo</span>
+    <span>PP</span>
+    <span>Ações</span>
+  </div>
+
+  {{#each compactTechniqueSections}}
+  <section class="op-gl-tech-section" data-technique-section>
+    <details open data-sync="tech-sec-{{key}}">
+      <summary class="op-gl-tech-sec-head">
+        <i class="fa-solid fa-chevron-right op-gl-chevron" aria-hidden="true"></i>
+        <h2>{{label}}</h2>
+        <span class="op-gl-count-pill">{{items.length}}</span>
+      </summary>
+      <ul class="op-gl-tech-list">
+        {{#each items}}
+        <li class="op-gl-tech-cols op-gl-tech-row draggable" data-item-id="{{id}}" data-technique-row data-item-name="{{name}}" data-favorite="{{favorite}}">
+          <button type="button" class="unbutton op-gl-tech-name" data-action="editItem" data-item-id="{{id}}" title="{{descriptionTitle}}">
+            <img src="{{img}}" alt="" loading="lazy" width="28" height="28">
+            <span>{{name}}</span>
+          </button>
+          <span class="op-gl-tech-cell op-gl-tech-time {{#if isReaction}}is-reaction{{/if}}" data-label="Tempo">{{time}}</span>
+          <span class="op-gl-tech-cell op-gl-tech-range" data-label="Alcance">{{range}}</span>
+          <span class="op-gl-tech-cell op-gl-tech-target" data-label="Alvo">{{target}}</span>
+          <span class="op-gl-tech-cell op-gl-tech-roll" data-label="Rolar / CD">
+            {{#if canUse}}
+              {{#if @root.canUse}}
+              <button type="button" class="unbutton op-gl-roll-pill {{#if isSave}}is-save{{/if}}" data-action="useItem" data-item-id="{{id}}" title="{{rollTitle}}" aria-label="Usar {{name}}">{{roll}}</button>
+              {{else}}
+              <span class="op-gl-roll-pill {{#if isSave}}is-save{{/if}}">{{roll}}</span>
+              {{/if}}
+            {{else}}—{{/if}}
+          </span>
+          <span class="op-gl-tech-cell op-gl-tech-damage op-damage-preview" data-label="Fórmula" title="{{damageTitle}}">
+            <span class="op-gl-tech-dmg-text">{{damage}}</span>
+            {{#if damageSources}}
+            <details class="op-buff-dropdown">
+              <summary>Origens{{#if damageEntries.length}} ({{damageEntries.length}}){{/if}}</summary>
+              <div class="op-buff-dropdown-body">
+                {{#if damageEntries.length}}<ul>{{#each damageEntries}}<li><strong>{{label}}</strong><span>{{formula}}{{#if type}} · {{type}}{{/if}}</span></li>{{/each}}</ul>{{else}}<p>{{damageSources}}</p>{{/if}}
+              </div>
+            </details>
+            {{/if}}
+          </span>
+          <span class="op-gl-tech-cell op-gl-tech-cost" data-label="PP">{{#if cost}}<span class="op-gl-pp-pill">{{cost}} PP</span>{{else}}—{{/if}}</span>
+          <span class="op-gl-tech-tools">
+            {{#if @root.canUse}}<button type="button" class="unbutton op-gl-icon-btn" data-action="configureTechniqueActivity" data-item-id="{{id}}" aria-label="Configurar atividade de {{name}}" title="Configurar atividade"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>{{/if}}
+            <button type="button" class="unbutton op-gl-icon-btn" data-action="editItem" data-item-id="{{id}}" aria-label="Abrir {{name}}" title="Abrir {{name}}"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
+            <button type="button" class="unbutton op-gl-icon-btn" data-technique-menu data-item-id="{{id}}" aria-label="Mais opções de {{name}}" title="Mais opções"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button>
+          </span>
+        </li>
+        {{/each}}
+      </ul>
+    </details>
+  </section>
+  {{/each}}
+  <p class="op-gl-empty" data-technique-empty role="status" aria-live="polite">Nenhuma técnica nesta lista.</p>
+</div>

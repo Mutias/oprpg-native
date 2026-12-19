@@ -1,10 +1,5 @@
 <div class="op-refsheet-stats">
-  <div class="op-refsheet-attributes" aria-label="Atributos e salvaguardas">{{#each attributes}}<article class="op-refsheet-attribute"><span class="op-refsheet-medallion" aria-hidden="true"><i class="fa-solid {{medallion}}"></i></span>
-    <button type="button" data-action="rollAttribute" data-attribute="{{id}}" aria-label="Teste de {{label}}" class="unbutton"><span title="{{label}}">{{abbreviation}}</span><strong>{{base}}</strong><b>{{signedModifier}}</b></button>
-    {{#if @root.editable}}<label><span class="sr-only">{{label}} base sem benefícios</span><input type="number" min="1" name="system.attributes.{{id}}.base" value="{{baseInput}}" title="Valor base sem benefícios"></label>{{/if}}
-    <button type="button" class="unbutton op-refsheet-save" data-action="rollAttribute" data-attribute="{{id}}" data-save="true" aria-label="Salvaguarda de {{label}}: {{saveTotal}}"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Salv. {{saveTotal}}</button>
-    {{#if @root.editable}}<label class="op-refsheet-save-proficiency">{{#if grantedProficiency}}<input type="checkbox" checked disabled data-derived="true" title="Proficiência concedida pela origem">{{else}}<input type="checkbox" name="system.attributes.{{id}}.saveProficient" {{#if manualProficient}}checked{{/if}}>{{/if}}<span>Prof. em salvaguarda</span></label>{{/if}}
-  </article>{{/each}}</div>
+  {{> "systems/oprpg-native/templates/grandline/imperial-attributes.hbs"}}
   <div class="op-refsheet-resources">
     <div class="op-refsheet-pools">
       <div class="op-refsheet-pool op-refsheet-health" role="group" aria-label="Pontos de Vida">

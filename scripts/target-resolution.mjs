@@ -65,7 +65,11 @@ export async function applyTechniqueConditions(item,operation,target,{hit,succes
   const dc=source.saveDC??(item.actor.type==='npc'?item.actor.system.saveDifficulty:8+item.actor.system.attributes[operation.activity.attribute].modifier+item.actor.system.proficiency.bonus);
   const results=new Map(source.kind==='save'?[[source.saveAttribute,success]]:[]);
   const concentration=lifecycleOf(item.actor).concentration,applied=[],timers=[];
-  const immunities=new Set(activeItemRules(target.system,[...(target.items??[])]).filter(rule=>rule.kind==='conditionImmunity'&&rule.value>0).map(rule=>rule.key));
+  const immunities=new Set([
+    ...activeItemRules(target.system,[...(target.items??[])]).filter(rule=>rule.kind==='conditionImmunity'&&rule.value>0).map(rule=>rule.key==='Surpreso'?'surprised':rule.key),
+    ...(target.system.damageMitigation?.conditionImmunities??[]),
+    ...(target._source?.system?.damageMitigation?.conditionImmunities??[])
+  ]);
   for(const {status,saveAttribute,seconds}of conditions){
     if(!results.has(saveAttribute)){
       const save=await rollSave(target,saveAttribute,dc,{disadvantage:source.saveDisadvantage,bonus:saveAttribute==='dexterity'?cover:0});

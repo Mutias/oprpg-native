@@ -2,6 +2,7 @@ export const WEAPON_NON_EXPERTISE_IDS=new Set([
  'escopeta',
  'metralhadora',
  'dinamite',
+ 'ataque-desarmado',
  'chute-black-leg',
  'guerrilheiro-corporal',
  'cyborg-corporal',

@@ -1,5 +1,12 @@
 /* Estilização unificada para fichas de NPC / Ameaças e Embarcações, alinhada à ficha de personagem (.op-reference) e à diretriz impeccable. */
 .oprpg-native.op-reference:is(.op-npc-sheet,.op-ship-sheet) .op-entity-shell {
+  --entity-paper: #fcf3e1;
+  --entity-paper-soft: #efe0c3;
+  --entity-ink: #2b1e14;
+  --entity-ink-strong: #24180f;
+  --entity-ink-muted: #4f3926;
+  --entity-border: #c3a579;
+  --entity-border-strong: #8a6436;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -7,6 +14,10 @@
   overflow: hidden;
   container-type: inline-size;
   font-variant-numeric: tabular-nums;
+}
+
+.oprpg-native.op-reference:is(.op-npc-sheet,.op-ship-sheet) :is(button,summary) {
+  touch-action: manipulation;
 }
 
 .oprpg-native.op-reference:is(.op-npc-sheet,.op-ship-sheet) :is(h1,h2,h3,h4,strong,b,span,button,summary,label,p,li,td,th) {
@@ -46,6 +57,29 @@
   cursor: pointer;
 }
 
+.oprpg-native.op-reference.op-npc-sheet .op-npc-portrait-trigger {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-portrait-trigger:focus-visible {
+  outline: 2px solid #e2b85e;
+  outline-offset: -2px;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-layout.is-dead .op-npc-top {
+  border-bottom-color: #cf5e52;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-layout.is-dead .op-npc-portrait img {
+  filter: grayscale(0.75) opacity(0.8);
+}
+
 .oprpg-native.op-reference .op-npc-portrait-mode {
   position: absolute;
   inset: auto 0 0;
@@ -53,7 +87,7 @@
   background: rgba(16,14,12,.86);
   color: #f0d7a6;
   font-size: 10px;
-  min-height: 20px;
+  min-height: 24px;
   padding: 2px 4px;
   opacity: 0;
   transition: opacity 120ms ease;
@@ -165,7 +199,7 @@
 
 .oprpg-native.op-reference .op-npc-header-meta input:not([type="checkbox"]) {
   width: 64px;
-  min-height: 26px;
+  min-height: 28px;
   padding: 2px 5px;
   background: #181411;
   border: 1px solid #7f5d34;
@@ -173,6 +207,11 @@
   color: #fff2dc;
   font-size: 12px;
   text-align: center;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-header-edit input:focus-visible {
+  outline: 2px solid #e2b85e;
+  outline-offset: 2px;
 }
 
 .oprpg-native.op-reference .op-entity-top-actions {
@@ -384,12 +423,14 @@
   position: absolute;
   inset: 0 auto 0 0;
   z-index: 2;
+  width: 100%;
   height: 100%;
+  transform-origin: left center;
   background: linear-gradient(90deg,rgba(78,195,224,.78),rgba(176,240,255,.92));
   border-radius: 6px;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.6);
   pointer-events: none;
-  transition: width 160ms ease;
+  transition: transform 160ms ease;
 }
 
 .oprpg-native.op-reference .op-ship-vitals-band .op-refsheet-shield-value {
@@ -450,6 +491,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 8px 12px 14px;
   scrollbar-width: thin;
 }
@@ -735,11 +777,11 @@
 .oprpg-native.op-reference .op-npc-skill-item button[data-action="rollSkill"] {
   flex: 1;
   text-align: left;
-  min-height: 22px;
-  padding: 0;
+  min-height: 28px;
+  padding: 2px 0;
   background: transparent;
   border: 0;
-  color: #2b1e14;
+  color: var(--entity-ink);
   font-weight: 600;
 }
 
@@ -787,6 +829,10 @@
 @container (max-width: 700px) {
   .oprpg-native.op-reference :is(.op-npc-top,.op-ship-top) {
     grid-template-columns: 72px minmax(0,1fr);
+  }
+  .oprpg-native.op-reference :is(.op-npc-portrait,.op-ship-portrait) {
+    width: 72px;
+    height: 72px;
   }
   .oprpg-native.op-reference .op-entity-top-actions {
     grid-column: 1 / -1;
@@ -1501,11 +1547,11 @@
 }
 
 .oprpg-native.op-reference .op-npc-chip {
-  min-height: 24px;
-  padding: 2px 8px;
+  min-height: 28px;
+  padding: 3px 9px;
   border: 1px solid #9f7948;
   border-radius: 3px;
-  background: #fdf6e6;
+  background: var(--entity-paper);
   color: #3a2312;
   font-size: 12px;
   font-weight: 700;
@@ -1556,21 +1602,82 @@
   color: #6b241d;
 }
 
-.oprpg-native.op-reference .op-npc-subhead {
+.oprpg-native.op-reference.op-npc-sheet .op-refsheet-paper > h2.op-npc-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 34px;
+  margin: -6px -6px 7px;
+  padding: 6px 8px;
+  background: linear-gradient(120deg,#25251f,#121413);
+  color: #eee2cb;
+  font: 700 15px/1.25 OPSlab,Georgia,serif;
+  border-bottom: 1px solid #ae8246;
+  text-wrap: balance;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-card > h2.op-npc-card-head {
+  margin: 0 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #b59262;
+  font: 700 16px/1.25 OPSlab,Georgia,serif;
+  color: #423020;
+  text-wrap: balance;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-refsheet-paper h3.op-npc-subhead {
+  display: block;
+  min-height: 0;
   margin: 14px 0 6px;
-  padding-top: 8px;
+  padding: 8px 0 0;
+  background: none;
+  border: 0;
   border-top: 1px solid #d7be95;
-  font-size: 12px;
-  font-weight: 700;
+  font: 700 12px/1.2 OPRoboto,Arial,sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: #6a3322;
 }
 
-.oprpg-native.op-reference .op-npc-combat-card h3 + .op-npc-subhead {
+.oprpg-native.op-reference.op-npc-sheet .op-npc-combat-card h2 + h3.op-npc-subhead {
   margin-top: 6px;
   padding-top: 2px;
   border-top: 0;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-refsheet-metrics button[data-action="configureMovement"] strong {
+  font-size: clamp(16px,1.8cqw,21px);
+  line-height: 1.15;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-move-extras {
+  display: block;
+  font: 600 10.5px/1.2 OPRoboto,Arial,sans-serif;
+  color: #d8c29b;
+  text-wrap: balance;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-spaced-grid { margin: 8px 0; }
+.oprpg-native.op-reference.op-npc-sheet .op-npc-bar-spacer { margin-bottom: 8px; }
+.oprpg-native.op-reference.op-npc-sheet .op-pips-bar-spaced { margin-top: 6px; }
+.oprpg-native.op-reference.op-npc-sheet .op-npc-card-spaced { margin-top: 8px; }
+.oprpg-native.op-reference.op-npc-sheet .op-npc-field-spaced { display: block; margin-top: 6px; }
+.oprpg-native.op-reference.op-npc-sheet .op-npc-actions-spaced { margin-top: 6px; }
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-body select {
+  color-scheme: light;
+}
+
+.oprpg-native.op-reference.op-npc-sheet .op-npc-body select option,
+.oprpg-native.op-reference.op-npc-sheet .op-npc-body select optgroup {
+  background-color: #fffaf0;
+  color: #24180f;
+}
+
+.oprpg-native.op-reference.op-npc-sheet :is(.op-card,.op-refsheet-paper) :is(input,select,textarea):focus-visible {
+  outline: 2px solid #75451b;
+  outline-offset: 2px;
 }
 
 .oprpg-native.op-reference .op-npc-action-copy {
@@ -1716,12 +1823,16 @@
   gap: 10px;
 }
 
-.oprpg-native.op-reference .op-npc-haki-branch h4 {
+.oprpg-native.op-reference.op-npc-sheet .op-npc-haki-branch h3 {
+  display: block;
+  min-height: 0;
   margin: 0 0 6px;
-  font-size: 13px;
-  color: #6e231c;
+  padding: 0 0 3px;
+  background: none;
+  border: 0;
   border-bottom: 1px solid #c9ae82;
-  padding-bottom: 3px;
+  font: 700 13px/1.3 OPRoboto,Arial,sans-serif;
+  color: #6e231c;
 }
 
 .oprpg-native.op-reference .op-haki-act-badge {
@@ -1743,5 +1854,28 @@
   .oprpg-native.op-reference .op-npc-haki-stages,
   .oprpg-native.op-reference .op-npc-haki-branches {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (hover: none) {
+  .oprpg-native.op-reference .op-npc-portrait-mode {
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .oprpg-native.op-reference.op-npc-sheet :is(.op-quick-toolbar button,.op-npc-nav button,.op-npc-chip,.op-pip-actions button,.op-npc-action-row button,.op-npc-skill-item button) {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oprpg-native.op-reference .op-npc-portrait-mode,
+  .oprpg-native.op-reference .op-refsheet-bar > .op-ship-parallel-overlay,
+  .oprpg-native.op-reference .op-pip,
+  .oprpg-native.op-reference.op-ship-sheet .op-crew-role-card,
+  .oprpg-native.op-reference.op-ship-sheet .op-ship-body :is(input,select,textarea),
+  .oprpg-native.op-reference.op-ship-sheet :is(.op-ship-top,.op-ship-vitals-band) :is(input,select,textarea) {
+    transition: none;
   }
 }

@@ -13,7 +13,7 @@ import {blacklegShootPending} from '../blackleg-rules.mjs';
 import {blacklegSheetContext} from '../blackleg-services.mjs';
 import {swordsmanSheetContext} from '../swordsman-ui.mjs';
 import {karateSheetContext} from '../karate-ui.mjs';
-import {SKILLS} from '../engine.mjs';
+import {SKILLS,skillAttribute} from '../engine.mjs';
 import {CONDITIONS,conditionSet} from '../conditions.mjs';
 import {techniqueRollPreview} from './technique-list.mjs';
 import {activityFor,grantTemporary} from '../services.mjs';
@@ -26,6 +26,7 @@ import {playerEffectContext} from './effect-controls.mjs';
 import {featureUseStatus} from '../feature-uses.mjs';
 import {scalableFeatureForItem,setScalableFeatureValue} from '../scalable-features.mjs';
 import {availableTrainingPoints} from '../training-sources.mjs';
+import {collectProficiencyAndResistanceData} from '../proficiency-traits.mjs';
 
 function descriptionText(html){
   const document=new DOMParser().parseFromString(html??'','text/html');
@@ -89,13 +90,14 @@ export function referenceSheetContext(context,actor){
   const main=['details','features','techniques','combat','powers','fruit','inventory','personal'];
   const names={details:'Resumo',personal:'Biografia'};
   const bannerStyle=context.styleSummary.find(style=>style.primary)?.identifier;
+  const profTraits=collectProficiencyAndResistanceData(actor);
   return {
     ...playerEffectContext(actor,context.effects),
     hakiAffinities:[['armament','Armamento'],['observation','Observação'],['king','Rei']].map(([id,label])=>({id,label,selected:system.haki.affinity===id})),
     rokushiki:rokushikiSheetContext(actor),cyborg:cyborgSheetContext(actor),guerrilheiro:guerrilheiroSheetContext(actor),atirador:atiradorSheetContext(actor),aventureiro:aventureiroSheetContext(actor),brutamontes:brutamontesSheetContext(actor),espadachim:espadachimSheetContext(actor),lutador:lutadorSheetContext(actor),ninja:ninjaSheetContext(actor),okama:okamaSheetContext(actor),samurai:samuraiSheetContext(actor),blacklegShoot:Boolean(blacklegShootPending(actor)),blackleg:blacklegSheetContext(actor),karate:karateSheetContext(actor),swordsman:swordsmanSheetContext(actor),
     referenceContentOnly:['features','masteries','individualities','techniques','powers','inventory','personal','effects','professions','creation','training','fruit'].some(id=>context.active[id]),
     attributes:['strength','dexterity','constitution','wisdom','will','presence'].map(id=>({...context.attributes.find(attribute=>attribute.id===id),medallion:{strength:'fa-hand-fist',dexterity:'fa-person-running',constitution:'fa-shield-heart',wisdom:'fa-eye',will:'fa-fire-flame-curved',presence:'fa-crown'}[id]})),
-    skillGroups:context.skillGroups.map(group=>({...group,abbreviation:{strength:'FOR',dexterity:'DES',constitution:'CON',wisdom:'SAB',will:'VON',presence:'PRE'}[SKILLS[group.skills[0]?.id]?.attribute],skills:group.skills.map(skill=>({...skill,icon:{athletics:'fa-person-running',acrobatics:'fa-person-falling',stealth:'fa-user-ninja',sleightOfHand:'fa-hand-sparkles',history:'fa-book',investigation:'fa-magnifying-glass',medicine:'fa-kit-medical',nature:'fa-leaf',survival:'fa-campground',haki:'fa-hand-fist',insight:'fa-eye',perception:'fa-binoculars',supernatural:'fa-star',luck:'fa-dice',performance:'fa-masks-theater',deception:'fa-mask',intimidation:'fa-skull',persuasion:'fa-comments',provocation:'fa-fire'}[skill.id]??'fa-diamond',signedTotal:Number.isFinite(skill.total)?(skill.total>=0?'+':'')+skill.total:'—'}))})),
+    skillGroups:context.skillGroups.map(group=>({...group,abbreviation:{strength:'FOR',dexterity:'DES',constitution:'CON',wisdom:'SAB',will:'VON',presence:'PRE'}[group.attribute??skillAttribute(group.skills[0]?.id,system.skills?.[group.skills[0]?.id])],skills:group.skills.map(skill=>({...skill,icon:{athletics:'fa-person-running',acrobatics:'fa-person-falling',stealth:'fa-user-ninja',sleightOfHand:'fa-hand-sparkles',history:'fa-book',investigation:'fa-magnifying-glass',medicine:'fa-kit-medical',nature:'fa-leaf',survival:'fa-campground',haki:'fa-hand-fist',insight:'fa-eye',perception:'fa-binoculars',supernatural:'fa-star',luck:'fa-dice',performance:'fa-masks-theater',deception:'fa-mask',intimidation:'fa-skull',persuasion:'fa-comments',provocation:'fa-fire'}[skill.id]??'fa-diamond',signedTotal:Number.isFinite(skill.total)?(skill.total>=0?'+':'')+skill.total:'—'}))})),
     referenceMainTabs:main.flatMap(id=>context.tabs.filter(tab=>tab.id===id).map(tab=>({...tab,label:names[id]??tab.label,active:tab.active||(id==='features'&&['masteries','individualities','training','professions','effects','creation'].some(id=>context.active[id]))}))),
     referenceMasteryAffinity:{armament:'Armamento',observation:'Observação',king:'Rei'}[system.haki?.affinity]??'Não definida',
     referenceMasteryOwnedCount:items.filter(item=>item.flags?.['oprpg-native']?.mastery?.kind==='trait').length,
@@ -112,13 +114,15 @@ export function referenceSheetContext(context,actor){
     referenceShieldPercent:Math.max(0,Math.min(100,100*system.haki.shield/(system.haki.shieldMax||1))),
     referenceConditions:[...conditionSet(actor.statuses,{...system.vitality,dead:system.vitalityState?.dead})].map(id=>({id,label:CONDITIONS[id]??id})),
     referenceEffects:context.effects.filter(effect=>effect.active),
-    referenceProficiencies:[...new Set((system.progression?.styles??[]).flatMap(style=>style.equipmentProficiencies??[]))],
+    referenceProficiencies:profTraits.weapons.display,
+    referenceProficienciesAndResistances:profTraits.summaryRows,
     availableTrainingPoints:availableTrainingPoints(system.training),
-    referenceTools:[...new Set(items.filter(item=>item.type==='profession').flatMap(item=>item.system.profession?.tools??[]))],
+    referenceTools:profTraits.tools.display,
     referenceExhaustion:[...context.exhaustionLeft,...context.exhaustionRight],
     referenceBounty:Number.isSafeInteger(system.identity?.bounty)&&system.identity.bounty>=0?`${new Intl.NumberFormat('pt-BR').format(system.identity.bounty)} ฿`:null,
     isNightChild:system.identity?.species?.rareVariation==='filho-da-noite',
     referenceStyleLabel:context.primaryStyleName||'Estilo ainda não escolhido',
+    referenceClassStyle:!system.appearance.wallpaper?(bannerStyle||''):'',
     referenceClassArt:!system.appearance.wallpaper?(classBannerArt(bannerStyle)||context.headerArt):context.headerArt
   };
 }
@@ -177,7 +181,7 @@ export function bindReferenceLists(sheet){
   for(const list of sheet.element.querySelectorAll('[data-reference-list]')){
     const key=list.dataset.referenceList,state=sheet._referenceSearch.get(key)??{query:'',kind:'all'};
     sheet._referenceSearch.set(key,state);
-    const search=list.querySelector('[data-reference-search]'),rows=[...list.querySelectorAll('[data-item-id].op-refsheet-item,[data-item-id].op-refsheet-equipment-row')];
+    const search=list.querySelector('[data-reference-search]'),rows=[...list.querySelectorAll('[data-item-id].op-refsheet-item,[data-item-id].op-refsheet-equipment-row,[data-item-id].op-gl-item,[data-item-id].op-gl-equip-row')];
     const refresh=()=>{
       const words=normalizedText(state.query).split(/\s+/).filter(Boolean);let count=0;
       for(const row of rows){row.hidden=!words.every(word=>normalizedText(row.dataset.itemName).includes(word))||(state.kind!=='all'&&state.kind!==row.dataset.itemType);if(!row.hidden)count++;}

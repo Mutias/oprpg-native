@@ -22,9 +22,10 @@ export function ammunitionPlan(actor,activity,weapon=null) {
 }
 export function weaponProficient(actor,item) {
  if(!actor)return false;
- const groups=[...(actor.system.progression?.styles??[]).flatMap(style=>style.equipmentProficiencies??[]),...activeItemRules(actor.system,[...(actor.items??[])]).filter(rule=>rule.kind==='weaponProficiency').map(rule=>rule.key)];
+ const groups=[...(actor.system.progression?.styles??[]).flatMap(style=>style.equipmentProficiencies??[]),...(actor.system.referenceTraits?.weapons??[]),...activeItemRules(actor.system,[...(actor.items??[])]).filter(rule=>rule.kind==='weaponProficiency').map(rule=>rule.key)];
  const normalize=text=>String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
  const categories=(item.system.tags??[]).filter(tag=>tag.startsWith('weaponCategory:')).map(tag=>tag.slice(15));
+ if(categories.includes('unarmed')||categories.includes('corporal')||['ataque-desarmado','desarmado','chute-black-leg','cyborg-corporal','guerrilheiro-corporal','rokushiki-corporal'].includes(item.system?.identifier))return true;
  const names=item.name.split('/').map(normalize);
  return groups.some(group=>categories.some(category=>normalize(group).includes(category))||names.some(name=>normalize(group).includes(name)));
 }

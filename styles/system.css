@@ -202,7 +202,7 @@
 .oprpg-native .op-area-evasion[aria-pressed="true"] {background:#e3b53c;color:#21140e;border-color:#e3b53c;}
 
 /* All OP-RPG text stays crisp, including imported rich text and chat cards. */
-.oprpg-native,.oprpg-native *,.oprpg-native *::before,.oprpg-native *::after,.op-activity-chat,.op-activity-chat *{text-shadow:none!important;}
+.oprpg-native:not(.op-grandline),.oprpg-native:not(.op-grandline) *,.oprpg-native:not(.op-grandline) *::before,.oprpg-native:not(.op-grandline) *::after,.op-activity-chat,.op-activity-chat *{text-shadow:none!important;}
 
 /* Consistent rule reading in item sheets, reference panels and description cards. */
 .oprpg-native :is(.op-enriched-content,.op-class-rule,.op-mastery-text,.op-professions-rule,.op-fruit-rule,.op-rule-body),.op-info-chat .op-info-description{font-size:14px;line-height:1.7;overflow-wrap:anywhere;}
@@ -228,3 +228,18 @@
 .oprpg-native .op-haki-affinity label{display:grid;gap:6px;max-width:300px;}
 .oprpg-native .op-haki-affinity select{min-height:36px;}
 .op-activity-chat.op-damage-only-chat .op-chat-results>section{grid-column:1/-1;}
+
+/* Per-class banner focal coordinates (shared by Sheet 1 & Sheet 2 hero and combat banners) */
+.oprpg-native [data-style="atirador"]{--op-banner-pos:70% 14%;}
+.oprpg-native [data-style="aventureiro"]{--op-banner-pos:76% 4%;}
+.oprpg-native [data-style="black-leg"]{--op-banner-pos:72% 36%;}
+.oprpg-native [data-style="brutamontes"]{--op-banner-pos:64% 6%;}
+.oprpg-native [data-style="carateca-homem-peixe"]{--op-banner-pos:68% 30%;}
+.oprpg-native [data-style="ciborgue"]{--op-banner-pos:66% 18%;}
+.oprpg-native [data-style="espadachim"],.oprpg-native [data-style="espadachim-careca"]{--op-banner-pos:66% 32%;}
+.oprpg-native [data-style="guerrilheiro"]{--op-banner-pos:74% 10%;}
+.oprpg-native [data-style="lutador"]{--op-banner-pos:68% 20%;}
+.oprpg-native [data-style="ninja"]{--op-banner-pos:65% 18%;}
+.oprpg-native [data-style="okama-kenpo"]{--op-banner-pos:64% 6%;}
+.oprpg-native [data-style="rokushiki"]{--op-banner-pos:66% 36%;}
+.oprpg-native [data-style="samurai"]{--op-banner-pos:72% 8%;}

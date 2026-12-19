@@ -1,5 +1,5 @@
 import {ATTRIBUTES, CATEGORIES, ACTIVATIONS, attributeModifier, proficiencyBonus} from './rules.mjs';
-import {SKILLS, DAMAGE_TYPES, skillCheck} from './engine.mjs';
+import {SKILLS, DAMAGE_TYPES, skillCheck, skillAttribute} from './engine.mjs';
 import {CONDITIONS, conditionSet} from './conditions.mjs';
 import {conditionIcon} from './condition-icons.mjs';
 import {actorNumbers} from './actor-numbers.mjs';
@@ -1275,7 +1275,8 @@ export function buildStatsDrawer(actor) {
 
   const rawSkills = Object.entries(SKILLS).map(([id, cfg]) => {
     const source = sys.skills?.[id] ?? {};
-    const attr = numbers.attributes[cfg.attribute];
+    const attrKey = skillAttribute(id, source);
+    const attr = numbers.attributes[attrKey];
     let total = source.total;
     if (!Number.isFinite(total)) {
       try {
@@ -1291,26 +1292,27 @@ export function buildStatsDrawer(actor) {
         total = attr?.modifier ?? 0;
       }
     }
+    const passiveBonus = Number(source.passiveBonus ?? 0) || 0;
     return {
       id,
       label: cfg.label,
-      attribute: cfg.attribute,
-      attributeAbbreviation: ATTRIBUTE_ABBREVIATIONS[cfg.attribute],
+      attribute: attrKey,
+      attributeAbbreviation: ATTRIBUTE_ABBREVIATIONS[attrKey],
       proficient: Boolean(source.proficient),
       multiplier: Number(source.effectiveMultiplier ?? source.multiplier ?? 1) || 1,
       total,
       signed: signedNumber(total),
-      passive: Number.isFinite(source.passive) ? source.passive : 10 + total
+      passive: Number.isFinite(source.passive) ? source.passive : 10 + total + passiveBonus
     };
   });
 
   const skills = [...rawSkills].sort((a, b) => ptCollator.compare(a.label, b.label));
-  const skillGroups = ['strength', 'dexterity', 'wisdom', 'will', 'presence'].map(attrId => ({
+  const skillGroups = ['strength', 'dexterity', 'constitution', 'wisdom', 'will', 'presence'].map(attrId => ({
     attribute: attrId,
     label: ATTRIBUTES[attrId],
     abbreviation: ATTRIBUTE_ABBREVIATIONS[attrId],
     skills: rawSkills.filter(s => s.attribute === attrId).sort((a, b) => ptCollator.compare(a.label, b.label))
-  }));
+  })).filter(group => group.skills.length > 0);
 
   return {
     proficiencyBonus: numbers.proficiency,

@@ -1,0 +1,67 @@
+<div class="op-gl-biography">
+  <div class="op-gl-bio-hero">
+    <aside class="op-gl-bio-wanted">
+      <div class="op-gl-wanted-head" aria-hidden="true"><span>PROCURADO · VIVA OU MORTO</span></div>
+      <div class="op-gl-bio-portrait">
+        {{#if editable}}
+        <button type="button" class="unbutton op-gl-bio-portrait-btn" data-action="editPortrait" aria-label="Alterar retrato de {{actor.name}}" title="Alterar retrato de {{actor.name}}">
+          <img src="{{portraitImage}}" alt="Retrato de {{actor.name}}" width="210" height="226" loading="lazy">
+        </button>
+        {{else}}
+        <img src="{{portraitImage}}" alt="Retrato de {{actor.name}}" width="210" height="226" loading="lazy">
+        {{/if}}
+      </div>
+      <h2 class="op-gl-bio-name">{{actor.name}}</h2>
+      {{#if system.identity.epithet}}<p class="op-gl-bio-epithet">“{{system.identity.epithet}}”</p>{{/if}}
+      <label class="op-gl-bio-bounty-field">
+        <span class="op-gl-bio-bounty-label"><svg class="op-gl-icon-svg" aria-hidden="true"><use href="systems/oprpg-native/ui/grandline/nautical.svg#belly"/></svg> Recompensa (฿)</span>
+        <input type="number" name="system.identity.bounty" value="{{system.identity.bounty}}" autocomplete="off" {{#unless editable}}disabled{{/unless}} min="0" max="9007199254740991" step="1" placeholder="Não informada">
+      </label>
+      <p class="op-gl-hint">Dinheiro disponível continua na aba Inventário.</p>
+    </aside>
+
+    <section class="op-gl-panel op-gl-bio-identity">
+      <header class="op-gl-panel-head">
+        <h2><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i> Registro do Tripulante</h2>
+      </header>
+      <div class="op-gl-bio-fields">
+        <label>Alcunha<input type="text" name="system.identity.epithet" value="{{system.identity.epithet}}" autocomplete="off" {{#unless editable}}disabled{{/unless}} placeholder="Ex.: Chapéu de Palha…"></label>
+        <label>Tripulação<input type="text" name="system.identity.crew" value="{{system.identity.crew}}" autocomplete="off" {{#unless editable}}disabled{{/unless}} placeholder="Bando ou organização…"></label>
+        <label>Origem geográfica<input type="text" name="system.identity.geographicOrigin" value="{{system.identity.geographicOrigin}}" autocomplete="off" {{#unless editable}}disabled{{/unless}} placeholder="Mar, ilha ou região…"></label>
+        <label>Código de honra<input type="text" name="system.personal.honor" value="{{system.personal.honor}}" autocomplete="off" {{#unless editable}}disabled{{/unless}}></label>
+        <div class="op-gl-bio-action-field">
+          <label>Sonho<input type="text" name="system.personal.dream" value="{{system.personal.dream}}" autocomplete="off" {{#unless editable}}disabled{{/unless}}></label>
+        </div>
+        <div class="op-gl-bio-action-field">
+          <label>Caminho<input type="text" name="system.personal.path" value="{{system.personal.path}}" autocomplete="off" {{#unless editable}}disabled{{/unless}}></label>
+          <button type="button" class="op-gl-btn" data-action="choosePath" {{#unless editable}}disabled{{/unless}}>Escolher objetivo e meio</button>
+        </div>
+        <div class="op-gl-bio-action-field op-gl-bio-span">
+          <label>Antecedente<input type="text" name="system.personal.background" value="{{system.personal.background}}" autocomplete="off" {{#unless editable}}disabled{{/unless}}></label>
+          <button type="button" class="op-gl-btn" data-action="chooseBackground" {{#unless editable}}disabled{{/unless}}>Escolher antecedente e benefícios</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="op-gl-bio-logs">
+    <details open class="op-gl-disclosure" data-sync="bio-personality">
+      <summary><i class="fa-solid fa-masks-theater" aria-hidden="true"></i> Personalidade</summary>
+      <div class="op-gl-disclosure-body">
+        <label><span class="sr-only">Personalidade</span><textarea name="system.personal.personality" rows="4" {{#unless editable}}disabled{{/unless}}>{{system.personal.personality}}</textarea></label>
+      </div>
+    </details>
+    <details open class="op-gl-disclosure" data-sync="bio-notes">
+      <summary><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> Anotações de Viagem</summary>
+      <div class="op-gl-disclosure-body">
+        <label><span class="sr-only">Anotações</span><textarea name="system.personal.notes" rows="4" {{#unless editable}}disabled{{/unless}}>{{system.personal.notes}}</textarea></label>
+      </div>
+    </details>
+    <details open class="op-gl-disclosure" data-sync="bio-history">
+      <summary><i class="fa-solid fa-scroll" aria-hidden="true"></i> História</summary>
+      <div class="op-gl-disclosure-body">
+        <label><span class="sr-only">História</span><textarea name="system.identity.biography" rows="6" {{#unless editable}}disabled{{/unless}}>{{system.identity.biography}}</textarea></label>
+      </div>
+    </details>
+  </div>
+</div>

@@ -683,7 +683,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-caranguejo-espadachim-careca",
     "name": "Aura Bestial · Caranguejo",
     "type": "feature",
-    "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-caranguejo-espadachim-careca.png",
     "system": {
       "identifier": "aura-caranguejo",
       "origin": "homebrew",
@@ -713,7 +713,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-cavalo-espadachim-careca",
     "name": "Aura Bestial · Cavalo",
     "type": "feature",
-    "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-cavalo-espadachim-careca.png",
     "system": {
       "identifier": "aura-cavalo",
       "origin": "homebrew",
@@ -759,7 +759,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-corvo-espadachim-careca",
     "name": "Aura Bestial · Corvo",
     "type": "feature",
-    "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-corvo-espadachim-careca.png",
     "system": {
       "identifier": "aura-corvo",
       "origin": "homebrew",
@@ -789,7 +789,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-dragao-espadachim-careca",
     "name": "Aura Bestial · Dragão",
     "type": "feature",
-    "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-dragao-espadachim-careca.png",
     "system": {
       "identifier": "aura-dragao",
       "origin": "homebrew",
@@ -819,7 +819,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-gaviao-espadachim-careca",
     "name": "Aura Bestial · Gavião",
     "type": "feature",
-    "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
+    "img": "icons/creatures/birds/raptor-hawk-flying.webp",
     "system": {
       "identifier": "aura-gaviao",
       "origin": "homebrew",
@@ -849,7 +849,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-gorila-espadachim-careca",
     "name": "Aura Bestial · Gorila",
     "type": "feature",
-    "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-gorila-espadachim-careca.png",
     "system": {
       "identifier": "aura-gorila",
       "origin": "homebrew",
@@ -879,7 +879,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-leao-espadachim-careca",
     "name": "Aura Bestial · Leão",
     "type": "feature",
-    "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-leao-espadachim-careca.png",
     "system": {
       "identifier": "aura-leao",
       "origin": "homebrew",
@@ -909,7 +909,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-lobo-espadachim-careca",
     "name": "Aura Bestial · Lobo",
     "type": "feature",
-    "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
+    "img": "icons/creatures/abilities/wolf-howl-moon-purple.webp",
     "system": {
       "identifier": "aura-lobo",
       "origin": "homebrew",
@@ -939,7 +939,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-ogro-espadachim-careca",
     "name": "Aura Bestial · Ogro",
     "type": "feature",
-    "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-ogro-espadachim-careca.png",
     "system": {
       "identifier": "aura-ogro",
       "origin": "homebrew",
@@ -985,7 +985,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-rinoceronte-espadachim-careca",
     "name": "Aura Bestial · Rinoceronte",
     "type": "feature",
-    "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-rinoceronte-espadachim-careca.png",
     "system": {
       "identifier": "aura-rinoceronte",
       "origin": "homebrew",
@@ -1015,7 +1015,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-tigre-espadachim-careca",
     "name": "Aura Bestial · Tigre",
     "type": "feature",
-    "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-tigre-espadachim-careca.png",
     "system": {
       "identifier": "aura-tigre",
       "origin": "homebrew",

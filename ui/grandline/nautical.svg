@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- Rosa dos ventos discreta -->
+  <symbol id="compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9.2"/>
+    <polygon points="12,5.2 14,10 18.8,12 14,14 12,18.8 10,14 5.2,12 10,10" fill="currentColor" fill-opacity=".18"/>
+    <polygon points="12,5.2 13.6,12 12,10.5 10.4,12" fill="currentColor" stroke="none"/>
+    <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/>
+  </symbol>
+
+  <!-- Âncora náutica -->
+  <symbol id="anchor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="5" r="2"/>
+    <path d="M12 7v13"/>
+    <path d="M8.5 10.2h7"/>
+    <path d="M5 13.8a7 7 0 0 0 14 0"/>
+    <path d="M3.8 14.8l1.2-1 1.4 1.1"/>
+    <path d="M20.2 14.8l-1.2-1-1.4 1.1"/>
+  </symbol>
+
+  <!-- Timão -->
+  <symbol id="helm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="6.2"/>
+    <circle cx="12" cy="12" r="1.8"/>
+    <path d="M12 2.8v7.4M12 13.8v7.4M2.8 12h7.4M13.8 12h7.4M5.5 5.5l5.2 5.2M13.3 13.3l5.2 5.2M18.5 5.5l-5.2 5.2M10.7 13.3l-5.2 5.2"/>
+  </symbol>
+
+  <!-- Símbolo de Belly (฿ estilizado) -->
+  <symbol id="belly" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.5 3.5v17M13.5 3.5v17"/>
+    <path d="M7.5 6.2h6.2a3.3 3.3 0 0 1 0 5.8H7.5"/>
+    <path d="M7.5 12h6.7a3.4 3.4 0 0 1 0 5.8H7.5"/>
+  </symbol>
+</svg>

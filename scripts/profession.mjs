@@ -45,10 +45,10 @@ export function professionPlan(actor,source,skills=[],{trainingConfirmed=false}=
  if(source.type!=='profession')throw new Error('Selecione uma profissão.');
  if(existing.some(item=>item.system.identifier&&item.system.identifier===source.system.identifier))throw new Error('Esta profissão já está na ficha.');
  const extra=hasIndividuality(actor,'pau-para-toda-obra')?1:0;
- if(hasIndividuality(actor,'ignorante')&&(existing.length||level>1))throw new Error('Ignorante mantém apenas a profissão escolhida na criação.');
+ if(hasIndividuality(actor,'ignorante')&&existing.length)throw new Error('Ignorante mantém apenas a profissão escolhida na criação.');
  const maximum=actor.type==='npc'?1:1+extra+Math.floor(level/5);
  if(existing.length>=maximum)throw new Error('Não há uma escolha de profissão disponível neste nível.');
- const initial=actor.type==='character'&&level===1&&existing.length===0;
+ const initial=actor.type==='character'&&existing.length===0;
  const count=initial||without?(source.system.profession?.initialSkillCount??0):0;
  const rawOptions=(source.system.profession?.skillOptions??[]).filter(skill=>!without||!['haki','supernatural','luck'].includes(skill));
  const options=filterAvailableSkillOptions(actor.system,{kind:'skill',count,options:rawOptions}).options.filter(skill=>!without||!['haki','supernatural','luck'].includes(skill));

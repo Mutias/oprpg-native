@@ -19,7 +19,9 @@ import {
   removeShipRoom as removeRoomEntry
 } from './ship-crew-rooms.mjs';
 import {professionReserveView} from './profession-services.mjs';
-import {OriginalLayoutActorSheet} from './legacy-layout.mjs';
+import {prepareCharacterContext} from './legacy-layout.mjs';
+import {legacyConfigurationActions} from './legacy-config-ui.mjs';
+import {expandedConfigurationActions} from './expanded-config-ui.mjs';
 import {OPRPGActorSheet} from './sheets.mjs';
 import {combatContext} from './combat-rules.mjs';
 import {activityFor,grantTemporary} from './services.mjs';
@@ -251,6 +253,7 @@ export function buildNpcSummary(actor,context={}){
     const isRollable=Boolean(item.system?.activity)&&act!=='passive'&&(['attack','save','healing'].includes(selected.resolution?.kind)||cost>0||(uses?.max??0)>0);
     return {
       id:item.id,
+      type:item.type,
       name:item.name,
       meta,
       gradeLabel,
@@ -266,17 +269,21 @@ export function buildNpcSummary(actor,context={}){
       canUse:Boolean(item.system?.activity)&&act!=='passive'
     };
   };
-  const allFormatted=items.map(formatItem);
-  const legendaryItems=items.filter(item=>item.type==='legendary'||item.system?.activity?.activation==='legendary').map(formatItem);
-  const legendaryIds=new Set(legendaryItems.map(i=>i.id));
-  const reactionItems=items.filter(item=>!legendaryIds.has(item.id)&&item.system?.activity?.activation==='reaction').map(formatItem);
-  const bonusActions=allFormatted.filter(e=>!legendaryIds.has(e.id)&&e.activation==='bonus');
-  const powerfulItems=allFormatted.filter(e=>!legendaryIds.has(e.id)&&e.activation==='powerful');
-  const actionItems=allFormatted.filter(e=>!legendaryIds.has(e.id)&&(e.activation==='action'||(items.find(it=>it.id===e.id)?.type==='weapon'&&!['bonus','powerful','reaction','passive'].includes(e.activation))));
+  const legendaryItems=[],reactionItems=[],bonusActions=[],powerfulItems=[],actionItems=[],otherActionItems=[],aspectItems=[];
+  for(const item of items){
+    const entry=formatItem(item);
+    const isLegendary=item.type==='legendary'||entry.activation==='legendary';
+    if(isLegendary){legendaryItems.push(entry);continue;}
+    if(entry.activation==='reaction'){reactionItems.push(entry);continue;}
+    if(entry.activation==='bonus'){bonusActions.push(entry);continue;}
+    if(entry.activation==='powerful'){powerfulItems.push(entry);continue;}
+    if(entry.activation==='action'||(item.type==='weapon'&&entry.activation!=='passive')){actionItems.push(entry);continue;}
+    if(item.system?.activity&&entry.activation!=='passive'){otherActionItems.push(entry);continue;}
+    if(item.type==='feature'&&(!item.system?.activity||item.system.activity.activation==='passive'))aspectItems.push(entry);
+  }
   const quickAttacks=actionItems;
   const actionAttacks=actionItems;
   const powerfulActions=powerfulItems;
-  const aspectItems=items.filter(item=>!legendaryIds.has(item.id)&&item.type==='feature'&&(!item.system?.activity||item.system.activity.activation==='passive')).map(formatItem);
   const mit=system.damageMitigation??{};
   const fmtTypes=list=>(list??[]).map(key=>DAMAGE_TYPES[key]??key).join(', ');
   const mitigationParts=[mit.resistances?.length?`Resist.: ${fmtTypes(mit.resistances)}`:'',mit.immunities?.length?`Imun.: ${fmtTypes(mit.immunities)}`:'',mit.vulnerabilities?.length?`Vuln.: ${fmtTypes(mit.vulnerabilities)}`:''].filter(Boolean);
@@ -309,6 +316,7 @@ export function buildNpcSummary(actor,context={}){
     reactionItems,
     actionItems,
     powerfulItems,
+    otherActionItems,
     quickAttacks,
     actionAttacks,
     powerfulActions,
@@ -316,6 +324,9 @@ export function buildNpcSummary(actor,context={}){
     aspectItems,
     saveSummary,
     notableSkills,
+    formattedXP:fmtBerries(system.rewardXP),
+    movementPrimary:`${walkDist||9} m`,
+    movementExtras:moveParts.slice(1).join(' · '),
     movementSummary:moveParts.join(' · '),
     npcHaki,
     conditionImmunities,
@@ -366,11 +377,14 @@ export async function reloadShipCannon(actor,index){
   return target;
 }
 
-export class OriginalLayoutNPCSheet extends OriginalLayoutActorSheet{
+export class OriginalLayoutNPCSheet extends OPRPGActorSheet{
+  async close(options){this._npcController?.abort();return super.close(options);}
   static DEFAULT_OPTIONS={
-    classes:['op-reference','op-npc-sheet','npc'],
+    classes:['oprpg-native','op-document-sheet','op-reference','op-npc-sheet','sheet','actor','npc'],
     position:{width:1240,height:880},
     actions:{
+      ...legacyConfigurationActions,
+      ...expandedConfigurationActions,
       spendLegendaryAction:async function(){try{return await spendNpcLegendaryAction(this.actor);}catch(error){ui.notifications.error(error.message);}},
       rechargeLegendaryActions:async function(){try{return await rechargeNpcLegendaryActions(this.actor);}catch(error){ui.notifications.error(error.message);}},
       spendLegendaryResistance:async function(){try{return await spendNpcLegendaryResistance(this.actor);}catch(error){ui.notifications.error(error.message);}},
@@ -381,9 +395,22 @@ export class OriginalLayoutNPCSheet extends OriginalLayoutActorSheet{
       useNpcHakiFeature:async function(_e,t){try{return await useNpcHakiFeature(this.actor,t.dataset.featureId);}catch(error){ui.notifications.error(error.message);}}
     }
   };
-  static PARTS={body:{...OriginalLayoutActorSheet.PARTS.body,template:'systems/oprpg-native/templates/legacy/npc.hbs',templates:[...OriginalLayoutActorSheet.PARTS.body.templates,'systems/oprpg-native/templates/legacy/npc-header.hbs'],scrollable:['.op-npc-body']}};
+  static PARTS={body:{template:'systems/oprpg-native/templates/legacy/npc.hbs',templates:['systems/oprpg-native/templates/legacy/npc-header.hbs','systems/oprpg-native/templates/groups.hbs'],scrollable:['.op-npc-body']}};
+  _preSyncPartState(partId,newElement,priorElement,state){
+    super._preSyncPartState(partId,newElement,priorElement,state);
+    state.npcDetails=state.npcDetails??{};
+    for(const details of priorElement.querySelectorAll('details[data-sync]'))state.npcDetails[details.dataset.sync]=details.open;
+  }
+  _syncPartState(partId,newElement,priorElement,state){
+    for(const details of newElement.querySelectorAll('details[data-sync]')){
+      const open=state.npcDetails?.[details.dataset.sync];if(open!==undefined)details.open=open;
+    }
+    super._syncPartState(partId,newElement,priorElement,state);
+    if(this._resetTabScroll){const body=newElement.querySelector('.op-npc-body');if(body)body.scrollTop=0;this._resetTabScroll=false;}
+  }
   async _prepareContext(options){
-    const context=await super._prepareContext(options),system=this.actor.system;
+    if(this.editMode===undefined)this.editMode=this.actor.isOwner;
+    const context=await prepareCharacterContext(this,options),system=this.actor.system;
     const hakiShieldMax=Number(system.haki?.shieldMax??0);
     context.attributes=(context.attributes??[]).map(attribute=>({...attribute,signedSaveTotal:fmtSigned(attribute.saveTotal),medallion:MEDALLIONS[attribute.id]??'fa-diamond'}));
     context.skillGroups=(context.skillGroups??[]).map(group=>({...group,skills:group.skills.map(skill=>({...skill,signedTotal:Number.isFinite(skill.total)?(skill.total>=0?'+':'')+skill.total:'—'}))}));

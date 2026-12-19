@@ -1,0 +1,99 @@
+<aside class="op-gl-sidebar" aria-label="Identidade e estado do personagem">
+  <div class="op-gl-wanted-card">
+    <div class="op-gl-portrait" style="--op-portrait-fit:{{portraitFit}}">
+      {{#if editable}}
+      <button type="button" class="unbutton op-gl-portrait-trigger" data-action="editPortrait" aria-label="{{#if tokenPortrait}}Editar imagem do token{{else}}Editar imagem do personagem{{/if}}" title="{{#if tokenPortrait}}Editar imagem do token{{else}}Editar imagem do personagem{{/if}}">
+        <img src="{{portraitImage}}" alt="{{#if tokenPortrait}}Token{{else}}Imagem do personagem{{/if}} de {{actor.name}}" width="180" height="173" fetchpriority="high">
+        <span class="op-gl-portrait-edit" aria-hidden="true"><i class="fa-solid fa-pen"></i></span>
+      </button>
+      {{else}}
+      <img src="{{portraitImage}}" alt="{{#if tokenPortrait}}Token{{else}}Imagem do personagem{{/if}} de {{actor.name}}" width="180" height="173" fetchpriority="high">
+      {{/if}}
+      <button type="button" class="unbutton op-gl-portrait-switch" role="switch" aria-checked="{{#if tokenPortrait}}true{{else}}false{{/if}}" aria-label="{{#if tokenPortrait}}Exibindo Token — clique para alternar para Personagem{{else}}Exibindo Personagem — clique para alternar para Token{{/if}}" title="{{#if tokenPortrait}}Imagem do Token (clique para alternar para Personagem){{else}}Imagem do Personagem (clique para alternar para Token){{/if}}" data-action="togglePortrait">
+        <span class="op-switch-label {{#unless tokenPortrait}}is-active{{/unless}}">Personagem</span>
+        <span class="op-switch-track" aria-hidden="true"><span class="op-switch-thumb"></span></span>
+        <span class="op-switch-label {{#if tokenPortrait}}is-active{{/if}}">Token</span>
+      </button>
+    </div>
+    <div class="op-gl-identity">
+      {{#if editable}}
+      <label><span class="sr-only">Nome do personagem</span><input name="name" value="{{actor.name}}" autocomplete="off"></label>
+      {{else}}
+      <h2>{{actor.name}}</h2>
+      {{/if}}
+      {{#if system.identity.epithet}}<p class="op-gl-epithet">“{{system.identity.epithet}}”</p>{{/if}}
+    </div>
+    {{#if glHasBounty}}
+    <div class="op-gl-wanted-bounty" title="Recompensa anunciada">
+      <small>RECOMPENSA</small>
+      <strong>{{referenceBounty}}</strong>
+    </div>
+    {{/if}}
+  </div>
+
+  <dl class="op-gl-facts">
+    <div><dt><i class="fa-solid fa-flag" aria-hidden="true"></i> Nível</dt><dd>{{system.progression.level}}</dd></div>
+    <div><dt><i class="fa-solid fa-khanda" aria-hidden="true"></i> Estilo</dt><dd>{{referenceStyleLabel}}</dd></div>
+    <div><dt><i class="fa-solid fa-user" aria-hidden="true"></i> Espécie</dt><dd>{{#if system.identity.species.name}}{{system.identity.species.name}}{{else}}Não escolhida{{/if}}</dd></div>
+    <div><dt><i class="fa-solid fa-compass" aria-hidden="true"></i> Antecedente</dt><dd>{{#if system.personal.background}}{{system.personal.background}}{{else}}Não escolhido{{/if}}</dd></div>
+    {{#if system.identity.crew}}<div><dt><i class="fa-solid fa-anchor" aria-hidden="true"></i> Tripulação</dt><dd>{{system.identity.crew}}</dd></div>{{/if}}
+    {{#if system.identity.geographicOrigin}}<div><dt><i class="fa-solid fa-earth-americas" aria-hidden="true"></i> Origem</dt><dd>{{system.identity.geographicOrigin}}</dd></div>{{/if}}
+  </dl>
+
+  {{> "systems/oprpg-native/templates/grandline/class-controls.hbs"}}
+
+  {{#if referenceStyleChoices}}
+  <details class="op-gl-side-disclosure op-refsheet-style-choices" data-sync="style-choices">
+    <summary>Escolhas do estilo</summary>
+    <ul>{{#each referenceStyleChoices}}<li data-item-id="{{id}}" data-op-description><button type="button" data-action="editItem" data-item-id="{{id}}" class="unbutton">{{name}}</button></li>{{/each}}</ul>
+  </details>
+  {{/if}}
+
+  <section class="op-gl-side-block">
+    <h2><i class="fa-solid fa-bolt" aria-hidden="true"></i> Condições</h2>
+    <ul class="op-gl-condition-list">
+      {{#each referenceConditions}}<li>{{label}}</li>{{else}}<li class="op-gl-side-empty">Nenhuma condição ativa.</li>{{/each}}
+    </ul>
+  </section>
+
+  <section class="op-gl-side-block">
+    <header class="op-gl-side-row">
+      <h2><i class="fa-solid fa-lungs" aria-hidden="true"></i> Exaustão</h2>
+      <span>{{system.exhaustion}} / 6</span>
+    </header>
+    <div class="op-gl-exhaustion">{{#each referenceExhaustion}}<button type="button" data-action="setExhaustion" data-level="{{level}}" aria-label="Exaustão {{level}}" aria-pressed="{{filled}}" {{#unless @root.canUse}}disabled{{/unless}} class="unbutton">{{level}}</button>{{/each}}</div>
+    <div class="op-gl-rests">
+      <button type="button" data-action="startShortRest" class="unbutton" title="Iniciar descanso curto"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i> Desc. curto</button>
+      <button type="button" data-action="startRest" class="unbutton" title="Iniciar descanso longo"><i class="fa-solid fa-moon" aria-hidden="true"></i> {{#if isNightChild}}Meditação (6 h){{else}}Desc. longo{{/if}}</button>
+    </div>
+  </section>
+
+  <details class="op-gl-side-disclosure" data-sync="identity-extra">
+    <summary>Mais informações e gestão</summary>
+    <dl class="op-gl-facts">
+      {{#each professions}}<div><dt>Profissão</dt><dd>{{name}}{{#if rank}} · {{rank}}{{/if}}</dd></div>{{else}}{{#if legacyProfession}}<div><dt>Profissão</dt><dd>{{legacyProfession}}</dd></div>{{/if}}{{/each}}
+      {{#if system.personal.path}}<div><dt>Caminho</dt><dd>{{system.personal.path}}</dd></div>{{/if}}
+      {{#each traitSummary}}<div><dt>{{label}}</dt><dd>{{value}}</dd></div>{{/each}}
+    </dl>
+    {{#if system.personal.dream}}<p class="op-gl-dream">“{{system.personal.dream}}”</p>{{/if}}
+    <div class="op-gl-side-actions">
+      <button type="button" data-action="openProgression" class="unbutton" {{#unless canUse}}disabled{{/unless}}>Progressão e origens</button>
+      <button type="button" data-action="openFeatureUses" class="unbutton">Usos de características</button>
+      <button type="button" data-action="advanceLevel" class="unbutton">Avançar nível</button>
+    </div>
+  </details>
+
+  {{#if favorites}}
+  <section class="op-gl-side-block">
+    <h2><i class="fa-solid fa-star" aria-hidden="true"></i> Favoritos</h2>
+    <ul class="op-gl-fav-list">
+      {{#each favorites}}
+      <li>
+        <button type="button" data-action="editItem" data-item-id="{{id}}" class="unbutton">{{name}}</button>
+        {{#if canUse}}<button type="button" data-action="useItem" data-item-id="{{id}}" {{#unless @root.canUse}}disabled{{/unless}} class="unbutton op-gl-fav-use">Usar</button>{{/if}}
+      </li>
+      {{/each}}
+    </ul>
+  </section>
+  {{/if}}
+</aside>

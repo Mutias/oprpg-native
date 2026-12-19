@@ -10,6 +10,7 @@ const warmCatalog=()=>import('./catalog.mjs').then(mod=>{catalogCache=mod.CATALO
 import {catalogArtwork,contentArtwork,isGenericArtwork,providedArtwork,refreshProvidedArtwork} from './content-art.mjs';
 import FiligreeBoxElement from "./presentation/filigree-box.mjs";
 import {ReferenceActorSheet} from "./legacy-layout.mjs";
+import {GrandLineActorSheet} from "./grandline-sheet.mjs";
 import {OriginalLayoutItemSheet} from "./legacy-item-layout.mjs";
 import {OriginalLayoutNPCSheet,OriginalLayoutShipSheet} from './legacy-other-sheets.mjs';
 import {OPRPGSettingsWindow} from './settings-window.mjs';
@@ -51,7 +52,8 @@ Hooks.once("init", () => {
   const sheets = foundry.applications.apps.DocumentSheetConfig;
   sheets.registerSheet(Actor,'oprpg-native',OriginalLayoutNPCSheet,{types:['npc'],makeDefault:true,label:'Ficha de inimigo — OP RPG'});
   sheets.registerSheet(Actor,'oprpg-native',OriginalLayoutShipSheet,{types:['ship'],makeDefault:true,label:'Ficha de embarcação — OP RPG'});
-  sheets.registerSheet(Actor,"oprpg-native",ReferenceActorSheet,{types:["character"],makeDefault:true,label:"Ficha de personagem — OP RPG"});
+  sheets.registerSheet(Actor,"oprpg-native",ReferenceActorSheet,{types:["character"],makeDefault:false,label:"Ficha de personagem — OP RPG"});
+  sheets.registerSheet(Actor,"oprpg-native",GrandLineActorSheet,{types:["character"],makeDefault:true,label:"Diário de Bordo · Grand Line — OP RPG"});
   sheets.registerSheet(Item, "oprpg-native", OriginalLayoutItemSheet, {types: Object.keys(CATEGORIES), makeDefault: true, label: "Editor original — OP RPG"});
   game.settings.register("oprpg-native", "creationAssistant", {
     name: "OPRPG.CreationAssistant", hint: "OPRPG.CreationAssistantHint", scope: "world", config: true, type: Boolean, default: true, requiresReload: true
@@ -84,8 +86,11 @@ Hooks.on('createItem',async(item,_options,userId)=>{
   }catch(error){console.error('OP RPG: falha ao atualizar a técnica adicionada.',error);}
   return;
  }
+ if(item.system.identifier==='guerreiro-treinado'&&item.system.training?.state==='learned'){const {ensureUnarmedAttackItem}=await import('./basic-services.mjs');void ensureUnarmedAttackItem(item.actor);}
+ if(item.flags?.['oprpg-native']?.fruit?.kind==='point'&&['arm','kung-fu','tail'].includes(item.flags['oprpg-native'].fruit.id)){const {ensureUnarmedAttackItem}=await import('./basic-services.mjs');void ensureUnarmedAttackItem(item.actor);}
  if(!item.system.tags?.includes('basic-ability'))return;
  if(['corpo-de-guerreiro','defesa-ofensiva'].includes(item.system.identifier))await item.actor.update({'system.defense.calculation':'auto','flags.oprpg-native.basicDefenseAuto':true});
+ if(item.system.identifier==='corpo-de-guerreiro'){const {ensureUnarmedAttackItem}=await import('./basic-services.mjs');void ensureUnarmedAttackItem(item.actor);}
  if(item.system.identifier==='quebrador-de-regras'){const {promptPendingRuleBreaker}=await import('./basic-services.mjs');void promptPendingRuleBreaker(item.actor);}
 });
 Hooks.on('updateActor',async(actor,changes,_options,userId)=>{

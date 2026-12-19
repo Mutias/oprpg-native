@@ -74,9 +74,15 @@ export function weaponProperties(item){
     ||(has('versatil')?'1d8':undefined);
   const tags=item?.system?.tags??[];
   const combatRange=item?.system?.weapon?.combatRange??'';
+  const unarmed=Boolean(
+    tags.includes('weaponCategory:unarmed')
+    ||tags.includes('weaponCategory:corporal')
+    ||tags.includes('unarmed')
+    ||['desarmado','unarmed','ataque-desarmado','chute-black-leg','cyborg-corporal','guerrilheiro-corporal','rokushiki-corporal'].includes(item?.system?.identifier)
+  );
   const ranged=combatRange==='ranged'
     ?true
-    :combatRange==='melee'
+    :combatRange==='melee'||unarmed
       ?false
       :Boolean(distance||tags.includes('weaponCategory:armas-de-fogo')||(!throwing&&values.length===0&&(item?.system?.weapon?.normalRange??0)>0));
   return {
@@ -92,6 +98,7 @@ export function weaponProperties(item){
     hasVersatile,
     versatile,
     martial:tags.includes('weaponCategory:armas-marciais'),
+    unarmed,
     ranged
   };
 }
@@ -171,7 +178,10 @@ export function resolveWeaponAttribute(item,actor,{attributeOverride=null,throwi
 }
 
 export function martialDamage(base,{allow2d6=false}={}){
-  const steps=['1','1d4','1d6','1d8','1d10','1d12',...(allow2d6?['2d6']:[])],index=steps.indexOf(String(base??'').trim());
+  const clean=String(base??'').trim();
+  if(clean==='3d6')return '3d6';
+  if(clean==='2d6')return '2d6';
+  const steps=['1','1d4','1d6','1d8','1d10','1d12',...(allow2d6?['2d6']:[])],index=steps.indexOf(clean);
   if(index<0)throw new Error('Configure o dado de dano desarmado antes de usar a arma marcial.');
   return steps[Math.min(index+1,steps.length-1)];
 }
@@ -187,17 +197,19 @@ export function weaponAttackSetup(item,actor,{attributeOverride=null,twoHands=fa
   const max=properties.ranged||throwing?ranges.maxMeters:additionalReach+Math.max((properties.reach?3:1.5)+additionalMeleeReach(actor),swordsmanPosture(actor,'yontoryu')&&swordsmanWielded(actor).some(entry=>entry.item.id===item.id)?6:0);
   if(targetDistance!==null&&max>0&&targetDistance>max&&!isAtiradorMasterwork(item?.actor,item))throw new Error('Alvo além do alcance máximo desta forma de ataque.');
   let formula=baseFormula??item.system.activity.damageFormula;
+  if(properties.unarmed&&(item?.system?.identifier==='ataque-desarmado'||!String(baseFormula??'').trim()||['1',''].includes(String(formula??'').trim())))formula=actor?.system?.combat?.unarmedDamage??'1';
   if(properties.martial)formula=martialDamage(actor.system.combat.unarmedDamage??'1',{allow2d6:actor.system.combat.martial2d6});
   if(twoHands&&properties.versatile)formula=properties.versatile;
   if(cyborgAssimilated(item))formula='2d6';
   if(actor.statuses?.has('empowered')&&!properties.ranged&&!throwing&&['1','1d4','1d6','1d8','1d10'].includes(formula))formula='1d12';
   if(!properties.ranged&&!throwing&&(actor.items??[]).some(entry=>['guerreiro-nato','pequeno-gigante'].includes(entry.system.identifier)&&entry.system.training?.state==='learned')&&['1','1d4','1d6','1d8','1d10'].includes(formula))formula='1d12';
-  formula=basicCommonDamage(actor,formula,{ranged:properties.ranged||throwing,identifier:item.system.identifier,martial:properties.martial});
+  formula=basicCommonDamage(actor,formula,{ranged:properties.ranged||throwing,identifier:item.system.identifier,unarmed:properties.unarmed,martial:properties.martial});
   return {attribute,damageFormula:formula,disadvantage:properties.heavy&&!masteryTrait(actor,'devorador-de-montanhas')&&['tiny','small'].includes(size),siege:properties.siege};
 }
 
 export const WEAPON_TYPE_OPTIONS=Object.freeze([
   Object.freeze({value:'melee',label:'Corpo a Corpo (Simples / Comum)',category:'',ranged:false}),
+  Object.freeze({value:'unarmed',label:'Desarmado (Corpo a Corpo)',category:'unarmed',ranged:false}),
   Object.freeze({value:'ranged',label:'À Distância (Simples / Comum)',category:'',ranged:true}),
   Object.freeze({value:'armas-cortantes',label:'Arma Cortante (Corpo a Corpo)',category:'armas-cortantes',ranged:false}),
   Object.freeze({value:'armas-marciais',label:'Arma Marcial (Corpo a Corpo)',category:'armas-marciais',ranged:false}),
@@ -225,11 +237,12 @@ export const WEAPON_DIE_OPTIONS=Object.freeze([
 export function resolveWeaponTypeValue(item){
   const tags=item?.system?.tags??[];
   const cat=tags.find(t=>t.startsWith('weaponCategory:'))?.slice(15)??'';
-  const ranged=weaponProperties(item).ranged;
-  if(cat==='corporal')return 'corporal';
+  const props=weaponProperties(item);
+  if(cat==='unarmed'||cat==='corporal')return 'unarmed';
   if(cat==='armas-cortantes'||cat==='armas-marciais'||cat==='armas-de-fogo')return cat;
-  if(cat==='armas-especiais')return ranged?'armas-especiais-ranged':'armas-especiais';
-  return ranged?'ranged':'melee';
+  if(cat==='armas-especiais')return props.ranged?'armas-especiais-ranged':'armas-especiais';
+  if(props.unarmed)return 'unarmed';
+  return props.ranged?'ranged':'melee';
 }
 
 export function resolveWeaponProficiencyValue(item){

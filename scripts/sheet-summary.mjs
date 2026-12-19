@@ -2,11 +2,12 @@ import {contentArtwork,isGenericArtwork} from './content-art.mjs';
 import {activeItemRules} from './item-rules.mjs';
 import {activityCost} from './mechanics.mjs';
 import {ATTRIBUTES,attributeModifier} from './rules.mjs';
-import {SKILLS,DAMAGE_TYPES} from './engine.mjs';
+import {SKILLS,DAMAGE_TYPES,skillAttribute} from './engine.mjs';
 import {primaryStyle,progressionHP} from './advancement.mjs';
 import {featureUseStatus} from './feature-uses.mjs';
 import {hakiEffect} from './haki-rules.mjs';
 import {swordsmanExhaustion} from './swordsman-rules.mjs';
+import {collectSensesData} from './proficiency-traits.mjs';
 const ranks={professional:'Profissional',specialist:'Especialista',master:'Mestre',grandMaster:'Grão-Mestre'};
 const bookPortraits={celestiais:'celestiais',arqueologo:'arqueologo',criminoso:'criminoso'};
 function referencePortrait(item,name=''){
@@ -22,19 +23,23 @@ export function sheetSummary(system,items=[]){
   const professions=items.filter(i=>i.type==='profession').map(i=>({id:i.id,...referencePortrait(i,i.name),name:i.name,withoutProfession:i.system.identifier==='sem-profissao',rank:i.system.identifier==='sem-profissao'?'':ranks[i.system.profession?.rank]??'',description:i.system.description??''}));
   const presenceEffect=hakiEffect(system.parent,'perceber-presenca');
   const hakiSense=presenceEffect?`Percepção às cegas ${presenceEffect.flags['oprpg-native'].haki.range} m`:'';
-  const sensesValue=[system.referenceTraits?.senses,hakiSense].filter(Boolean).join(' · ');
+  const sensesValue=system.parent?collectSensesData(system.parent).display.join(', '):[system.referenceTraits?.senses,hakiSense].filter(Boolean).join(' · ');
   const traits=[{label:'Tamanho',value:({tiny:'Miúdo',small:'Pequeno',medium:'Médio',large:'Grande',huge:'Enorme',immense:'Imenso'})[system.environment?.sizeCategory]},
     {label:'Sentidos',value:sensesValue},
     {label:'Idiomas',value:system.referenceTraits?.languages},
     ...Object.entries({resistances:'Resistências',immunities:'Imunidades',vulnerabilities:'Vulnerabilidades'}).map(([key,label])=>({label,value:(system.damageMitigation?.[key]??[]).map(id=>DAMAGE_TYPES[id]??id).join(', ')}))].filter(t=>t.value);
   const skillDetails=Object.fromEntries(Object.entries(SKILLS).map(([id,config])=>{
     const skill=system.skills?.[id];if(!skill)return [id,''];
-    const lines=[`${ATTRIBUTES[config.attribute]}: ${system.attributes?.[config.attribute]?.modifier??0}`,`Proficiência: ${skill.proficient?system.proficiency?.bonus??0:0} × ${skill.effectiveMultiplier??skill.multiplier}`,`Bônus manual: ${skill.bonus??0}`];
+    const attrKey=skillAttribute(id,skill);
+    const lines=[`${ATTRIBUTES[attrKey]}${attrKey!==config.attribute?' (alterado)':''}: ${system.attributes?.[attrKey]?.modifier??0}`,`Proficiência: ${skill.proficient?system.proficiency?.bonus??0:0} × ${skill.effectiveMultiplier??skill.multiplier}`,`Bônus manual: ${skill.bonus??0}`];
     for(const receipt of receipts)for(const benefit of receipt.benefits??[])if(benefit.key===id&&['skill','skillBonus','skillMultiplier'].includes(benefit.kind))lines.push(`${receipt.name}: ${benefit.kind==='skill'?'proficiência':benefit.kind==='skillMultiplier'?`proficiência × ${benefit.amount}`:`bônus ${benefit.amount}`}`);
-    for(const rule of rules)if(rule.key===id&&['skill','skillProficiency','skillMultiplier'].includes(rule.kind)||rule.key===config.attribute&&['attributeProficiency','attributeMultiplier','attributeBonus'].includes(rule.kind))lines.push(`${rule.source}: ${rule.kind.includes('Multiplier')?`proficiência × ${rule.value}`:rule.kind.includes('Proficiency')?'proficiência':`bônus ${rule.value}`}`);
+    for(const rule of rules)if(rule.key===id&&['skill','skillProficiency','skillMultiplier'].includes(rule.kind)||rule.key===attrKey&&['attributeProficiency','attributeMultiplier','attributeBonus'].includes(rule.kind))lines.push(`${rule.source}: ${rule.kind.includes('Multiplier')?`proficiência × ${rule.value}`:rule.kind.includes('Proficiency')?'proficiência':`bônus ${rule.value}`}`);
     if(id==='haki'&&['Treinado','Perito'].includes(system.haki?.stage))lines.push(`Haki ${system.haki.stage}: proficiência`);
     if(skill.override!==null&&skill.override!==undefined)lines.push(`Total excepcional antes da exaustão: ${skill.override}`);
-    lines.push(`Exaustão: −${2*swordsmanExhaustion(system)}`,`Total: ${skill.total??0}`);return [id,lines.join('\n')];
+    lines.push(`Exaustão: −${2*swordsmanExhaustion(system)}`,`Total: ${skill.total??0}`);
+    if(skill.passiveBonus)lines.push(`Bônus na passiva: ${skill.passiveBonus>0?'+':''}${skill.passiveBonus}`);
+    lines.push(`Passiva: ${skill.passive??(10+(skill.total??0))}`);
+    return [id,lines.join('\n')];
   }));
   const hp=progressionHP(system),levels=receipts.filter(r=>r.kind==='level'),legacy=receipts.find(r=>r.kind==='legacy');
   const hpLines=hp===null?[`Máximo informado: ${system.vitality?.max??0}`]:[...receipts.filter(r=>r.kind==='species').map(r=>`${r.name}: ${r.baseHP} PV base`),...levels.map(r=>`${r.name} · nível ${r.styleLevel}: ${r.hpRoll} PV`),...(legacy?[`Níveis anteriores: ${legacy.baseHP} PV base`]:[]),`Constituição (mínimo +1 nos PV): ${Math.max(1,attributeModifier(system.attributes.constitution.base))} × ${levels.length+(legacy?.level??0)}`,`Ajustes adicionais: ${(system.vitality?.max??0)-hp}`,`Máximo: ${system.vitality?.max??0}`];

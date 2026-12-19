@@ -22,6 +22,10 @@ export const SKILLS = Object.freeze({
   performance:{label:"Atuação",attribute:"presence"}, deception:{label:"Enganação",attribute:"presence"},
   intimidation:{label:"Intimidação",attribute:"presence"}, persuasion:{label:"Persuasão",attribute:"presence"}, provocation:{label:"Provocação",attribute:"presence"}
 });
+export function skillAttribute(id,skill) {
+  const custom=skill?.attribute;
+  return custom&&Object.hasOwn(ATTRIBUTES,custom)?custom:SKILLS[id]?.attribute;
+}
 export const DAMAGE_TYPES=Object.freeze({acid:"Ácido",bludgeoning:"Contundente",slashing:"Cortante",lightning:"Elétrico",fire:"Fogo",cold:"Frio",piercing:"Perfurante",psychic:"Psíquico",energy:"Energia",thunder:"Trovejante",poison:"Veneno",true:"Verdadeiro"});
 export const XP_THRESHOLDS=Object.freeze([0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000]);
 
@@ -29,14 +33,15 @@ function integer(value,name,{min=0,max=Infinity}={}) {
   if (!Number.isInteger(value)||value<min||value>max) throw new Error(`${name}: inteiro entre ${min} e ${max} obrigatório.`);
   return value;
 }
-export function skillCheck({attributeValue,proficiency,proficient=false,multiplier=1,bonus=0,exhaustion=0,advantage=false,disadvantage=false}) {
+export function skillCheck({attributeValue,proficiency,proficient=false,multiplier=1,bonus=0,passiveBonus=0,exhaustion=0,advantage=false,disadvantage=false}) {
   integer(attributeValue,"Atributo",{min:1}); integer(proficiency,"Proficiência");integer(exhaustion,"Exaustão",{max:6});
   if (![0.5,1,1.5,2].includes(multiplier)) throw new Error("Multiplicador de proficiência inválido.");
   if (!Number.isFinite(bonus)) throw new Error("Bônus inválido.");
+  if (!Number.isFinite(passiveBonus)) throw new Error("Bônus passivo inválido.");
   const applied=proficient ? Math.floor(proficiency*multiplier) : 0;
   const modifier=attributeModifier(attributeValue)+bonus-2*exhaustion;
   const shift=advantage===disadvantage ? 0 : advantage ? 5 : -5;
-  return {formula:d20Formula({modifier,proficiency:applied,advantage,disadvantage}),bonus:modifier+applied,passive:10+modifier+applied+shift};
+  return {formula:d20Formula({modifier,proficiency:applied,advantage,disadvantage}),bonus:modifier+applied,passive:10+modifier+applied+shift+passiveBonus};
 }
 export function levelForXP(xp) {integer(xp,"Experiência");return XP_THRESHOLDS.reduce((level,threshold,index)=>xp>=threshold ? index+1 : level,1);}
 export function hakiStage(spent) {integer(spent,"PA distribuídos");return spent===0 ? "Latente" : spent<=20 ? "Inexperiente" : spent<=70 ? "Treinado" : "Perito";}

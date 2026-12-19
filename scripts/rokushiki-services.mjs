@@ -282,7 +282,7 @@ export function rokushikiDamageComponents(item,resolution,{targetUUID=null,nativ
  }
  if(item.type==='weapon'){
   const tekkai=rokushikiEffect(actor,'tekkai');
-  const unarmed=/corporal|desarmad|chute-black-leg/.test(item.system.identifier)&&!item.system.weapon?.normalRange;
+  const unarmed=(item.system.tags?.includes('weaponCategory:unarmed')||/corporal|desarmad|chute-black-leg/.test(item.system.identifier))&&!item.system.weapon?.normalRange;
   if(tekkai?.flags['oprpg-native'].rokushiki.kenpo&&actor.getFlag('oprpg-native','temporarySource')==='rokushiki:tekkai'&&actor.system.vitality.temporary>0&&unarmed)components.push({formula:classParameter(actor,'rokushiki','tekkai','kenpo','1d8'),type:resolution.damageType,label:'Tekkai Kenpo'});
  }
  return components;

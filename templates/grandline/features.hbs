@@ -1,0 +1,86 @@
+<section data-op-tab="features" class="op-gl-tab-panel op-gl-features-page" aria-label="Características" {{#unless active.features}}hidden{{/unless}}>
+  <section class="op-gl-class-hero"{{#if referenceClassStyle}} data-style="{{referenceClassStyle}}"{{/if}}>
+    <div class="op-gl-class-hero-media" aria-hidden="true"></div>
+    <div class="op-gl-class-hero-content">
+      <div class="op-gl-style-badges">
+        {{#each styleSummary}}
+        <div class="op-gl-style-chip {{#if primary}}is-primary{{/if}}">
+          <strong>{{name}}</strong>
+          <span>Nível <b>{{levels}}</b></span>
+          {{#if primary}}<small>Principal</small>{{/if}}
+        </div>
+        {{else}}
+        <div class="op-gl-style-chip is-primary">
+          <strong>{{referenceStyleLabel}}</strong>
+          <span>Nível <b>{{system.progression.level}}</b></span>
+        </div>
+        {{/each}}
+      </div>
+      <div class="op-gl-class-hero-actions">
+        <button type="button" class="op-gl-btn op-gl-btn-primary" data-action="advanceLevel" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i> Evoluir personagem</button>
+        {{#if canRevertLevel}}<button type="button" class="op-gl-btn" data-action="revertLevel" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reverter nível</button>{{/if}}
+        <button type="button" class="op-gl-btn" data-action="openProgression" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-compass" aria-hidden="true"></i> Progressão e origens</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="op-gl-subtab-bar" aria-label="Subseções de progressão e recursos">
+    <button type="button" class="unbutton op-gl-subtab-btn op-area-evasion" data-action="toggleAreaEvasion" aria-pressed="{{areaEvasionActive}}" title="Salvaguardas de Destreza que normalmente causam metade no sucesso: nenhum dano no sucesso; metade na falha." {{#unless canUse}}disabled{{/unless}}>
+      <i class="fa-solid fa-eye" aria-hidden="true"></i>
+      <span>Antevisão Sobrenatural: <b>{{#if areaEvasionActive}}ativa{{else}}inativa{{/if}}</b></span>
+    </button>
+    {{#if showAssistant}}<button type="button" class="unbutton op-gl-subtab-btn" data-action="selectTab" data-tab="creation"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span>Criação</span></button>{{/if}}
+    <button type="button" class="unbutton op-gl-subtab-btn" data-action="selectTab" data-tab="effects"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>Efeitos</span></button>
+    <button type="button" class="unbutton op-gl-subtab-btn" data-action="selectTab" data-tab="masteries"><i class="fa-solid fa-crown" aria-hidden="true"></i><span>Maestrias</span></button>
+    <button type="button" class="unbutton op-gl-subtab-btn" data-action="selectTab" data-tab="professions"><i class="fa-solid fa-briefcase" aria-hidden="true"></i><span>Profissões</span></button>
+    <button type="button" class="unbutton op-gl-subtab-btn" data-action="selectTab" data-tab="individualities"><i class="fa-solid fa-sun" aria-hidden="true"></i><span>Singularidades e defeitos</span></button>
+    <button type="button" class="unbutton op-gl-subtab-btn" data-action="selectTab" data-tab="training"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i><span>Treinamentos · <b>{{availableTrainingPoints}} PT</b></span></button>
+  </nav>
+
+  <div class="op-gl-feature-grid">
+    {{#each referenceFeatureGroups}}
+    <section class="op-gl-panel op-gl-feature-group" data-feature-group="{{label}}">
+      <header class="op-gl-panel-head">
+        <h2>{{label}}</h2>
+        <span class="op-gl-count-pill">{{items.length}}</span>
+      </header>
+      {{> "systems/oprpg-native/templates/grandline/cards.hbs" cards=items bounded=true scope="features" scrollKey=label}}
+    </section>
+    {{/each}}
+  </div>
+
+  <details class="op-gl-disclosure op-gl-organize" data-sync="feature-organize">
+    <summary>Organizar características e favoritos</summary>
+    <div class="op-gl-disclosure-body">
+      {{> "systems/oprpg-native/templates/grandline/groups.hbs" groups=featureGroups}}
+      <section class="op-card op-gl-panel op-gl-exp-bar">
+        <label>Experiência<input type="number" min="0" name="system.experience" value="{{system.experience}}" autocomplete="off" {{#unless editable}}disabled{{/unless}}></label>
+        <div class="op-buttons">
+          <button type="button" data-action="finishShortRest">Concluir descanso curto</button>
+          <button type="button" data-action="finishRest">Concluir descanso longo</button>
+        </div>
+      </section>
+    </div>
+  </details>
+</section>
+
+<section data-op-tab="combat" class="op-gl-tab-panel op-gl-combat-page" aria-label="Combate" {{#unless active.combat}}hidden{{/unless}}>
+  {{> "systems/oprpg-native/templates/grandline/class-controls.hbs" combat=true}}
+  <div class="op-gl-feature-grid op-gl-combat-grid">
+    {{#each referenceCombatGroups}}
+    <section class="op-gl-panel op-gl-feature-group {{#if wide}}op-gl-wide{{/if}}" data-feature-group="{{label}}">
+      <header class="op-gl-panel-head">
+        <h2><i class="{{icon}}" aria-hidden="true"></i> {{label}}</h2>
+        {{#if mastery}}<button type="button" data-action="selectTab" data-tab="masteries" class="unbutton op-gl-head-link">Ver maestrias</button>{{/if}}
+        <span class="op-gl-count-pill">{{items.length}}</span>
+      </header>
+      {{> "systems/oprpg-native/templates/grandline/cards.hbs" cards=items bounded=true scope="combat" scrollKey=label}}
+    </section>
+    {{else}}
+    <section class="op-gl-panel">
+      <header class="op-gl-panel-head"><h2>Combate</h2></header>
+      <p class="op-gl-empty">As ações comuns estão disponíveis acima. Adicione suas armas pelo inventário para reuni-las aqui.</p>
+    </section>
+    {{/each}}
+  </div>
+</section>

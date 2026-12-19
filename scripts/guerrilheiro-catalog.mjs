@@ -2304,7 +2304,8 @@ export const GUERRILHEIRO_CATALOG = [
       "rulesReviewed": true,
       "tags": [
         "style:guerrilheiro",
-        "guerrilheiro:unarmed"
+        "guerrilheiro:unarmed",
+        "weaponCategory:unarmed"
       ],
       "activity": {
         "activation": "action",

@@ -79,9 +79,6 @@ export function rokushikiCatalog(base){
  entries.push(document('feature-mestre-rokushiki','Mestre Rokushiki','feature',18,105,{activation:'passive'},{},'<p>Distribua seis pontos de atributo; limite 24, com dois atributos escolhidos permitindo 30.</p>'));
  entries.push(document('feature-arma-de-massacre-rokushiki','Arma de Massacre','feature',19,105,{activation:'passive'},{},'<p>Técnicas e características de Rokushiki não gastam PP. Duas ações poderosas por turno. Uma vez por rodada, uma técnica/característica de reação ou ação bônus permite outra reação/ação bônus imediatamente, sem ataques ou dano nesse uso adicional. A mesa controla a sequência.</p>'));
  const style=find(ROKUSHIKI),adv=style.system.advancements;
- const corporal=document('weapon-rokushiki-corporal','Corporal · Rokushiki','weapon',1,101,{activation:'action',damageFormula:'1',range:'Corpo a corpo · 1,5 m'},{kind:'attack',damageType:'bludgeoning',addAttributeToAttack:true,addAttributeToDamage:true},'<p>Ataque comum desarmado. Usa o dano desarmado da ficha e os benefícios ativos aplicáveis.</p>');
- corporal.system.equipment={equipped:true,quantity:1};entries.push(corporal);
- adv.push(step('rokushiki-corporal','Ataque comum desarmado','item',1,1,['catalog:'+corporal.id]));
  for(const entry of adv)if(entry.kind==='attribute'&&entry.level>=16)entry.cap=24;
  adv.push(step('rokushiki-primary','Atributo primário permanente','trait',1,1,['strength','dexterity'].map(key=>'Rokushiki · primário: '+key)));
  for(const item of entries.filter(item=>['technique','auxiliary'].includes(item.type)))adv.push(step('rokushiki-grant-'+item.system.identifier,'Aprender '+item.name,'item',item.system.levelRequirement,1,['catalog:'+item.id]));

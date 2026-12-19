@@ -4,7 +4,7 @@ import {combatContext} from './combat-rules.mjs';
 export const basicParameter=(actor,id,key,fallback)=>classParameter(actor,'basic-defense',id,key,fallback);
 export const basicEffect=(actor,id)=>[...(actor?.effects??[])].find(e=>!e.disabled&&!e.isSuppressed&&e.flags?.['oprpg-native']?.basic?.kind===id&&(e.flags['oprpg-native'].basic.until??Infinity)>(globalThis.game?.time?.worldTime??0));
 export function basicAbility(actor,id){
- const item=[...(actor?.items??[])].find(item=>item.type==='feature'&&item.system.identifier===id&&item.system.tags?.includes('basic-ability'));
+ const item=[...(actor?.items??[])].find(item=>item.type==='feature'&&item.system?.identifier===id&&item.system?.tags?.includes('basic-ability'));
  return item&&(!item.getFlag?.('oprpg-native','classEffectsVersion')||[...(item.effects??[])].some(effect=>!effect.disabled&&!effect.isSuppressed&&effect.transfer!==false&&effect.flags?.['oprpg-native']?.classAutomation?.identifier===id))?item:null;
 }
 export function warriorUnarmedDamage(actor){
@@ -14,8 +14,9 @@ export function warriorUnarmedDamage(actor){
 }
 export function basicCommonDamage(actor,formula,{ranged=false,identifier='',unarmed=false,martial=false}={}){
  const choices=basicAbility(actor,'quebrador-de-regras')?.getFlag?.('oprpg-native','basicChoices')??{};
+ const selectedUnarmed=['unarmed','ataque-desarmado','desarmado','chute-black-leg','cyborg-corporal','guerrilheiro-corporal','rokushiki-corporal'].includes(choices.weapon);
  const magnificent=choices.choices?.includes('strength')&&(
-  choices.weapon==='unarmed'?unarmed||martial:!unarmed&&choices.weapon===identifier
+  selectedUnarmed?unarmed||martial:!unarmed&&choices.weapon===identifier
  );
  let result=formula;
  const step=value=>{const match=value.match(/^(1d(?:4|6|8|10|12)|1)(?=\s|$|[+-])(.*)$/);return match?martialDamage(match[1],{allow2d6:actor.system.combat.martial2d6})+match[2]:value;};

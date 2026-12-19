@@ -57,6 +57,7 @@ export async function synchronizeFruitInside(actor){
   const data=fruitItemData('trait',id,{category:'zoan'});data.name=t.name;data.system.description='<p>'+t.description+'</p>';data.system.source=t.source;data.effects=[fruitEffectData(id,t.name)];additions.push(data);
  }}
  if(additions.length)await actor.createEmbeddedDocuments('Item',additions);
+ if(f.awakened&&f.category==='zoan'&&f.subtype!=='mythical'){const {ensureUnarmedAttackItem}=await import('./basic-services.mjs');await ensureUnarmedAttackItem(actor);}
 }
 export async function configureFruitProfile(actor,values){assertActor(actor);if(!['none','logia','paramecia','zoan'].includes(values.category)||!['','simple','advanced'].includes(values.mode)||!['common','ancestral','mythical'].includes(values.subtype)||!['','S','A','B','C'].includes(values.rarity))throw new Error('Perfil de fruto inválido.');return actorCommand(actor,async()=>{const old=actor.system.fruit;if(['category','subtype','awakeningType','supremeAttribute','variableEffect'].some(k=>values[k]!==undefined&&values[k]!==old[k])||values.awakened===false){const awake=fruitEffect(actor,'awake');if(awake)await awake.delete();}await actor.update(Object.fromEntries(Object.entries(values).filter(([k])=>['name','img','category','mode','subtype','rarity','awakened','awakeningType','supremeAttribute','variableEffect','notes'].includes(k)).map(([k,v])=>['system.fruit.'+k,v])));await synchronizeFruitInside(actor);});}
 export async function setFruitImage(actor,imgPath){assertActor(actor);const clean=String(imgPath??'').trim();return actorCommand(actor,()=>actor.update({'system.fruit.img':clean}));}
@@ -76,7 +77,9 @@ export async function learnFruitPoint(actor,id,grade,custom=null){
  if(id!=='custom'&&!FRUIT_POINTS.some(p=>p.id===id))throw new Error('Point desconhecido.');
  return actorCommand(actor,async()=>{const occupied=actor.items.filter(i=>['point','technique'].includes(fruitMetadata(i)?.kind)&&fruitMetadata(i).grade===grade&&fruitMetadata(i).category===actor.system.fruit.category);if(occupied.length)throw new Error('Este espaço já possui uma técnica ou Point. Remova ou mova a escolha anterior antes de substituí-la.');
   const data=fruitItemData('point',id,{grade,fruitName:actor.system.fruit?.name??'',...scope(actor)});if(custom){if(!custom.name?.trim()||!custom.description?.trim())throw new Error('Informe o nome e os traços do Point.');const max=grade===1?0:grade*2;if(!Number.isInteger(custom.virtualPoints)||custom.virtualPoints<0||custom.virtualPoints>max)throw new Error('O custo dos traços realçados excede o espaço de Point.');data.name=custom.name.trim();data.system.description=custom.description;data.system.origin='homebrew';data.flags['oprpg-native'].fruit.virtualPoints=custom.virtualPoints;data.effects=[fruitEffectData(id,data.name)];}
-  const [item]=await actor.createEmbeddedDocuments('Item',[data]);return item;
+  const [item]=await actor.createEmbeddedDocuments('Item',[data]);
+  if(['arm','kung-fu','tail'].includes(id)){const {ensureUnarmedAttackItem}=await import('./basic-services.mjs');await ensureUnarmedAttackItem(actor);}
+  return item;
  });
 }
 export async function learnFruitManifestation(actor,id,slot,custom=null){
@@ -85,7 +88,9 @@ export async function learnFruitManifestation(actor,id,slot,custom=null){
  return actorCommand(actor,async()=>{if(actor.items.some(i=>fruitMetadata(i)?.kind==='manifestation'&&fruitMetadata(i).slot===slot&&fruitMetadata(i).category===actor.system.fruit.category))throw new Error('Este espaço de MP já está ocupado.');
   const data=fruitItemData('manifestation',custom?'custom':id,{slot,createdOnly:allowance.createdOnly,...scope(actor)});
   if(custom){const budget=fruitVirtualBudget(custom.activation)+Math.max(0,custom.reduction??0);if(!custom.name?.trim()||!custom.description?.trim()||!Number.isInteger(custom.virtualPoints)||custom.virtualPoints<0||custom.virtualPoints>Math.min(12,budget))throw new Error('Confira a regra e o orçamento de Pontos Virtuais.');data.name=custom.name.trim();data.system.origin='homebrew';data.system.description=custom.description;data.system.activity.activation=custom.activation;Object.assign(data.flags['oprpg-native'].fruit,{virtualPoints:custom.virtualPoints,reduction:custom.reduction??0});data.effects=[fruitEffectData('custom',data.name)];}
-  const [item]=await actor.createEmbeddedDocuments('Item',[data]);return item;
+  const [item]=await actor.createEmbeddedDocuments('Item',[data]);
+  if(['arm','kung-fu','tail'].includes(id)){const {ensureUnarmedAttackItem}=await import('./basic-services.mjs');await ensureUnarmedAttackItem(actor);}
+  return item;
  });
 }
 const pointActivities={
@@ -122,7 +127,7 @@ export async function pointTechnique(actor,point,variant='primary'){
  const key=point.id+':'+variant;let item=actor.items.find(i=>fruitMetadata(i)?.pointActivity===key);
  if(!item){
   const description=String(point.system.description??'').replaceAll('Akuma no Mi (Zoan)',fruitLabel);
-  const data={name:point.name+' · '+spec.name,type:spec.common?'weapon':'technique',img:point.img,system:{identifier:'fruit-point-'+m.id+'-'+variant,origin:'official',rulesReviewed:true,grade:spec.grade,description,source:point.system.source,tags:['fruit-technique',...(spec.common?['weaponCategory:corporal']:[])],...(spec.common?{weapon:{properties:['sweep','fall-apart','brains-bite'].includes(variant)?[]:['À distância'],normalRange:['sweep','fall-apart','brains-bite'].includes(variant)?0:15,maximumRange:['sweep','fall-apart','brains-bite'].includes(variant)?0:15}}:{}),activity:{costFamily:'fruit',activation:spec.activation??'powerful',attribute:'strength',proficient:true,powerCost:spec.pp,damageFormula:spec.formula??'',range:spec.range??(spec.kind==='utility'?'Pessoal':'Toque'),duration:spec.duration??'Instantâneo',requirements:`${fruitLabel}, ${actLabel}`,...(spec.area?{area:spec.area}:{})},resolution:{kind:spec.kind??'attack',addAttributeToAttack:true,damageType:spec.type??'bludgeoning',saveAttribute:'dexterity',onSave:'half',addAttributeToDamage:Boolean(spec.common&&!spec.sweep&&!spec.noAttrDamage)}},flags:{'oprpg-native':{fruit:{kind:'point-activity',id:m.id,pointActivity:key,sourcePoint:point.id,variant}}}};
+  const data={name:point.name+' · '+spec.name,type:spec.common?'weapon':'technique',img:point.img,system:{identifier:'fruit-point-'+m.id+'-'+variant,origin:'official',rulesReviewed:true,grade:spec.grade,description,source:point.system.source,tags:['fruit-technique',...(spec.common?['weaponCategory:unarmed']:[])],...(spec.common?{weapon:{properties:['sweep','fall-apart','brains-bite'].includes(variant)?[]:['À distância'],normalRange:['sweep','fall-apart','brains-bite'].includes(variant)?0:15,maximumRange:['sweep','fall-apart','brains-bite'].includes(variant)?0:15}}:{}),activity:{costFamily:'fruit',activation:spec.activation??'powerful',attribute:'strength',proficient:true,powerCost:spec.pp,damageFormula:spec.formula??'',range:spec.range??(spec.kind==='utility'?'Pessoal':'Toque'),duration:spec.duration??'Instantâneo',requirements:`${fruitLabel}, ${actLabel}`,...(spec.area?{area:spec.area}:{})},resolution:{kind:spec.kind??'attack',addAttributeToAttack:true,damageType:spec.type??'bludgeoning',saveAttribute:'dexterity',onSave:'half',addAttributeToDamage:Boolean(spec.common&&!spec.sweep&&!spec.noAttrDamage)}},flags:{'oprpg-native':{fruit:{kind:'point-activity',id:m.id,pointActivity:key,sourcePoint:point.id,variant}}}};
   [item]=await actor.createEmbeddedDocuments('Item',[data]);
  }
  return item;

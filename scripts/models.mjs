@@ -3,7 +3,7 @@ import {computeShipMaxSpeed} from './naval.mjs';
 import {hakiShieldMax,hakiParameter,hakiEffect} from './haki-rules.mjs';
 import {masteryPowerBonus} from './mastery-rules.mjs';
 import {cyborgState} from './cyborg-rules.mjs';
-import {individualityRestProfile} from './individuality-rules.mjs';
+import {individualityRestProfile,individualityImmunities} from './individuality-rules.mjs';
 import {blacklegLevel} from './blackleg-rules.mjs';
 import {swordsmanLevel,swordsmanBullHP,swordsmanStolenPP,swordsmanExhaustion} from './swordsman-rules.mjs';
 import {karateTrait,karateFeature} from './karate-rules.mjs';
@@ -20,7 +20,7 @@ import {hasLearnedTraining} from './training-catalog-rules.mjs';
 import {boundPreparedResources} from './resource-limits.mjs';
 import {movementSpeeds,proficiencyFactor,underwaterContext} from './mechanics.mjs';
 import {ATTRIBUTES, attributeModifier, proficiencyBonus} from "./rules.mjs";
-import {SKILLS, hakiStage} from "./engine.mjs";
+import {SKILLS, hakiStage, skillAttribute} from "./engine.mjs";
 import {advancementBenefits,hitDicePools,progressionHP,primaryStyle} from "./advancement.mjs";
 import {CONDITIONS,conditionSet,movementFromConditions} from "./conditions.mjs";
 const f = foundry.data.fields;
@@ -62,14 +62,14 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
       defense: schema({rating: number(10),calculation:string('auto',{choices:['auto','normal','warrior','offensive','manual']}),primary:string(),favorite:string(),protected:boolean()}),
       movement: schema({automatic:new f.BooleanField({initial:true}),swimming:new f.NumberField({initial:0,min:0}),climbing:new f.NumberField({initial:0,min:0}),flying:new f.NumberField({initial:0,min:0}),distance: new f.NumberField({required: true, nullable: false, min: 0, initial: 0})}),
       creation: schema({attributesReviewed: boolean(), resourcesReviewed: boolean()}),
-      skills:schema(Object.fromEntries(Object.keys(SKILLS).map(id=>[id,schema({proficient:boolean(),multiplier:new f.NumberField({initial:1,choices:[0.5,1,1.5,2],required:true,nullable:false}),bonus:number(),override:nullableNumber()})]))),
+      skills:schema(Object.fromEntries(Object.keys(SKILLS).map(id=>[id,schema({proficient:boolean(),multiplier:new f.NumberField({initial:1,choices:[0.5,1,1.5,2],required:true,nullable:false}),bonus:number(),passiveBonus:number(),attribute:string('',{blank:true,choices:['',...Object.keys(ATTRIBUTES)]}),override:nullableNumber()})]))),
       exhaustion:number(0,{min:0,max:6}),
       environment:schema({chaseBlind:boolean(),affiliation:string(),nearShield:boolean(),sizeCategory:string('medium',{choices:['tiny','small','medium','large','huge','immense']}),submerged:boolean(),aquatic:boolean(),breathesUnderwater:boolean()}),
       hitDice:schema({faces:number(8,{choices:[6,8,10,12]}),available:number(0,{min:0}),max:number(1,{min:0})}),
       rest:schema({lastLongRest:nullableNumber(),startedAt:nullableNumber(),startHP:number(0,{min:0}),startExhaustion:number(0,{min:0,max:6}),kind:string("long",{choices:["short","long","meditation"]}),shortEligible:boolean()}),
-      damageMitigation:schema({resistances:list(),vulnerabilities:list(),immunities:list()}),
+      damageMitigation:schema({resistances:list(),vulnerabilities:list(),immunities:list(),conditionImmunities:list()}),
       resources:new f.ArrayField(customResource(),{initial:[]}),
-      referenceTraits:schema({senses:string(),languages:string()}),
+      referenceTraits:schema({senses:string(),languages:string(),weapons:list(),tools:list(),sensesConfig:schema({darkvision:new f.NumberField({required:true,nullable:false,min:0,initial:0}),blindsight:new f.NumberField({required:true,nullable:false,min:0,initial:0}),tremorsense:new f.NumberField({required:true,nullable:false,min:0,initial:0}),truesight:new f.NumberField({required:true,nullable:false,min:0,initial:0}),echolocation:new f.NumberField({required:true,nullable:false,min:0,initial:0}),heatvision:new f.NumberField({required:true,nullable:false,min:0,initial:0}),nightvision:new f.NumberField({required:true,nullable:false,min:0,initial:0}),keenHearing:boolean(),keenSmell:boolean(),keenSight:boolean()})}),
       situations:list(),favorites:list(),
       combat:schema({unarmedDamage:string('1'),martial2d6:boolean(),attacksPerAction:number(1,{min:1}),state:schema({ownEpoch:string(),actionUsed:boolean(),powerfulUsed:boolean(),bonusUsed:boolean(),reactionUsed:boolean(),reactionEpoch:string(),attacksRemaining:number(0,{min:0}),specialAttacks:number(0,{min:0}),techniqueEpoch:string(),legendaryWindowEpoch:string(),movementSpent:new f.NumberField({initial:0,min:0}),dashes:number(0,{min:0}),dodging:boolean(),readyTrigger:string(),weaponShots:list(),underwaterEpoch:string(),underwaterKind:string()})}),
       appearance:schema({wallpaper:string(),portraitMode:string("actor",{choices:["actor","token"]})}),
@@ -136,14 +136,15 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     this.haki.spent=this.haki.armament+this.haki.observation+this.haki.king;
     this.haki.stage=hakiStage(this.haki.spent);
     for(const [id,skill] of Object.entries(this.skills)) {
-      const attribute=this.attributes[SKILLS[id].attribute];
+      const attrKey=skillAttribute(id,skill);
+      const attribute=this.attributes[attrKey];
       const itemBonus=rules.filter(r=>r.kind==="skill"&&r.key===id).reduce((sum,r)=>sum+r.value,0);
       const racialBonus=this.progression.receipts.flatMap(r=>r.benefits).filter(b=>b.kind==="skillBonus"&&b.key===id).reduce((sum,b)=>sum+b.amount,0);
-      const proficient=skill.proficient||benefits.skills.has(id)||rules.some(r=>r.kind==='skillProficiency'&&r.key===id||r.kind==='attributeProficiency'&&r.key===SKILLS[id].attribute)||(id==="haki"&&["Treinado","Perito"].includes(this.haki.stage));
-      skill.effectiveMultiplier=proficiencyFactor(skill.multiplier,[...rules.filter(r=>r.kind==='skillMultiplier'&&r.key===id||r.kind==='attributeMultiplier'&&r.key===SKILLS[id].attribute),...this.progression.receipts.flatMap(r=>r.benefits).filter(b=>b.kind==='skillMultiplier'&&b.key===id).map(b=>({value:b.amount}))]);
+      const proficient=skill.proficient||benefits.skills.has(id)||rules.some(r=>r.kind==='skillProficiency'&&r.key===id||r.kind==='attributeProficiency'&&r.key===attrKey)||(id==="haki"&&["Treinado","Perito"].includes(this.haki.stage));
+      skill.effectiveMultiplier=proficiencyFactor(skill.multiplier,[...rules.filter(r=>r.kind==='skillMultiplier'&&r.key===id||r.kind==='attributeMultiplier'&&r.key===attrKey),...this.progression.receipts.flatMap(r=>r.benefits).filter(b=>b.kind==='skillMultiplier'&&b.key===id).map(b=>({value:b.amount}))]);
       const extraVersatility=!proficient&&hasLearnedTraining(this.parent,'versatilidade-humana')?Math.floor(this.proficiency.bonus/2):0;
-      skill.total=(skill.override ?? attribute.modifier+(proficient?Math.floor(this.proficiency.bonus*skill.effectiveMultiplier):extraVersatility)+skill.bonus+racialBonus+itemBonus+rules.filter(r=>r.kind==='attributeBonus'&&r.key===SKILLS[id].attribute).reduce((sum,r)=>sum+r.value,0))-2*swordsmanExhaustion(this);
-      skill.passive=10+skill.total;
+      skill.total=(skill.override ?? attribute.modifier+(proficient?Math.floor(this.proficiency.bonus*skill.effectiveMultiplier):extraVersatility)+skill.bonus+racialBonus+itemBonus+rules.filter(r=>r.kind==='attributeBonus'&&r.key===attrKey).reduce((sum,r)=>sum+r.value,0))-2*swordsmanExhaustion(this);
+      skill.passive=10+skill.total+(skill.passiveBonus??0);
       if(proficient)skill.proficient=true;
     }
     for(const id of benefits.skills)this.skills[id].proficient=true;
@@ -153,6 +154,11 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     const ruleResistances=rules.filter(r=>r.kind==='resistance'&&r.key).map(r=>r.key);
     if(ruleResistances.length)this.damageMitigation.resistances=[...new Set([...this.damageMitigation.resistances,...ruleResistances])];
     if(hasLearnedTraining(this.parent,'leao-da-lua'))this.damageMitigation.immunities=[...new Set([...this.damageMitigation.immunities,'lightning'])];
+    const derivedConditionImmunities=[
+      ...individualityImmunities(this.parent),
+      ...rules.filter(r=>r.kind==='conditionImmunity'&&r.value>0&&r.key).map(r=>r.key==='Surpreso'?'surprised':r.key)
+    ];
+    if(derivedConditionImmunities.length)this.damageMitigation.conditionImmunities=[...new Set([...(this.damageMitigation.conditionImmunities??[]),...derivedConditionImmunities])];
     this.effectiveMovement=this.movementModes.distance;
     for(const [id,attribute]of Object.entries(this.attributes)){attribute.saveBonus=rules.filter(r=>r.kind==='saveBonus'&&r.key===id).reduce((sum,r)=>sum+r.value,0);attribute.saveMultiplier=proficiencyFactor(1,rules.filter(r=>r.kind==='saveMultiplier'&&r.key===id));if(rules.some(r=>r.kind==='saveProficiency'&&r.key===id))attribute.saveProficient=true;}
     boundPreparedResources(this,this._source);
@@ -178,12 +184,13 @@ export class NPCData extends CharacterData {
     this.power.max=Math.max(0,(this.power.maxOverride??0)+masteryPowerBonus(this.parent)+(fruitBodyBoost(this.parent)?fruitParameter(this.parent,"awakening","pp",10):0)-individualityRestProfile(this.parent).powerPenalty);
     boundPreparedResources(this,this._source);
     for(const [id,skill] of Object.entries(this.skills)) {
+      const attrKey=skillAttribute(id,skill);
       const rules=activeItemRules(this,[...(this.parent?.items??[])]);
       const proficient=skill.proficient||(id==="haki"&&["Treinado","Perito"].includes(this.haki.stage));
       const itemBonus=rules.filter(r=>r.kind==='skill'&&r.key===id).reduce((sum,r)=>sum+r.value,0);
       const racialBonus=this.progression.receipts.flatMap(r=>r.benefits).filter(b=>b.kind==='skillBonus'&&b.key===id).reduce((sum,b)=>sum+b.amount,0);
-      skill.total=(skill.override ?? this.attributes[SKILLS[id].attribute].modifier+(proficient?Math.floor(this.proficiencyOverride*skill.effectiveMultiplier):0)+skill.bonus+itemBonus+racialBonus+rules.filter(r=>r.kind==='attributeBonus'&&r.key===SKILLS[id].attribute).reduce((sum,r)=>sum+r.value,0))-2*swordsmanExhaustion(this);
-      skill.passive=10+skill.total;
+      skill.total=(skill.override ?? this.attributes[attrKey].modifier+(proficient?Math.floor(this.proficiencyOverride*skill.effectiveMultiplier):0)+skill.bonus+itemBonus+racialBonus+rules.filter(r=>r.kind==='attributeBonus'&&r.key===attrKey).reduce((sum,r)=>sum+r.value,0))-2*swordsmanExhaustion(this);
+      skill.passive=10+skill.total+(skill.passiveBonus??0);
     }
     if(this.parent?.getFlag?.('oprpg-native','cyborgProtoOwner')){this.skills.perception.passive=15;this.exhaustion=0;}
   }

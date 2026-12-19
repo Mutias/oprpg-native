@@ -37,7 +37,7 @@ import {recordTrainingDay} from "./progression-services.mjs";
 import {headerImage,primaryStyle,displayStyleName} from "./advancement.mjs";
 import {promptRollMode,resolveRollShortcut} from './dialog-ui.mjs';
 import {ATTRIBUTES, CATEGORIES, ACTIVATIONS, SHEET_TABS, creationChecklist, speciesSnapshot} from "./rules.mjs";
-import {SKILLS,DAMAGE_TYPES} from "./engine.mjs";
+import {SKILLS,DAMAGE_TYPES,skillAttribute} from "./engine.mjs";
 import {damageActor,healActor,grantTemporary,spendHitDie,startLongRest,finishLongRest,finishShortRest,activityFor,actorCommand} from "./services.mjs";
 import {effectEditor,removeEffect} from './effect-editor.mjs';
 import {damageEditor} from './damage-editor.mjs';
@@ -393,7 +393,7 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const index=Number(field.name.split('.')[2]),maximum=this.actor.system.resources[index]?.max;if(!Number.isFinite(maximum))continue;
       field.addEventListener('change',()=>{if(field.value!==''&&Number.isFinite(Number(field.value)))field.value=String(boundedValue(Number(field.value),maximum));},{capture:true});
     }
-    if(!context.canUse)for(const button of this.element.querySelectorAll('.op-body button[data-action],.op-sidebar button[data-action],.op-refsheet-character button[data-action]'))if(!readOnlyActorActions.has(button.dataset.action))button.disabled=true;
+    if(!context.canUse)for(const button of this.element.querySelectorAll('.op-body button[data-action],.op-sidebar button[data-action],.op-refsheet-character button[data-action],.op-gl-character button[data-action]'))if(!readOnlyActorActions.has(button.dataset.action))button.disabled=true;
     bindItemLists(this);bindTechniqueList(this);bindInlineFeatureUses(this);
     for(const button of this.element.querySelectorAll('[data-action="rollInitiative"],[data-action="rollAttribute"],[data-action="rollSkill"],[data-action="useItem"]'))button.disabled=!context.canUse;
     for(const portrait of this.element.querySelectorAll('.op-portrait img[data-fallback]')) {
@@ -436,8 +436,8 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       tabs:SHEET_TABS.filter(item=>(item.id!=='combat'||this.actor.type==='character')&&(item.id!=='masteries'||this.actor.type==='character')&&(item.id!=='individualities'||this.actor.type==='character')&&(item.id!=="fruit"||fruitAvailable||this.actor.type==="character")&&(item.id!=="creation"||showAssistant)&&(item.id!=="crew"&&item.id!=="rooms"||this.actor.type==="ship")&&(this.actor.type!=="ship"||["details","crew","rooms","inventory","effects"].includes(item.id))).map(item=>({...item,active:item.id===tab})),
       active:Object.fromEntries(SHEET_TABS.map(item=>[item.id,item.id===tab])),
       attributes: numbers?['strength','dexterity','constitution','will','wisdom','presence'].map(id=>({id,...numbers.attributes[id],abbreviation:{strength:"FOR",dexterity:"DES",constitution:"CON",wisdom:"SAB",presence:"PRE",will:"VON"}[id]})):[],
-      skills:system.skills?Object.entries(SKILLS).map(([id,config])=>({id,...config,...system.skills[id]})):[],
-      skillGroups:system.skills?['strength','dexterity','will','wisdom','presence'].map(attribute=>({label:ATTRIBUTES[attribute],skills:Object.entries(SKILLS).filter(([,config])=>config.attribute===attribute).map(([id,config])=>({id,...config,...system.skills[id],calculation:summary.skillDetails[id],abbreviation:{strength:"FOR",dexterity:"DES",wisdom:"SAB",presence:"PRE",will:"VON"}[attribute]}))})):[],
+      skills:system.skills?Object.entries(SKILLS).map(([id,config])=>({id,...config,...system.skills[id],attribute:skillAttribute(id,system.skills[id])})):[],
+      skillGroups:system.skills?['strength','dexterity','constitution','will','wisdom','presence'].map(attribute=>({attribute,label:ATTRIBUTES[attribute],abbreviation:{strength:"FOR",dexterity:"DES",constitution:"CON",wisdom:"SAB",presence:"PRE",will:"VON"}[attribute],skills:Object.entries(SKILLS).filter(([id])=>skillAttribute(id,system.skills[id])===attribute).map(([id,config])=>({id,...config,...system.skills[id],attribute,calculation:summary.skillDetails[id],abbreviation:{strength:"FOR",dexterity:"DES",constitution:"CON",wisdom:"SAB",presence:"PRE",will:"VON"}[attribute]}))})).filter(group=>group.skills.length>0):[],
       checklist: this.actor.type==="ship"?[]:creationChecklist(system),
       inventoryGroups:groupList(["weapon","equipment"]),featureGroups:groupList(["feature","style","species","background","personalization","legendary"]),techniqueGroups:groupList(["technique","auxiliary"]),trainingGroups:groupList(["training"]),professionGroups:groupList(["profession"]),powerGroups:groupList(["hakiTalent"]),fruitGroups:groupList(["fruit"]),
       effects:[...(this.actor.allApplicableEffects?.()??this.actor.effects??[])].map(effect=>({id:effect.id,uuid:effect.uuid,name:effect.name,img:effect.img,disabled:effect.disabled,active:effect.active,editable:effect.isOwner,status:effect.disabled?"Desativado":effect.isSuppressed?"Suprimido / expirado":"Ativo",origin:effect.parent!==this.actor?effect.parent.name:null,duration:effect.isTemporary?effect.duration?.label??"":"Sem duração fixa"})),
@@ -567,10 +567,7 @@ export class OPRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       const props=weaponProperties(this.item);
       const flags=weaponPropertyFlags(this.item);
       const currentType=resolveWeaponTypeValue(this.item);
-      const typeOptions=[
-        ...WEAPON_TYPE_OPTIONS,
-        ...(currentType==='corporal'?[{value:'corporal',label:'Corporal / Estilo de Combate',category:'corporal',ranged:false}]:[])
-      ].map(opt=>({...opt,selected:opt.value===currentType}));
+      const typeOptions=WEAPON_TYPE_OPTIONS.map(opt=>({...opt,selected:opt.value===currentType}));
       const currentProf=resolveWeaponProficiencyValue(this.item);
       const actorProfState=this.item.actor?weaponProficient(this.item.actor,this.item):null;
       const proficiencyOptions=WEAPON_PROFICIENCY_OPTIONS.map(opt=>({...opt,selected:opt.value===currentProf}));
@@ -650,7 +647,7 @@ export class OPRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         flags[entry.key]=data.weaponProp!==undefined?Boolean(data.weaponProp?.[entry.key]):Boolean(prevFlags[entry.key]);
       }
       if(data.weaponTypeSelect!==undefined){
-        const typeSpec=[...WEAPON_TYPE_OPTIONS,{value:'corporal',category:'corporal',ranged:false}].find(opt=>opt.value===data.weaponTypeSelect);
+        const typeSpec=[...WEAPON_TYPE_OPTIONS,{value:'corporal',category:'unarmed',ranged:false}].find(opt=>opt.value===data.weaponTypeSelect);
         const existingTags=(current.tags??[]).filter(t=>!t.startsWith('weaponCategory:'));
         data.system.tags=typeSpec?.category?[...existingTags,`weaponCategory:${typeSpec.category}`]:existingTags;
         if(typeSpec){

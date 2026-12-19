@@ -86,8 +86,12 @@ export function activityFor(item,variantId=null,swordsman={}) {
   const ammo=resolveAmmunitionItem(item.actor,source,item);
   if(item.type==='weapon'&&resolution.kind==='attack'&&ammo?.system.ammunitionDamage){activity={...activity,damageFormula:ammo.system.ammunitionDamage};resolution={...resolution,damageType:ammo.system.ammunitionType};}
   if(item.type==='weapon'&&resolution.kind==='attack'){
+    const props=weaponProperties(item);
     const resolvedAttr=blacklegKick(item)&&item.actor?.system?blacklegPrimary(item.actor.system):resolveWeaponAttribute(item,item.actor);
     activity={...activity,attribute:resolvedAttr};
+    if(item.actor?.system&&props.unarmed&&(item.system.identifier==='ataque-desarmado'||['1',''].includes(String(activity.damageFormula??'').trim()))){
+      activity={...activity,damageFormula:item.actor.system.combat?.unarmedDamage??activity.damageFormula};
+    }
   }
   ({activity,resolution}=karateActivity(item,activity,resolution,variant?.id));
   ({activity,resolution}=swordsmanActivity(item,activity,resolution,swordsman));

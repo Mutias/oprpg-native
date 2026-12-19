@@ -323,7 +323,8 @@ export const BLACKLEG_CATALOG = [
       "contentVersion": "exclusivos-2.1-blackleg-1",
       "source": "Estilos de Combate Exclusivos 2.1 · Black Leg, pp.1–6",
       "tags": [
-        "style:black-leg"
+        "style:black-leg",
+        "weaponCategory:unarmed"
       ],
       "levelRequirement": 1,
       "description": "<p>Ataque comum corpo a corpo desarmado com as pernas. Usa o atributo primário escolhido na aquisição do estilo. O dado básico respeita Corpo de Guerreiro e a configuração de ataque desarmado da ficha.</p>",

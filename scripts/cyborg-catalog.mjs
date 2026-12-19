@@ -2581,7 +2581,8 @@ export const CYBORG_CATALOG = [
       "contentVersion": "2.1-cyborg-1",
       "rulesReviewed": true,
       "tags": [
-        "style:ciborgue"
+        "style:ciborgue",
+        "weaponCategory:unarmed"
       ],
       "description": "<p>Ataque desarmado. Strong Hammer, Giga-Strong e Hard Armor ajustam o dado quando ativos.</p>",
       "activity": {

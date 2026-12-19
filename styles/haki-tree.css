@@ -2,19 +2,19 @@
 .oprpg-native.op-haki-tree{max-width:calc(100vw - 32px);max-height:calc(100vh - 48px);background:#211a18;color:#f1e5d6;border:1px solid #a7844c;}
 .oprpg-native.op-haki-tree .window-content{container:op-window/inline-size;padding:12px;overflow:auto;background:#211a18;}
 .op-reference .op-inline-haki{height:auto;min-width:0;margin-bottom:14px;}
-.oprpg-native [data-haki-tree]{--haki-position:center top;--haki-art:url('../assets/haki/haki-armament.png');--haki-shade:linear-gradient(180deg,#17080888,#1c0e0eb8);--haki-accent:#a72c2b;--haki-bright:#ee7370;--haki-deep:#391919;--haki-tint:#f7e3d9;container:haki/inline-size;padding:16px;background:var(--haki-deep);color:#f1e5d6;font:14px/1.45 OPRoboto,Arial,sans-serif;}
-.oprpg-native [data-haki-focus=observation]{--haki-art:url('../assets/haki/haki-observation.png');--haki-shade:linear-gradient(180deg,#06101a88,#0a121db8);--haki-accent:#17688f;--haki-bright:#65c9ef;--haki-deep:#122c3b;--haki-tint:#e0eef4;}
-.oprpg-native [data-haki-focus=king]{--haki-position:center top;--haki-art:url('../assets/haki/haki-king.png');--haki-shade:linear-gradient(180deg,#130b1d88,#160d20b8);--haki-accent:#8141a0;--haki-bright:#d69cf3;--haki-deep:#2e1c3d;--haki-tint:#f0e5f6;}
+.oprpg-native [data-haki-tree]{--haki-position:28% 22%;--haki-art:url('../assets/haki/haki-armament.png');--haki-shade:linear-gradient(180deg,#17080888,#1c0e0eb8);--haki-accent:#a72c2b;--haki-bright:#ee7370;--haki-deep:#391919;--haki-tint:#f7e3d9;container:haki/inline-size;padding:16px;background:var(--haki-deep);color:#f1e5d6;font:14px/1.45 OPRoboto,Arial,sans-serif;}
+.oprpg-native [data-haki-focus=observation]{--haki-position:78% 26%;--haki-art:url('../assets/haki/haki-observation.png');--haki-shade:linear-gradient(180deg,#06101a88,#0a121db8);--haki-accent:#17688f;--haki-bright:#65c9ef;--haki-deep:#122c3b;--haki-tint:#e0eef4;}
+.oprpg-native [data-haki-focus=king]{--haki-position:24% 18%;--haki-art:url('../assets/haki/haki-king.png');--haki-shade:linear-gradient(180deg,#130b1d88,#160d20b8);--haki-accent:#8141a0;--haki-bright:#d69cf3;--haki-deep:#2e1c3d;--haki-tint:#f0e5f6;}
 .oprpg-native [data-haki-tree] *{box-sizing:border-box;}
 .oprpg-native [data-haki-tree] :is(h2,h3,p){margin:0;}
 .oprpg-native [data-haki-tree] button{font-family:OPRoboto,Arial,sans-serif;transition:none;cursor:pointer;}
 .oprpg-native [data-haki-tree] .op-haki-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
-.oprpg-native [data-haki-tree] .op-haki-tabs button{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:5px;min-height:94px;padding:16px 20px;border:1px solid #a58a64;border-radius:3px;background:#100c0b url('../ui/reference/haki-bands.png') left top/auto 300% no-repeat;color:#fff4e5;text-shadow:none;text-align:right;box-shadow:none;}
+.oprpg-native [data-haki-tree] .op-haki-tabs button{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:5px;min-height:94px;padding:16px 20px 16px clamp(72px,28%,118px);border:1px solid #a58a64;border-radius:3px;background-color:#0c0b0f;background-image:linear-gradient(90deg,rgba(12,11,15,.04) 0,rgba(12,11,15,.04) 104px,rgba(12,11,15,.56) 190px,rgba(12,11,15,.86) 390px,#0c0b0f 440px),url('../ui/reference/haki-bands.png');background-position:0 0,left top;background-size:100% 100%,auto 300%;background-repeat:no-repeat;color:#fff4e5;text-shadow:none;text-align:right;box-shadow:none;}
 .oprpg-native [data-haki-tree] .op-haki-tabs strong{font:700 18px OPSlab,Georgia,serif;color:inherit;}
 .oprpg-native [data-haki-tree] .op-haki-tabs small{font-size:12px;color:inherit;}
 .oprpg-native [data-haki-tree] [data-focus=armament]{--haki-choice:#ed7469;}
-.oprpg-native [data-haki-tree] .op-haki-tabs [data-focus=observation]{--haki-choice:#75cefa;background-position:left center;}
-.oprpg-native [data-haki-tree] .op-haki-tabs [data-focus=king]{--haki-choice:#d69cff;background-position:left bottom;}
+.oprpg-native [data-haki-tree] .op-haki-tabs [data-focus=observation]{--haki-choice:#75cefa;background-position:0 0,left center;}
+.oprpg-native [data-haki-tree] .op-haki-tabs [data-focus=king]{--haki-choice:#d69cff;background-position:0 0,left bottom;}
 .oprpg-native [data-haki-tree] .op-haki-tabs [aria-pressed=true]{outline:2px solid var(--haki-choice);outline-offset:3px;}
 .oprpg-native [data-haki-tree] .op-haki-overview{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:16px 0 12px;}
 .oprpg-native [data-haki-tree] .op-haki-overview h2{font:700 25px/1.25 OPSlab,Georgia,serif;color:#fff0dc;border:0;}
@@ -122,7 +122,7 @@
 }
 @container haki (max-width:650px){
  .oprpg-native [data-haki-tree] .op-haki-tabs{gap:8px;}
- .oprpg-native [data-haki-tree] .op-haki-tabs button{min-height:94px;padding:8px 5px;align-items:center;justify-content:flex-end;text-align:center;}
+ .oprpg-native [data-haki-tree] .op-haki-tabs button{min-height:94px;padding:8px 6px;align-items:center;justify-content:flex-end;text-align:center;background-image:linear-gradient(180deg,rgba(12,11,15,.06) 0%,rgba(12,11,15,.68) 58%,rgba(12,11,15,.92) 100%),url('../ui/reference/haki-bands.png');}
  .oprpg-native [data-haki-tree] .op-haki-tabs strong{font-size:12px;}
  .oprpg-native [data-haki-tree] .op-haki-tabs small{font-size:10px;}
  .oprpg-native [data-haki-tree] .op-haki-overview h2{font-size:18px;}
@@ -144,7 +144,7 @@
 /* The map gives orientation; its inspector gives unscaled reading and acquisition. */
 .oprpg-native [data-haki-tree]{padding:12px;}
 .oprpg-native [data-haki-tree] .op-haki-tabs{gap:8px;}
-.oprpg-native [data-haki-tree] .op-haki-tabs button{min-height:74px;padding:12px 16px;}
+.oprpg-native [data-haki-tree] .op-haki-tabs button{min-height:74px;padding:12px 16px 12px clamp(72px,28%,118px);}
 .oprpg-native [data-haki-tree] .op-haki-overview{margin:12px 0 8px;}
 .oprpg-native [data-haki-tree] .op-haki-overview h2{font-size:22px;}
 .oprpg-native [data-haki-tree] .op-haki-tools{flex-wrap:wrap;gap:8px;margin-bottom:10px;}

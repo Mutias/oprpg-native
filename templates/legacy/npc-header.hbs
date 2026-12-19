@@ -1,17 +1,23 @@
 <header class="op-npc-top op-npc-header">
   <div class="op-npc-portrait" style="--op-portrait-fit:{{portraitFit}}">
-    <img src="{{portraitImage}}" alt="{{actor.name}}" {{#if editable}}data-action="editImage" data-edit="{{#if tokenPortrait}}prototypeToken.texture.src{{else}}img{{/if}}"{{/if}}>
+    {{#if editable}}
+      <button type="button" class="unbutton op-npc-portrait-trigger" data-action="editPortrait" aria-label="Alterar {{#if tokenPortrait}}token{{else}}retrato{{/if}} de {{actor.name}}">
+        <img src="{{portraitImage}}" alt="{{#if tokenPortrait}}Token{{else}}Retrato{{/if}} de {{actor.name}}" width="96" height="96">
+      </button>
+    {{else}}
+      <img src="{{portraitImage}}" alt="{{#if tokenPortrait}}Token{{else}}Retrato{{/if}} de {{actor.name}}" width="96" height="96">
+    {{/if}}
     {{#if editable}}<button type="button" class="op-npc-portrait-mode" data-action="togglePortrait">{{#if tokenPortrait}}Ver Retrato{{else}}Ver Token{{/if}}</button>{{/if}}
   </div>
   <div class="op-entity-title-block">
     <div class="op-entity-name-row">
       <label class="sr-only" for="npc-name-{{actor.id}}">Nome do NPC ou Ameaça</label>
-      <input id="npc-name-{{actor.id}}" class="document-name" name="name" value="{{actor.name}}" {{#unless editable}}disabled{{/unless}}>
+      <input id="npc-name-{{actor.id}}" class="document-name" name="name" value="{{actor.name}}" autocomplete="off" {{#unless editable}}disabled{{/unless}}>
       {{#if system.vitalityState.dead}}<span class="op-status-pill is-danger"><i class="fa-solid fa-skull" aria-hidden="true"></i> Morto</span>{{/if}}
     </div>
     <div class="op-entity-badges">
       <span class="op-status-pill is-accent">{{#if system.classification}}{{system.classification}}{{else}}NPC / AMEAÇA{{/if}}{{#if system.sizeLabel}} · {{system.sizeLabel}}{{/if}}</span>
-      <span class="op-status-pill">XP {{system.rewardXP}}</span>
+      <span class="op-status-pill">XP {{npcSummary.formattedXP}}</span>
       <span class="op-status-pill">CD {{system.saveDifficulty}}</span>
       <span class="op-status-pill {{#if npcSummary.reactionAvailable}}is-good{{else}}is-warn{{/if}}">
         <i class="fa-solid fa-bolt" aria-hidden="true"></i>
@@ -22,15 +28,15 @@
       {{#each npcSummary.npcHaki.badges}}<span class="op-status-pill is-haki"><i class="fa-solid fa-fire" aria-hidden="true"></i> {{this}}</span>{{/each}}
     </div>
     {{#if editable}}
-    <details class="op-npc-header-edit">
+    <details class="op-npc-header-edit" data-sync="npc-header-edit">
       <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Editar dados do bloco</summary>
       <div class="op-npc-header-meta">
-        <label>ND <input name="system.challenge" value="{{system.challenge}}"></label>
-        <label>XP <input type="number" min="0" name="system.rewardXP" value="{{system.rewardXP}}"></label>
-        <label>Proficiência <input type="number" min="0" name="system.proficiencyOverride" value="{{system.proficiencyOverride}}"></label>
-        <label>CD do bloco <input type="number" min="0" name="system.saveDifficulty" value="{{system.saveDifficulty}}"></label>
-        <label>Classificação <input name="system.classification" value="{{system.classification}}" placeholder="Ex.: Tipo C, Comum"></label>
-        <label>Tamanho <input name="system.sizeLabel" value="{{system.sizeLabel}}" placeholder="Ex.: Médio"></label>
+        <label>ND <input name="system.challenge" value="{{system.challenge}}" autocomplete="off"></label>
+        <label>XP <input type="number" min="0" name="system.rewardXP" value="{{system.rewardXP}}" autocomplete="off"></label>
+        <label>Proficiência <input type="number" min="0" name="system.proficiencyOverride" value="{{system.proficiencyOverride}}" autocomplete="off"></label>
+        <label>CD do bloco <input type="number" min="0" name="system.saveDifficulty" value="{{system.saveDifficulty}}" autocomplete="off"></label>
+        <label>Classificação <input name="system.classification" value="{{system.classification}}" placeholder="Ex.: Tipo C, Comum…" autocomplete="off"></label>
+        <label>Tamanho <input name="system.sizeLabel" value="{{system.sizeLabel}}" placeholder="Ex.: Médio…" autocomplete="off"></label>
         <label class="op-checkbox"><input type="checkbox" name="system.vitalityState.dead" {{#if system.vitalityState.dead}}checked{{/if}}> Morto</label>
       </div>
     </details>

@@ -1,0 +1,28 @@
+<header class="op-gl-top">
+  <span class="op-gl-brand" aria-hidden="true" title="Diário de Bordo · Grand Line">
+    <img class="op-gl-brand-compass" src="systems/oprpg-native/ui/grandline/assets/chapeu_palha.png" alt="" width="26" height="18">
+  </span>
+  <nav aria-label="Seções da ficha" class="op-gl-nav">
+    {{#each glMainTabs}}
+    <button type="button" data-action="selectTab" data-tab="{{id}}" data-priority="{{priority}}" aria-pressed="{{active}}" class="unbutton op-gl-nav-btn" title="{{label}}">
+      <i class="{{icon}}" aria-hidden="true"></i>
+      <span>{{label}}</span>
+    </button>
+    {{/each}}
+  </nav>
+  <details class="op-gl-more">
+    <summary aria-label="Outras seções da ficha" title="Mais seções"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i><span>Mais</span></summary>
+    <div class="op-gl-more-menu">
+      <div class="op-gl-more-overflow">
+        {{#each glOverflowTabs}}<button type="button" data-action="selectTab" data-tab="{{id}}" aria-pressed="{{active}}" class="unbutton"><i class="{{icon}}" aria-hidden="true"></i><span>{{label}}</span></button>{{/each}}
+      </div>
+      {{#each referenceMoreTabs}}<button type="button" data-action="selectTab" data-tab="{{id}}" aria-pressed="{{active}}" class="unbutton">{{label}}</button>{{/each}}
+      <button type="button" data-action="openProgression" class="unbutton" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-compass" aria-hidden="true"></i><span>Progressão e origens</span></button>
+    </div>
+  </details>
+  <div class="op-gl-top-actions">
+    <button type="button" data-action="openProgression" aria-label="Progressão e origens" title="Progressão e origens" class="unbutton" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i></button>
+    <button type="button" data-action="openHakiControls" aria-label="Controles de Haki" title="Controles de Haki" class="unbutton"><i class="fa-solid fa-bolt" aria-hidden="true"></i></button>
+    <button type="button" data-action="openSheetConfiguration" aria-label="Configurações da ficha" title="Configurações da ficha" class="unbutton"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+  </div>
+</header>

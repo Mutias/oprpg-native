@@ -1,4 +1,4 @@
-# One Piece RPG — v1.2.1 (Foundry VTT V14)
+# One Piece RPG — v1.3.0 (Foundry VTT V14)
 
 Sistema completo e independente de **One Piece RPG** para **Foundry VTT V14** (`id: oprpg-native`, compatível e verificado na versão `14.367`). Construído sem dependências externas de outros sistemas, reunindo fichas de **Personagem**, **NPC/Ameaça** e **Navio**, árvore interativa de **Haki**, subsistema completo de **Akuma no Mi**, **HUD de Combate Náutica**, **Chat Card Náutico** e compêndios organizados do **Livro do Jogador 2.1** e **Manual dos Inimigos**.
 
@@ -9,6 +9,7 @@ Sistema completo e independente de **One Piece RPG** para **Foundry VTT V14** (`
 - **Estilos de Combate (14 completos, níveis 1–20):** Atirador, Aventureiro, Black Leg, Brutamontes, Carateca Homem-Peixe, Ciborgue, Espadachim, Espadachim Revisado, Guerrilheiro, Lutador, Ninja, Okama Kenpo, Rokushiki e Samurai — com painéis táticos dedicados, atribuição de bônus nas rolagens e retratos por estilo.
 - **Árvore Interativa de Haki (Armamento, Observação e Rei):** 40 talentos oficiais com ícones exclusivos, pré-requisitos fiéis ao livro, controle de estágios (**Latente**, **Inexperiente**, **Treinado**, **Perito**), reserva comum, PA adicionais e reservas exclusivas por fonte.
 - **Akuma no Mi Completa:** categorias Paramecia, Zoan (Normal, Ancestral e Mítica) e Logia, editor de Traços Zoan com pesquisa, **21 Zoan Points**, Despertar com bônus em atributos/PV/PP e troca de imagem nativa da fruta.
+- **Duas Fichas de Personagem Selecionáveis (Diário de Bordo · Grand Line como padrão):** a nova ficha temática **Diário de Bordo · Grand Line** (`GrandLineActorSheet`) é o layout padrão para personagens, mantendo a **Ficha Clássica** (`ReferenceActorSheet`) disponível no seletor de fichas do Foundry VTT.
 - **Progressão Guiada & Criação de Ficha:** fluxo completo começando em Singularidades e Defeitos (70 opções), Raças (com variações e mestiçagem), Antecedentes, Profissões (70 ícones), Maestrias, Treinamentos em Cartas (54 treinos) e reversão segura de níveis e escolhas.
 - **HUD de Combate Náutica & Chat Card Compacto:** barra tática dividida em **Ação**, **Ação Bônus**, **Reação**, **Ação Poderosa** e **Especial**; contador de movimento em quadrados; rolagem Normal/Vantagem/Desvantagem direto no chat com aplicação direta de dano (`1× / ½ / ¼ → Total → Aplicar`) e salvaguardas clicáveis.
 - **Navios & NPCs Simplificados:** ficha de navio com tripulação e compartimentos (Cap. 13) e **74 criaturas oficiais** do Manual dos Inimigos configuradas com leitura rápida em pergaminho, tokens dedicados e Haki de NPCs.
@@ -37,6 +38,36 @@ Sempre que uma nova release for publicada no GitHub, basta clicar em **Update** 
 3. Selecione o arquivo `.json`, confira os dados na prévia e confirme. A forma alternativa aparece como outra atividade do mesmo item.
 
 A importação usa o atributo principal configurado na ficha para a jogada de ataque e para calcular a CD da técnica. Cada salvaguarda continua usando o atributo indicado no Ateliê, e a prévia sinaliza efeitos que exigem resolução manual pela mesa.
+
+---
+
+## Novidades da Versão 1.3.0
+
+### 1. Nova Ficha Padrão — Diário de Bordo · Grand Line (`GrandLineActorSheet`)
+- **Definida como ficha padrão de personagens (`makeDefault: true`):** visual náutico completo em pergaminho, cartaz de **Procurado**, molduras e botões em resolução nativa (`ui/grandline/`). A **Ficha Clássica** (`ReferenceActorSheet`) permanece intacta como alternativa no seletor de fichas.
+- **Progressão Guiada & Criação de Ficha:** fluxo completo começando em Singularidades e Defeitos (70 opções), Raças (com variações e mestiçagem), Antecedentes, Profissões (70 ícones), Maestrias, Treinamentos em Cartas (54 treinos) e botão de acesso rápido a **Progressão e Origens** em ambas as fichas.
+
+### 2. Cards de Atributos & Salvaguardas "Brasão Imperial"
+- **Novo design em SVG unificado** para as duas fichas (`Grand Line` e `Clássica`), com botões de salvaguarda amplos e destaque visual imediato para salvaguardas proficientes.
+
+### 3. Novo Resumo & Seção Editável "Proficiências e Resistências"
+- **Resumo reorganizado na Ficha 2:** removidos os blocos duplicados (**Técnicas**, **Equipamento** e faixa de **Haki** — todos acessíveis pelas abas superiores). **Perícias** ocupa a coluna esquerda inteira e **Proficiências & Origens** fica na coluna direita (sem a onda decorativa).
+- **5 linhas integradas às regras reais e editáveis via checklist:**
+  - **Armas:** categorias e grupos + **33 armas** do catálogo + campo personalizado, integradas ao bônus de proficiência nos ataques (`weaponProficient`).
+  - **Resistências:** **12 tipos de dano** + fontes automáticas de Haki, Akuma no Mi, Estilo, Maestria e regras ativas.
+  - **Imunidades:** **12 tipos de dano** + **23 condições** + **Surpreso**, com remoção e bloqueio automático de condições em combate.
+  - **Ferramentas:** detecção automática das **20 ferramentas de profissão** do Livro do Jogador 2.1 + **10 kits comuns** + campo personalizado.
+  - **Sentidos:** **7 sentidos com alcance em metros** (selecionável/digitável com sugestões rápidas de 1,5 m a 60 m) + **3 sentidos aguçados** + integração automática com Haki, Zoan, Maestria e Ciborgue (prevalece o maior alcance).
+
+### 4. Configurações Avançadas de Perícias
+- Modal **Configurar Perícia** reorganizado em duas abas (**Geral e Passiva** e **Atributo da Perícia**):
+  - Permite **trocar o atributo** usado por qualquer perícia (entre os 6 atributos, incluindo **Constituição**), refletindo na ficha, nas rolagens, nos agrupamentos e na HUD de Combate.
+  - Novo campo **Bônus na Perícia Passiva**, somado automaticamente ao valor passivo (`10 + total + bônus passivo`).
+
+### 5. Combate Desarmado, Regras e Auditoria Visual
+- **Tipo de arma Desarmado & item automático `Ataque Desarmado`:** concedido ao adquirir *Corpo de Guerreiro*, *Guerreiro Treinado* ou *Zoan Points*, integrado com **Armas Marciais** e **Quebrador de Regras**; removido o item legado *Corporal Rokushiki*.
+- **Correções:** seleção de profissão inicial corrigida na criação de ficha e imagens das **Auras Bestiais** do Espadachim restauradas.
+- **Auditoria de UX/UI e Acessibilidade:** melhorias de contraste, enquadramento dos banners de classe e revisão completa nas fichas de Personagem e NPC.
 
 ---
 

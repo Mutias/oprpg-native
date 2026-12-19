@@ -6,7 +6,35 @@ import {COMMON_ACTIONS,performCommonAction,recordMovement,trackMovement,correctC
 import {movementSpeeds,movementCounter} from './mechanics.mjs';
 import {combatContext} from './combat-rules.mjs';
 import {DAMAGE_TYPES} from './engine.mjs';
+import {
+  CONDITION_IMMUNITY_MAP,
+  WEAPON_CATEGORIES,
+  WEAPON_CATALOG_GROUPS,
+  PROFESSION_TOOL_PROFICIENCIES,
+  COMMON_TOOL_PROFICIENCIES,
+  RANGED_SENSES,
+  KEEN_SENSES,
+  SENSE_METER_PRESETS,
+  formatMeters,
+  normalizeProficiencyKey,
+  collectProficiencyAndResistanceData
+} from './proficiency-traits.mjs';
+const ptBR=new Intl.Collator('pt-BR',{sensitivity:'base',numeric:true});
 const esc=value=>foundry.utils.escapeHTML(String(value??''));
+const sortedEntries=map=>Object.entries(map).sort((a,b)=>ptBR.compare(a[1],b[1]));
+function renderAutoNotice(entries){
+  if(!entries?.length)return '';
+  return `<div class="op-checklist-auto"><strong>Concedidas automaticamente:</strong> ${entries.map(e=>esc(e.text)).join(' · ')}</div>`;
+}
+function renderChecklistItem({name,value,label,checked,autoEntry,isManual}){
+  const isAuto=Boolean(autoEntry);
+  const disabled=isAuto&&!isManual?'disabled':'';
+  const badge=isAuto?`<span class="op-checklist-badge" title="${esc(`Concedido por: ${autoEntry.sources.join(', ')}`)}">Auto</span>`:'';
+  return `<label class="op-checkbox"><input type="checkbox" name="${esc(name)}" value="${esc(value)}" ${checked||isAuto?'checked':''} ${disabled}><span>${esc(label)}${badge}</span></label>`;
+}
+function parseCustomEntries(raw){
+  return String(raw??'').split(/[,;\n]+/).map(part=>part.trim()).filter(Boolean);
+}
 const prompt=options=>nativePrompt({...options,classes:['oprpg-native','op-dialog','op-flow'],position:{width:640}});
 const guarded=handler=>async function(...args){try{return await handler.apply(this,args);}catch(error){console.error('OP RPG',error);ui.notifications.error(error.message);}};
 const modes={distance:'Caminhada',swimming:'Natação',climbing:'Escalada',flying:'Voo'};
@@ -68,10 +96,193 @@ export const expandedConfigurationActions={
       else ui.notifications.info(`${plan.remaining} m restantes nesse modo.`);
     }
   }),
+  configureProficienciesSection:guarded(async function(_event,target){
+    if(!this.actor.isOwner)throw new Error('Sem permissão.');
+    const section=target?.dataset?.section;
+    const data=collectProficiencyAndResistanceData(this.actor);
+    const widePrompt=options=>nativePrompt({...options,classes:['oprpg-native','op-dialog','op-flow'],position:{width:680}});
+
+    if(section==='weapons'){
+      const cat=data.weapons;
+      const knownKeys=new Set([...WEAPON_CATEGORIES,...WEAPON_CATALOG_GROUPS.flatMap(g=>g.items)].map(normalizeProficiencyKey));
+      const customInitial=cat.manualList.filter(v=>!knownKeys.has(normalizeProficiencyKey(v))).join(', ');
+      const autoEntries=[...cat.autoMap.values()].map(e=>({label:e.label,text:e.sources.length?`${e.label} (${e.sources.join(', ')})`:e.label})).sort((a,b)=>ptBR.compare(a.label,b.label));
+      const renderWeapon=label=>{
+        const key=normalizeProficiencyKey(label);
+        const isManual=cat.manualSet.has(key);
+        return renderChecklistItem({name:'weapon',value:label,label,checked:isManual,autoEntry:cat.autoMap.get(key),isManual});
+      };
+      const content=`${renderAutoNotice(autoEntries)}
+        <fieldset class="op-choice"><legend>Categorias e grupos</legend><div class="op-checklist-grid">${WEAPON_CATEGORIES.map(renderWeapon).join('')}</div></fieldset>
+        <fieldset class="op-choice"><legend>Armas específicas</legend><div class="op-checklist-scroll">${WEAPON_CATALOG_GROUPS.map(g=>`<h4 class="op-checklist-subhead">${esc(g.label)}</h4><div class="op-checklist-grid op-checklist-grid--three">${g.items.map(renderWeapon).join('')}</div>`).join('')}</div></fieldset>
+        <label>Outras armas personalizadas (separadas por vírgula)<input name="customWeapons" value="${esc(customInitial)}" placeholder="Ex.: Espada Longa, Lança Especial"></label>
+        <p class="op-hint">Armas e categorias marcadas aqui são salvas na ficha e concedem bônus de proficiência nos ataques.</p>`;
+      const choice=await widePrompt({window:{title:'Proficiências · Armas'},content,ok:{label:'Salvar',callback:(_e,_b,app)=>{
+        const form=app.element.querySelector('form');
+        const checked=[...form.querySelectorAll('input[name="weapon"]:checked:not(:disabled)')].map(el=>el.value);
+        const custom=parseCustomEntries(form.elements.customWeapons?.value);
+        const seen=new Set(),merged=[];
+        for(const v of [...checked,...custom]){const k=normalizeProficiencyKey(v);if(k&&!seen.has(k)){seen.add(k);merged.push(v);}}
+        return {'system.referenceTraits.weapons':merged};
+      }}});
+      if(choice)await this.actor.update(choice);
+      return;
+    }
+
+    if(section==='tools'){
+      const cat=data.tools;
+      const knownKeys=new Set([...PROFESSION_TOOL_PROFICIENCIES,...COMMON_TOOL_PROFICIENCIES].map(normalizeProficiencyKey));
+      const customInitial=cat.manualList.filter(v=>!knownKeys.has(normalizeProficiencyKey(v))).join(', ');
+      const autoEntries=[...cat.autoMap.values()].map(e=>({label:e.label,text:e.sources.length?`${e.label} (${e.sources.join(', ')})`:e.label})).sort((a,b)=>ptBR.compare(a.label,b.label));
+      const renderTool=label=>{
+        const key=normalizeProficiencyKey(label);
+        const isManual=cat.manualSet.has(key);
+        return renderChecklistItem({name:'tool',value:label,label,checked:isManual,autoEntry:cat.autoMap.get(key),isManual});
+      };
+      const content=`${renderAutoNotice(autoEntries)}
+        <fieldset class="op-choice"><legend>Ferramentas de profissão</legend><div class="op-checklist-scroll"><div class="op-checklist-grid">${PROFESSION_TOOL_PROFICIENCIES.map(renderTool).join('')}</div></div></fieldset>
+        <fieldset class="op-choice"><legend>Kits e instrumentos comuns</legend><div class="op-checklist-grid">${COMMON_TOOL_PROFICIENCIES.map(renderTool).join('')}</div></fieldset>
+        <label>Outras ferramentas personalizadas (separadas por vírgula)<input name="customTools" value="${esc(customInitial)}" placeholder="Ex.: Ferramentas de Cartógrafo"></label>
+        <p class="op-hint">As ferramentas das profissões aprendidas são marcadas automaticamente.</p>`;
+      const choice=await widePrompt({window:{title:'Proficiências · Ferramentas'},content,ok:{label:'Salvar',callback:(_e,_b,app)=>{
+        const form=app.element.querySelector('form');
+        const checked=[...form.querySelectorAll('input[name="tool"]:checked:not(:disabled)')].map(el=>el.value);
+        const custom=parseCustomEntries(form.elements.customTools?.value);
+        const seen=new Set(),merged=[];
+        for(const v of [...checked,...custom]){const k=normalizeProficiencyKey(v);if(k&&!seen.has(k)){seen.add(k);merged.push(v);}}
+        return {'system.referenceTraits.tools':merged};
+      }}});
+      if(choice)await this.actor.update(choice);
+      return;
+    }
+
+    if(section==='resistances'){
+      const cat=data.resistances;
+      const autoEntries=[...cat.autoMap.values()].map(e=>({label:e.label,text:e.sources.length?`${e.label} (${e.sources.join(', ')})`:e.label})).sort((a,b)=>ptBR.compare(a.label,b.label));
+      const content=`${renderAutoNotice(autoEntries)}
+        <fieldset class="op-choice"><legend>Resistências a tipos de dano</legend><div class="op-checklist-grid op-checklist-grid--three">${sortedEntries(DAMAGE_TYPES).map(([id,label])=>{
+          const isManual=cat.manualSet.has(id);
+          return renderChecklistItem({name:'resistance',value:id,label,checked:isManual,autoEntry:cat.autoMap.get(id),isManual});
+        }).join('')}</div></fieldset>
+        <p class="op-hint">Resistências marcadas aqui reduzem o dano recebido automaticamente no combate.</p>`;
+      const choice=await widePrompt({window:{title:'Resistências a Dano'},content,ok:{label:'Salvar',callback:(_e,_b,app)=>{
+        const form=app.element.querySelector('form');
+        const checked=[...form.querySelectorAll('input[name="resistance"]:checked:not(:disabled)')].map(el=>el.value);
+        return {'system.damageMitigation.resistances':[...new Set(checked)]};
+      }}});
+      if(choice)await this.actor.update(choice);
+      return;
+    }
+
+    if(section==='immunities'){
+      const dmg=data.damageImmunities;
+      const cond=data.conditionImmunities;
+      const autoEntries=[
+        ...[...dmg.autoMap.values()].map(e=>({label:e.label,text:e.sources.length?`${e.label} (${e.sources.join(', ')})`:e.label})),
+        ...[...cond.autoMap.values()].map(e=>({label:e.label,text:e.sources.length?`${e.label} (${e.sources.join(', ')})`:e.label}))
+      ].sort((a,b)=>ptBR.compare(a.label,b.label));
+      const content=`${renderAutoNotice(autoEntries)}
+        <fieldset class="op-choice"><legend>Imunidades a tipos de dano</legend><div class="op-checklist-grid op-checklist-grid--three">${sortedEntries(DAMAGE_TYPES).map(([id,label])=>{
+          const isManual=dmg.manualSet.has(id);
+          return renderChecklistItem({name:'dmgImmunity',value:id,label,checked:isManual,autoEntry:dmg.autoMap.get(id),isManual});
+        }).join('')}</div></fieldset>
+        <fieldset class="op-choice"><legend>Imunidades a condições</legend><div class="op-checklist-scroll"><div class="op-checklist-grid op-checklist-grid--three">${sortedEntries(CONDITION_IMMUNITY_MAP).map(([id,label])=>{
+          const isManual=cond.manualSet.has(id);
+          return renderChecklistItem({name:'condImmunity',value:id,label,checked:isManual,autoEntry:cond.autoMap.get(id),isManual});
+        }).join('')}</div></div></fieldset>
+        <p class="op-hint">Imunidades marcadas aqui anulam o dano e bloqueiam a aplicação automática das condições correspondentes.</p>`;
+      const choice=await widePrompt({window:{title:'Imunidades · Dano e Condições'},content,ok:{label:'Salvar',callback:(_e,_b,app)=>{
+        const form=app.element.querySelector('form');
+        const damage=[...form.querySelectorAll('input[name="dmgImmunity"]:checked:not(:disabled)')].map(el=>el.value);
+        const conditions=[...form.querySelectorAll('input[name="condImmunity"]:checked:not(:disabled)')].map(el=>el.value);
+        return {'system.damageMitigation.immunities':[...new Set(damage)],'system.damageMitigation.conditionImmunities':[...new Set(conditions)]};
+      }}});
+      if(choice)await this.actor.update(choice);
+      return;
+    }
+
+    if(section==='senses'){
+      const s=data.senses;
+      const autoEntries=[
+        ...RANGED_SENSES.filter(def=>s.autoRanged.has(def.id)).map(def=>{
+          const entry=s.autoRanged.get(def.id);
+          return {label:def.label,text:`${def.label} ${formatMeters(entry.meters)} (${entry.sources.join(', ')})`};
+        }),
+        ...KEEN_SENSES.filter(def=>s.autoKeen.has(def.id)).map(def=>{
+          const entry=s.autoKeen.get(def.id);
+          return {label:def.label,text:`${def.label} (${entry.sources.join(', ')})`};
+        })
+      ].sort((a,b)=>ptBR.compare(a.label,b.label));
+      const meterOptions=SENSE_METER_PRESETS.map(v=>`<option value="${v}">${esc(formatMeters(v))}</option>`).join('');
+      const rangedRows=RANGED_SENSES.map(def=>{
+        const manualVal=Number(s.manualConfig[def.id]??0)||0;
+        const autoEntry=s.autoRanged.get(def.id);
+        const checked=manualVal>0;
+        const badge=autoEntry?`<span class="op-checklist-badge" title="${esc(`Concedido por: ${autoEntry.sources.join(', ')}`)}">Auto: ${esc(formatMeters(autoEntry.meters))}</span>`:'';
+        return `<div class="op-sense-row">
+          <label class="op-checkbox"><input type="checkbox" name="senseEnabled-${def.id}" data-sense-toggle="${def.id}" data-default-meters="${def.defaultMeters}" ${checked?'checked':''}><span>${esc(def.label)}${badge}</span></label>
+          <div class="op-sense-meters"><input type="number" name="senseMeters-${def.id}" data-sense-meters="${def.id}" list="op-sense-meters" min="0" step="0.5" value="${checked?manualVal:''}" placeholder="${autoEntry?autoEntry.meters:def.defaultMeters}" ${checked?'':'disabled'}><span>m</span></div>
+        </div>`;
+      }).join('');
+      const keenItems=KEEN_SENSES.map(def=>{
+        const isManual=Boolean(s.manualConfig[def.id]);
+        return renderChecklistItem({name:`senseKeen-${def.id}`,value:'1',label:def.label,checked:isManual,autoEntry:s.autoKeen.get(def.id),isManual});
+      }).join('');
+      const content=`${renderAutoNotice(autoEntries)}
+        <datalist id="op-sense-meters">${meterOptions}</datalist>
+        <fieldset class="op-choice"><legend>Sentidos com alcance (em metros)</legend><div class="op-sense-list">${rangedRows}</div></fieldset>
+        <fieldset class="op-choice"><legend>Sentidos aguçados</legend><div class="op-checklist-grid op-checklist-grid--three">${keenItems}</div></fieldset>
+        <label>Outros sentidos / anotações (opcional)<input name="customSenses" value="${esc(s.customText)}" placeholder="Ex.: Sentir vibrações na água 30 m"></label>
+        <p class="op-hint">Quando um sentido automático e um manual estiverem ativos, o maior alcance prevalece.</p>`;
+      const choice=await widePrompt({
+        window:{title:'Sentidos'},
+        content,
+        render:(_e,app)=>{
+          for(const toggle of app.element.querySelectorAll('[data-sense-toggle]')){
+            const id=toggle.dataset.senseToggle;
+            const input=app.element.querySelector(`[data-sense-meters="${id}"]`);
+            if(!input)continue;
+            toggle.addEventListener('change',()=>{
+              input.disabled=!toggle.checked;
+              if(toggle.checked){
+                if(!input.value||Number(input.value)<=0)input.value=toggle.dataset.defaultMeters;
+                input.focus();
+                input.select?.();
+              }else{
+                input.value='';
+              }
+            });
+          }
+        },
+        ok:{label:'Salvar',callback:(_e,_b,app)=>{
+          const form=app.element.querySelector('form');
+          const sensesConfig={};
+          for(const def of RANGED_SENSES){
+            const enabled=Boolean(form.elements.namedItem(`senseEnabled-${def.id}`)?.checked);
+            const rawVal=form.elements.namedItem(`senseMeters-${def.id}`)?.value;
+            sensesConfig[def.id]=enabled?Math.max(0,Number(rawVal||def.defaultMeters)||0):0;
+          }
+          for(const def of KEEN_SENSES){
+            const el=form.elements.namedItem(`senseKeen-${def.id}`);
+            sensesConfig[def.id]=Boolean(el?.checked&&!el.disabled);
+          }
+          return {
+            'system.referenceTraits.sensesConfig':sensesConfig,
+            'system.referenceTraits.senses':form.elements.customSenses?.value.trim()??''
+          };
+        }}
+      });
+      if(choice)await this.actor.update(choice);
+      return;
+    }
+
+    throw new Error('Seção de proficiências inválida.');
+  }),
   configureMitigation:guarded(async function(){
     if(!this.actor.isOwner)throw new Error('Sem permissão.');
     const source=this.actor.toObject().system.damageMitigation;
-    const choice=await prompt({window:{title:'Defesas contra dano'},content:`<div class="op-three-col">${[['resistances','Resistências'],['vulnerabilities','Vulnerabilidades'],['immunities','Imunidades']].map(([key,label])=>`<fieldset class="op-choice"><legend>${label}</legend>${Object.entries(DAMAGE_TYPES).map(([id,name])=>`<label class="op-checkbox"><input name="${key}-${id}" type="checkbox" ${source[key].includes(id)?'checked':''}>${name}</label>`).join('')}</fieldset>`).join('')}</div>`,ok:{label:'Salvar',callback:(_e,_b,app)=>Object.fromEntries(Object.keys(source).map(key=>[`system.damageMitigation.${key}`,Object.keys(DAMAGE_TYPES).filter(id=>app.element.querySelector('form').elements.namedItem(`${key}-${id}`).checked)]))}});
+    const keys=['resistances','vulnerabilities','immunities'];
+    const choice=await prompt({window:{title:'Defesas contra dano'},content:`<div class="op-three-col">${[['resistances','Resistências'],['vulnerabilities','Vulnerabilidades'],['immunities','Imunidades']].map(([key,label])=>`<fieldset class="op-choice"><legend>${label}</legend>${Object.entries(DAMAGE_TYPES).map(([id,name])=>`<label class="op-checkbox"><input name="${key}-${id}" type="checkbox" ${(source[key]??[]).includes(id)?'checked':''}>${name}</label>`).join('')}</fieldset>`).join('')}</div>`,ok:{label:'Salvar',callback:(_e,_b,app)=>Object.fromEntries(keys.map(key=>[`system.damageMitigation.${key}`,Object.keys(DAMAGE_TYPES).filter(id=>app.element.querySelector('form').elements.namedItem(`${key}-${id}`).checked)]))}});
     if(choice)await this.actor.update(choice);
   })
 };

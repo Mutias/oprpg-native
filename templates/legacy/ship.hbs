@@ -52,7 +52,7 @@
       </div>
       <span class="op-refsheet-bar" aria-hidden="true">
         <span class="op-refsheet-health-fill" style="width:{{navalSummary.hullPercent}}%"></span>
-        {{#if navalSummary.hasParallelHP}}<span class="op-ship-parallel-overlay" style="width:{{navalSummary.parallelPercent}}%" title="PV Paralelos: {{system.naval.parallelHP}}"></span>{{/if}}
+        {{#if navalSummary.hasParallelHP}}<span class="op-ship-parallel-overlay" style="transform:scaleX(calc({{navalSummary.parallelPercent}} / 100))" title="PV Paralelos: {{system.naval.parallelHP}}"></span>{{/if}}
       </span>
       <div class="op-ship-hull-actions" style="grid-column:1/-1;">
         <button type="button" data-action="shipQuickDamage" {{#unless canUse}}disabled{{/unless}}>Aplicar Dano</button>

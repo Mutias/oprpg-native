@@ -11,6 +11,41 @@ import {nativePrompt,navigationDialog} from './dialog-ui.mjs';
 import {ATTRIBUTES} from './rules.mjs';
 import {weaponProperties} from './weapon-mechanics.mjs';
 
+export function unarmedAttackItemData(actor=null){
+ const damageFormula=actor?.system?.combat?.unarmedDamage&&actor.system.combat.unarmedDamage!=='1'?actor.system.combat.unarmedDamage:'1d4';
+ return {
+  name:'Ataque Desarmado',
+  type:'weapon',
+  img:'icons/skills/melee/unarmed-punch-fist-yellow-red.webp',
+  system:{
+   identifier:'ataque-desarmado',
+   origin:'official',
+   rulesReviewed:true,
+   description:'<p>Ataque comum corpo a corpo desarmado. Escala automaticamente com o dano desarmado da ficha (como Corpo de Guerreiro, Points de Akuma no Mi e Quebrador de Regras).</p>',
+   tags:['weaponCategory:unarmed'],
+   equipment:{quantity:1,weight:0,price:0,equipped:true,consumable:false},
+   weapon:{combatRange:'melee',properties:[],expertiseId:'none',expertise:''},
+   activity:{activation:'action',attribute:'strength',proficiencyMode:'style',proficient:true,damageFormula,range:'Corpo a corpo · 1,5 m',duration:'Instantâneo'},
+   resolution:{kind:'attack',addAttributeToAttack:true,addAttributeToDamage:true,damageType:'bludgeoning'}
+  }
+ };
+}
+export function hasUnarmedDamageBoost(actor){
+ if(!actor||actor.type!=='character')return false;
+ if(basicAbility(actor,'corpo-de-guerreiro'))return true;
+ if([...(actor.items??[])].some(i=>i.type==='training'&&i.system?.identifier==='guerreiro-treinado'&&i.system?.training?.state==='learned'))return true;
+ if([...(actor.items??[])].some(i=>i.flags?.['oprpg-native']?.fruit?.kind==='point'&&['arm','kung-fu','tail'].includes(i.flags['oprpg-native'].fruit.id)))return true;
+ const fruit=actor.system?.fruit;
+ if(fruit?.awakened&&fruit.category==='zoan'&&fruit.subtype!=='mythical')return true;
+ return Boolean(actor.system?.combat?.unarmedDamage&&actor.system.combat.unarmedDamage!=='1');
+}
+export async function ensureUnarmedAttackItem(actor){
+ if(!actor||actor.type!=='character'||!actor.isOwner)return null;
+ const existing=[...(actor.items??[])].find(i=>i.type==='weapon'&&(i.system?.identifier==='ataque-desarmado'||String(i.name??'').trim().toLowerCase()==='ataque desarmado'));
+ if(existing)return existing;
+ const [created]=await actor.createEmbeddedDocuments('Item',[unarmedAttackItemData(actor)]);
+ return created??null;
+}
 const activeRuleBreakerPrompts=new Set();
 export function ruleBreakerTargetCount(actor){
  const item=basicAbility(actor,'quebrador-de-regras');
@@ -89,7 +124,7 @@ export async function configureBasicChoices(item,{promptFn=null}={}){
   const possible=Object.entries(options).filter(([key])=>!previousChoices.includes(key));
   if(!possible.length)return 'Todas as escolhas desta HB já foram aplicadas.';
   const attributeOptions=Object.entries(ATTRIBUTES).map(([key,label])=>`<option value="${key}">${label}</option>`).join('');
-  const meleeWeapons=[...actor.items].filter(i=>i.type==='weapon'&&!weaponProperties(i).ranged);
+  const meleeWeapons=[...actor.items].filter(i=>i.type==='weapon'&&!weaponProperties(i).ranged&&!weaponProperties(i).unarmed);
   const weapons=meleeWeapons.map(i=>`<option value="${foundry.utils.escapeHTML(i.system.identifier)}">${foundry.utils.escapeHTML(i.name)}</option>`).join('');
   const result=promptFn
    ? await promptFn({item,actor,level,limit,possible,meleeWeapons,previousChoices,options})
@@ -288,6 +323,7 @@ export async function synchronizeBasicAbilities(actors){
    for(const effect of item.effects){const current=effect.getFlag('oprpg-native','classAutomation'),expected=classEffectData({...source,actor})[0]?.flags['oprpg-native'].classAutomation;if(current&&expected){const missing=expected.parameters.filter(p=>!current.parameters.some(old=>old.key===p.key));if(missing.length)await effect.update({'flags.oprpg-native.classAutomation.parameters':[...current.parameters,...missing]});}}
   }
   if(!actor.getFlag('oprpg-native','basicDefenseAuto')&&(basicAbility(actor,'corpo-de-guerreiro')||basicAbility(actor,'defesa-ofensiva')))await actor.update({'system.defense.calculation':'auto','flags.oprpg-native.basicDefenseAuto':true});
+  if(hasUnarmedDamageBoost(actor))await ensureUnarmedAttackItem(actor);
   if(actor.getFlag('oprpg-native','basicAidPending'))await actorCommand(actor,()=>basicAidRecoilInside(actor));
  }
 }

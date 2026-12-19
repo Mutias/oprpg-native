@@ -1,0 +1,79 @@
+<section data-op-tab="details" class="op-gl-summary" aria-label="Resumo" {{#unless active.details}}hidden{{/unless}}>
+  <div class="op-gl-summary-grid">
+    <div class="op-gl-summary-col op-gl-summary-left">
+      <section class="op-gl-panel op-gl-skills">
+        <header class="op-gl-panel-head">
+          <h2><img class="op-gl-head-helm" src="systems/oprpg-native/ui/grandline/assets/timao_cabecalho.png" alt="" aria-hidden="true" width="20" height="20"> Perícias</h2>
+        </header>
+        <div class="op-gl-skills-scroll">
+          {{#each skillGroups}}
+          <details open data-sync="skill-group-{{@index}}" class="op-gl-skill-group">
+            <summary>{{abbreviation}} <small>({{label}})</small></summary>
+            <ul>
+              {{#each skills}}
+              <li>
+                {{#if @root.editable}}
+                <label class="op-gl-prof-box">
+                  <span class="sr-only">Proficiência em {{label}}</span>
+                  {{#if grantedProficiency}}
+                  <input type="checkbox" checked disabled data-derived="true" title="Concedida pela origem">
+                  {{else}}
+                  <input type="checkbox" name="system.skills.{{id}}.proficient" {{#if manualProficient}}checked{{/if}} {{#unless @root.editable}}disabled{{/unless}}>
+                  {{/if}}
+                </label>
+                {{else}}
+                <img class="op-gl-prof-img" src="systems/oprpg-native/ui/grandline/assets/{{profIcon}}" alt="{{profLabel}}" title="{{profLabel}}" width="15" height="15">
+                {{/if}}
+                <button type="button" data-action="rollSkill" data-skill="{{id}}" class="unbutton op-gl-skill-name" title="{{label}} · {{calculation}} · Passivo: {{passive}}">{{label}}</button>
+                <span class="op-gl-skill-total" title="{{calculation}} · Passivo: {{passive}}">{{signedTotal}} <small>({{passive}})</small></span>
+                {{#if @root.editable}}
+                <button type="button" data-action="configureSkill" data-skill="{{id}}" aria-label="Configurar {{label}}" class="unbutton op-gl-skill-gear"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+                {{/if}}
+              </li>
+              {{/each}}
+            </ul>
+          </details>
+          {{/each}}
+        </div>
+      </section>
+    </div>
+
+    <div class="op-gl-summary-col op-gl-summary-right">
+      <section class="op-gl-panel op-gl-traits">
+        <header class="op-gl-panel-head">
+          <h2><img class="op-gl-head-helm" src="systems/oprpg-native/ui/grandline/assets/timao_cabecalho.png" alt="" aria-hidden="true" width="20" height="20"> Proficiências &amp; Origens</h2>
+        </header>
+
+        <h3 class="op-gl-subhead">Espécie &amp; Antecedente</h3>
+        <div class="op-gl-origin-links">
+          <button type="button" data-action="{{#if system.identity.species.name}}viewOrigin{{else}}applySpecies{{/if}}" data-kind="species" class="unbutton"><i class="fa-solid fa-user" aria-hidden="true"></i><span>{{#if system.identity.species.name}}{{system.identity.species.name}}{{else}}Escolher espécie{{/if}}</span></button>
+          <button type="button" data-action="{{#if system.personal.background}}viewOrigin{{else}}chooseBackground{{/if}}" data-kind="background" class="unbutton"><i class="fa-solid fa-scroll" aria-hidden="true"></i><span>{{#if system.personal.background}}{{system.personal.background}}{{else}}Escolher antecedente{{/if}}</span></button>
+        </div>
+
+        <h3 class="op-gl-subhead">Proficiências e Resistências</h3>
+        <ul class="op-gl-prof-rows">
+          {{#each referenceProficienciesAndResistances}}
+          <li class="op-gl-prof-row">
+            <i class="fa-solid {{icon}} op-gl-prof-row-icon" aria-hidden="true"></i>
+            <span class="op-gl-prof-row-label">{{label}}</span>
+            <span class="op-gl-prof-row-val {{#if empty}}is-empty{{/if}}" {{#if title}}title="{{title}}"{{/if}}>{{#if empty}}{{emptyLabel}}{{else}}{{value}}{{/if}}</span>
+            {{#if @root.canUse}}
+            <button type="button" class="unbutton op-gl-prof-edit" data-action="configureProficienciesSection" data-section="{{id}}" aria-label="Editar {{label}}" title="Editar {{label}}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
+            {{/if}}
+          </li>
+          {{/each}}
+        </ul>
+
+        <h3 class="op-gl-subhead">Outras características</h3>
+        <ul class="op-gl-feature-links">
+          {{#each referenceFeaturePreview}}
+          <li data-item-id="{{id}}" data-op-description><i class="fa-solid fa-diamond" aria-hidden="true"></i><button type="button" data-action="editItem" data-item-id="{{id}}" class="unbutton">{{name}}</button></li>
+          {{else}}
+          <li class="op-gl-empty">Nenhuma característica registrada.</li>
+          {{/each}}
+        </ul>
+        <button type="button" data-action="selectTab" data-tab="features" class="unbutton op-gl-panel-footer-link">Ver todas as características</button>
+      </section>
+    </div>
+  </div>
+</section>

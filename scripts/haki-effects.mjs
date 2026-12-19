@@ -54,7 +54,7 @@ export function hakiInfusedApplies(actor,item,activity={},resolution={}){
  const forms=hakiInfusedForms(actor);
  if(!forms.length)return false;
  const props=item.system?.weapon?.properties??[],tags=item.system?.tags??[];
- const isUnarmed=item.system?.identifier==='desarmado'||tags.includes('weaponCategory:corporal')||Boolean(activity.blacklegKick);
+ const isUnarmed=['desarmado','ataque-desarmado'].includes(item.system?.identifier)||tags.includes('weaponCategory:unarmed')||tags.includes('weaponCategory:corporal')||Boolean(activity.blacklegKick);
  if(isUnarmed)return forms.includes('unarmed');
  const isRanged=tags.includes('weaponCategory:armas-de-fogo')||weaponProperties(item).ranged||props.some(p=>/muni|alcance\s+\d+|disparo/i.test(p));
  return forms.includes(isRanged?'ranged':'melee');

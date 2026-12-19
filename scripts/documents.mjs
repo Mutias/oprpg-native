@@ -17,7 +17,7 @@ import {proficiencyFactor,underwaterContext} from './mechanics.mjs';
 import {combatContext} from './combat-rules.mjs';
 import {applicableLeaderAura} from './auras.mjs';
 import {ATTRIBUTES,attributeModifier,proficiencyBonus,d20Formula} from "./rules.mjs";
-import {SKILLS} from "./engine.mjs";
+import {SKILLS,skillAttribute} from "./engine.mjs";
 import {conditionSet,conditionModifiers} from "./conditions.mjs";
 import {actorNumbers} from "./actor-numbers.mjs";
 import {limitResourceChanges,boundPreparedResources} from './resource-limits.mjs';
@@ -55,6 +55,7 @@ export class OPRPGActor extends foundry.documents.Actor {
     if(this.type!=='ship'){
       for(const status of individualityImmunities(this))if(status!=='frightened'||![...this.effects].some(effect=>!effect.disabled&&effect.flags?.['oprpg-native']?.mastery?.sovereignFear))this.statuses.delete(status);
       for(const rule of activeItemRules(this.system,[...(this.items??[])]))if(rule.kind==='conditionImmunity'&&rule.value>0)this.statuses.delete(rule.key);
+      for(const status of this._source?.system?.damageMitigation?.conditionImmunities??[])this.statuses.delete(status);
       const defense=defenseProfile(this);this.system.defense.rating=defense.rating;this.system.defense.breakdown=defense;
       if(hakiEffect(this,'movement-zero')||hakiEffect(this,'authority-limited')){this.system.effectiveMovement=0;for(const key of Object.keys(this.system.movementModes))this.system.movementModes[key]=0;}
       const virtual=cyborgState(this).virtual;if(virtual)this.system.vitality.virtualValue=virtual.value;
@@ -166,14 +167,14 @@ export class OPRPGActor extends foundry.documents.Actor {
     const authorized=consumeSheetRollToken(sheetToken);
     const individuality=individualityRollModifiers(this,'skill',id);disadvantage||=individuality.disadvantage;
     if(individuality.automaticFailure){const data={speaker:ChatMessage.getSpeaker({actor:this}),content:`Falha automática em ${SKILLS[id].label} pelo defeito ativo.`};ChatMessage.applyMode(data);return authorized?createAuthorizedChatMessage(data):ChatMessage.create(data);}
-    const modifiers=conditionModifiers(conditionSet(this.statuses,{...this.system.vitality,dead:this.system.vitalityState.dead}),{kind:"attribute",attribute:SKILLS[id].attribute});
+    const attrKey=skillAttribute(id,this.system.skills[id]);
+    const modifiers=conditionModifiers(conditionSet(this.statuses,{...this.system.vitality,dead:this.system.vitalityState.dead}),{kind:"attribute",attribute:attrKey});
     advantage||=itemRuleAdvantage(this.system,[...(this.items??[])],"skillAdvantage",id);
     const environment=underwaterContext(this.system);if(id==='perception'&&environment.submerged&&!environment.aquatic)disadvantage=true;
     advantage||=modifiers.advantage;disadvantage||=modifiers.disadvantage;
     if(this.system.identity?.species?.rareVariation==='experimento-cientifico'&&['performance','insight','persuasion'].includes(id)){advantage=false;disadvantage=true;}
     const selected=[...(game.user.targets??[])],target=targetUUID?await fromUuid(targetUUID):selected.length===1?selected[0].actor:null,bonus=blacklegPactBonus(this,target,id);
     if(id==='perception'&&target&&hasLearnedTraining(target,'furtividade-animal'))advantage=false;
-    const attrKey=SKILLS[id].attribute;
     const numbers=actorNumbers(this.system,this.type);
     const attrDelta=(numbers.attributes[attrKey].testModifier??this.system.attributes[attrKey].modifier)-this.system.attributes[attrKey].modifier;
     const skillObj=this.system.skills[id];
