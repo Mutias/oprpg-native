@@ -563,17 +563,40 @@
   border-right: 1.5px solid var(--sheet-gold-soft);
 }
 
-/* Wanted Frame (Ragged wanted poster PNG with portrait cutout + name strip) */
+/* Wanted Frame (Ragged wanted poster PNG with 3-slice border-image so only the parchment strip stretches) */
 .op-grandline .op-gl-wanted-card {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 25% 12.8% 14px;
+  width: 100%;
+  flex: none;
+  container-type: inline-size;
+  padding: 0 0 15px;
   border: 0;
-  background: url("../ui/grandline/assets/cartaz_procurado.png") center / 100% 100% no-repeat;
+  background: transparent;
   color: var(--sheet-ink);
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+}
+
+.op-grandline .op-gl-wanted-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 96.69cqw 0 6.62cqw 0;
+  border-image-source: url("../ui/grandline/assets/cartaz_procurado.png");
+  border-image-slice: 263 0 18 0 fill;
+  border-image-width: 96.69cqw 0 6.62cqw 0;
+  border-image-repeat: stretch;
+}
+
+.op-grandline .op-gl-wanted-card > * {
+  position: relative;
+  z-index: 1;
 }
 
 .op-grandline .op-gl-wanted-card .op-gl-wanted-head {
@@ -592,10 +615,11 @@
 
 .op-grandline .op-gl-portrait {
   position: relative;
-  width: 100%;
+  width: 73cqw;
+  height: 68.8cqw;
   max-width: none;
-  margin: 0 auto;
-  aspect-ratio: 1.04 / 1;
+  flex: none;
+  margin: 26.8cqw auto 0;
   overflow: hidden;
   border: 0;
   border-radius: 6px;
@@ -724,6 +748,7 @@
 
 .op-grandline .op-gl-identity {
   text-align: center;
+  margin: 5px 12cqw 0;
 }
 
 .op-grandline .op-gl-identity h2,
@@ -757,20 +782,25 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
+  margin: 4px 11.5cqw 0;
   padding-top: 4px;
   border-top: 1px dashed rgba(73, 53, 38, 0.45);
 }
 
 .op-grandline .op-gl-wanted-bounty small {
-  font-size: 9.5px;
+  flex: none;
+  white-space: nowrap;
+  font-size: clamp(8.5px, 4.1cqw, 9.5px);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--sheet-ink-muted);
 }
 
 .op-grandline .op-gl-wanted-bounty strong {
-  font: 700 13px/1.1 var(--font-display);
+  white-space: nowrap;
+  font: 700 clamp(10.5px, 5.4cqw, 13px)/1.1 var(--font-display);
+  font-variant-numeric: tabular-nums;
   color: var(--sheet-ink);
 }
 
