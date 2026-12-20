@@ -28,6 +28,7 @@ export function defenseStyle(actor){
  return {name:style?.name??'Estilo do 1º nível',primary:system.defense.primary||chosen||fallbackSingle||(choices.length>1?'':definition?.system.primaryAttribute??STYLE_PRIMARY_ATTRIBUTES[style?.identifier])||'',favorite:system.defense.favorite||benefits.find(row=>/arma favorita: /i.test(row.key))?.key.split(': ').at(-1)||''};
 }
 export function parryEffect(actor){return [...(actor.effects??[])].find(effect=>effect.flags?.['oprpg-native']?.basicDefense==='parry'&&!effect.disabled&&!effect.isSuppressed);}
+import {techniqueEffects} from './technique-effects.mjs';
 export function defenseProfile(actor,{mode:chosenMode}={}){
  const system=actor.system,source=actor._source.system.defense,style=defenseStyle(actor),items=[...(actor.items??[])],notes=[],entries=[];
  const warrior=defenseFeature(actor,'corpo-de-guerreiro')||atiradorHasGunFuDefense(actor),offensive=defenseFeature(actor,'defesa-ofensiva');
@@ -77,6 +78,10 @@ export function defenseProfile(actor,{mode:chosenMode}={}){
   const swords=swordsmanDefense(actor);if(swords)add('Santoryu',swords);
   if(system.environment.nearShield&&!items.some(item=>item.system.identifier==='escudo-de-ferro'&&equippedCount(item)))add('Proteção próxima',1);
   const native=system.defense.rating-source.rating;if(native)add('Efeitos diretos de CR',native);
+ }
+ for(const effect of techniqueEffects(actor)){
+  const bonus=effect.flags['oprpg-native'].techniqueRule.crBonus;
+  if(bonus)add(effect.name,bonus);
  }
  let final=null;
  if(fruitPointActive(actor,'light')&&!actor.statuses?.has('grappled')&&!actor.statuses?.has('restrained')){const before=entries.reduce((sum,e)=>sum+e.value,0);add('Light Point',Math.max(0,Math.min(fruitParameter(actor,'light','defense',1),fruitParameter(actor,'light','cap',21)-before)));}

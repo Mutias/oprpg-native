@@ -1026,6 +1026,7 @@ li.chat-message.message.op-has-nautical-card,
 
 .op-nautical-card .op-chat-apply {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding-top: 5px;

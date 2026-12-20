@@ -40,7 +40,14 @@ export function rokushikiItemRules(system){
  for(const key of learning?.flags['oprpg-native'].rokushiki.skills??[]){add('skillProficiency',key,1,'Aprendizado Rápido · Rokushiki');if(level>=5)add('skillMultiplier',key,2,'Aprendizado Rápido · Rokushiki');}
  return rules;
 }
+export function isTekkai(item){
+ return item?.type==='auxiliary'&&(
+  item.system.identifier==='tekkai'&&rokushikiItem(item)||
+  item.system.identifier==='guerrilheiro-tekkai'&&item.flags?.['oprpg-native']?.guerrilheiroReviewed===1
+ );
+}
 export function rokushikiActivity(item,activity,resolution){
+ if(isTekkai(item))activity={...activity,damageFormula:''};
  if(!rokushikiItem(item))return {activity,resolution};
  const actor=item.actor,level=rokushikiLevel(actor?.system),id=activity.rokushikiVariant??'primary';
  const profile=item.flags['oprpg-native'].rokushikiProfiles?.[id];

@@ -106,6 +106,7 @@
                 <span class="op-fruit-damage" title="{{damageTitle}}">{{#unless point}}{{damage}}{{/unless}}</span>
                 <span class="op-fruit-cost-badge">{{#if point}}Point{{else}}{{cost}} PP{{/if}}</span>
                 <button type="button" class="op-fruit-play-btn" data-action="{{#if point}}useFruitPower{{else}}useItem{{/if}}" data-item-id="{{id}}" data-type="{{type}}" aria-label="Usar {{name}}" {{#unless @root.canUse}}disabled{{/unless}}><i class="fa-solid fa-play" aria-hidden="true"></i></button>
+                {{#if @root.canUse}}<button type="button" class="op-fruit-delete-btn" data-action="deleteItem" data-item-id="{{id}}" aria-label="Remover {{name}}" title="Remover {{name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>{{/if}}
               </div>
               {{else}}
               <div class="op-fruit-empty-slot">
@@ -137,6 +138,7 @@
           </button>
           <span class="op-fruit-cost-badge">{{cost}} PP</span>
           <button type="button" class="op-fruit-play-btn" data-action="useItem" data-item-id="{{id}}" data-type="auxiliary" aria-label="Usar {{name}}" {{#unless @root.canUse}}disabled{{/unless}}><i class="fa-solid fa-play" aria-hidden="true"></i></button>
+          {{#if @root.canUse}}<button type="button" class="op-fruit-delete-btn" data-action="deleteItem" data-item-id="{{id}}" aria-label="Remover {{name}}" title="Remover {{name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>{{/if}}
         </div>
         {{else}}
         <p class="op-fruit-empty">Nenhuma auxiliar registrada.</p>
@@ -151,6 +153,7 @@
         <div class="op-fruit-power-row {{#if isSelected}}is-selected{{/if}}" data-fruit-name="{{name}}">
           <button class="op-fruit-row-name" type="button" data-action="inspectFruit" data-item-id="{{id}}"><strong>{{name}}</strong></button>
           <button type="button" class="op-fruit-play-btn" data-action="useItem" data-item-id="{{id}}" data-type="{{type}}" {{#unless @root.canUse}}disabled{{/unless}}>Usar</button>
+          {{#if @root.canUse}}<button type="button" class="op-fruit-delete-btn" data-action="deleteItem" data-item-id="{{id}}" aria-label="Remover {{name}}" title="Remover {{name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>{{/if}}
         </div>
         {{/each}}
       </details>
@@ -164,6 +167,7 @@
       <div class="op-fruit-reader-actions">
         <button type="button" data-action="editItem" data-item-id="{{fruitSheet.selected.id}}">Abrir item</button>
         {{#if fruitSheet.selected.native}}<button type="button" class="op-fruit-primary-btn" data-action="useFruitPower" data-item-id="{{fruitSheet.selected.id}}" {{#unless canUse}}disabled{{/unless}}>Atividades e efeitos</button>{{/if}}
+        {{#if canUse}}<button type="button" class="op-fruit-delete-btn" data-action="deleteItem" data-item-id="{{fruitSheet.selected.id}}" aria-label="Remover {{fruitSheet.selected.name}}" title="Remover {{fruitSheet.selected.name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i> Remover</button>{{/if}}
       </div>
       {{#if fruitSheet.selected.source}}<small class="op-fruit-reader-source">{{fruitSheet.selected.source}}</small>{{/if}}
       {{else}}

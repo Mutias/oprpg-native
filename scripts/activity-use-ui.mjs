@@ -82,7 +82,7 @@ export async function promptActivityChoice(item,activities,{selectVariantFn=null
     const kind=selected.resolution?.kind??'utility';
     const actLabel=ACTIVATIONS[selected.activity?.activation]??'Uso';
     const quote=item.actor?.system?activityCost(item,selected.activity,item.actor.system,[...(item.actor.items??[])]):{cost:selected.activity?.powerCost??0};
-    const dmg=selected.activity?.damageFormula?.trim()?(DAMAGE_TYPES[selected.resolution?.damageType]?`${selected.activity.damageFormula} · ${DAMAGE_TYPES[selected.resolution.damageType]}`:selected.activity.damageFormula):'';
+    const dmg=selected.activity?.damageFormula?.trim()?(selected.resolution?.kind==='healing'?`${selected.activity.damageFormula} · ${selected.resolution.healingType==='temporary'?'PVT':'PV'}`:(DAMAGE_TYPES[selected.resolution?.damageType]?`${selected.activity.damageFormula} · ${DAMAGE_TYPES[selected.resolution.damageType]}`:selected.activity.damageFormula)):'';
     const meta=[actLabel,dmg,selected.activity?.range,quote.cost>0?`${quote.cost} PP`:''].filter(Boolean);
     const title=entry.isPrimary?`${item.name} (Principal)`:entry.name;
     return `<button type="button" class="op-activity-pick-btn" data-variant-choice="${esc(entry.id)}">

@@ -1,7 +1,7 @@
 import {combatContext} from './combat-rules.mjs';
 import {nativePrompt,navigationDialog} from './dialog-ui.mjs';
 import {tokenFromSheetSession} from './chat-auth.mjs';
-import {rokushikiLevel,rokushikiPrimary,rokushikiLearned,rokushikiItem,rokushikiEffect,rokushikiFreeCore} from './rokushiki-rules.mjs';
+import {isTekkai,rokushikiLevel,rokushikiPrimary,rokushikiLearned,rokushikiItem,rokushikiEffect,rokushikiFreeCore} from './rokushiki-rules.mjs';
 import {performRokushiki,rokushikiLearningSkills,rokushikiPlan} from './rokushiki-services.mjs';
 import {activityCost} from './mechanics.mjs';
 import {ATTRIBUTES} from './rules.mjs';
@@ -16,14 +16,14 @@ export function rokushikiSheetContext(actor){
  return {level,title:'Rokushiki',actionLabel:'Táticas e recursos',primary:ATTRIBUTES[rokushikiPrimary(actor.system)],uses:`Salvaguardas ${remaining('six',3)}/3${level>=5?' · Resposta Perfeita '+remaining('perfect',actor.system.proficiency.bonus)+'/'+actor.system.proficiency.bonus:''}${level>=15?' · PR '+remaining('pr',0)+'/'+Math.floor(level/2):''}`};
 }
 function rokushikiInteractiveFlags(item,selected=null){
- if(!item?.actor||!['technique','auxiliary'].includes(item.type)||!rokushikiItem(item))return null;
+ if(!item?.actor||!['technique','auxiliary'].includes(item.type)||!rokushikiItem(item)&&!isTekkai(item))return null;
  const actor=item.actor,level=rokushikiLevel(actor.system);
- if(level<=0)return null;
+ if(level<=0&&!isTekkai(item))return null;
  const core=item.flags?.['oprpg-native']?.rokushikiCore??null;
  const resolution=selected?.resolution??item.system?.resolution??{};
  const hasMastered=Boolean(core&&level<19&&rokushikiLearned(actor,'habilidades-dominadas'));
  const hasAssassin=Boolean(item.type==='technique'&&resolution.kind==='attack'&&!resolution.autoHit&&rokushikiLearned(actor,'tecnica-assassina'));
- const hasTekkai=core==='tekkai';
+ const hasTekkai=isTekkai(item);
  if(!hasMastered&&!hasAssassin&&!hasTekkai)return null;
  return {actor,level,core,resolution,hasMastered,hasAssassin,hasTekkai};
 }
@@ -79,13 +79,13 @@ export function rokushikiTechniqueCostPreview(item,selected,rokushikiOptions={})
  }
 }
 export function rokushikiActivityFields(item){
- if(!rokushikiItem(item))return '';
+ if(!rokushikiItem(item)&&!isTekkai(item))return '';
  const actor=item.actor,core=item.flags['oprpg-native'].rokushikiCore,parts=[];
  const level=rokushikiLevel(actor.system);
  if(level>=19)parts.push('<p>Arma de Massacre: técnicas e características de Rokushiki não gastam PP.</p>');
  if(core&&level<19&&rokushikiLearned(actor,'habilidades-dominadas'))parts.push(`<label class="op-checkbox"><input type="checkbox" name="rokushikiMastered" checked> Habilidades Dominadas · sem PP com PV e PP acima da metade e sem exaustão${level<10?'; usa somente o perfil original':''}</label>`);
  if(item.type==='technique'&&rokushikiLearned(actor,'tecnica-assassina'))parts.push(`<label class="op-checkbox"><input type="checkbox" name="rokushikiAssassin"> Técnica Assassina · ${level<19?'+1 PP, ':''}margem crítica 18–20 nos ataques</label>`);
- if(core==='tekkai')parts.push(select('rokushikiTemporary','Ao usar Tekkai, se já houver PV Temporários',[['replace','Substituir pela reserva física de Tekkai'],['keep','Manter a reserva atual']])+'<p>As reservas não se somam. Tekkai só absorve danos Contundente, Cortante e Perfurante.</p>');
+ if(isTekkai(item))parts.push(select('rokushikiTemporary','Ao usar Tekkai, se já houver PV Temporários',[['replace','Substituir pela reserva física de Tekkai'],['keep','Manter a reserva atual']])+'<p>As reservas não se somam. Tekkai só absorve danos Contundente, Cortante e Perfurante.</p>');
  return parts.length?`<fieldset class="op-choice"><legend>Rokushiki · padrão deste item</legend>${parts.join('')}</fieldset>`:'';
 }
 export async function rokushikiDialog(actor,{sheetSession=null}={}){

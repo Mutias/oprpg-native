@@ -1,5 +1,5 @@
 import {areaEvasionActive} from './area-rules.mjs';
-import {issueSheetRollToken,issueSheetDialogSession} from './chat-auth.mjs';
+import {issueSheetRollToken,issueSheetDialogSession,sendAuthorizedRollMessage} from './chat-auth.mjs';
 import {openHakiControls} from './haki-panel.mjs';
 import {masteryDialog} from './mastery-ui.mjs';
 import {individualitiesDialog} from './individuality-ui.mjs';
@@ -60,7 +60,7 @@ const guarded = handler => async function (...args) {
 const selectOptions = (map, selected) => Object.entries(map).map(([value, label]) => ({value, label, selected: value === selected}));
 const escape=value=>foundry.utils.escapeHTML(String(value));
 const readOnlyActorActions=new Set(['selectTab','editItem','viewOrigin','openFeatureUses','openPowers','openFruit','toggleSidebar','hakiFocus','hakiNode','hakiZoom','hakiInspect','hakiFit','openHakiControls']);
-const readOnlyItemActions=new Set(['selectItemTab','selectActivityTab','selectActivitySection','selectVariant','openActivityEditor']);
+const readOnlyItemActions=new Set(['selectItemTab','selectActivityTab','selectActivitySection','selectVariant','openActivityEditor','openActivityDrawer','closeActivityDrawer','selectDrawerSection','jumpBlueprint']);
 async function actorEffect(actor,target){
  const effect=target.dataset.effectUuid?await fromUuid(target.dataset.effectUuid):actor.effects.get(target.dataset.effectId);
  if(!actor.isOwner||!effect?.isOwner||(effect.parent!==actor&&effect.parent?.actor!==actor))throw new Error('Sem permissão sobre este efeito.');
@@ -80,6 +80,35 @@ function editToggle(sheet,context,owner) {
 }
 async function amountDialog(title,extra="") {
   return dialog().prompt({window:{title},content:`<label>Quantidade <input name="amount" type="number" min="0" step="1" value="0" required></label>${extra}`,ok:{callback:(_event,_button,app)=>({amount:Number(app.element.querySelector("form").elements.amount.value),form:app.element.querySelector("form")})}});
+}
+export async function evaluateAmountFormula(raw,actor){
+  const expr=String(raw??'').trim();
+  if(!expr)throw new Error('Informe um valor ou fórmula de dados.');
+  if(/^\d+$/.test(expr))return {amount:Number(expr),roll:null,formula:expr};
+  const data=actor?.getRollData?.()??{};
+  validateDamageFormula(expr,data);
+  const roll=await new Roll(expr,data).evaluate();
+  return {amount:Math.max(0,Math.floor(roll.total)),roll,formula:expr};
+}
+async function postAmountRoll(actor,roll,formula,isTemporary){
+  if(!roll)return;
+  const title=isTemporary?'Cura · PVT':'Cura · PV';
+  await sendAuthorizedRollMessage(roll,{speaker:ChatMessage.getSpeaker({actor}),flavor:title,flags:{'oprpg-native':{rollCard:{category:'healing',title,actorName:actor.name,actorImg:actor.img,sources:[{value:formula,source:isTemporary?'PV Temporários':'Recuperar PV'}]}}}},{rollMode:game.settings.get('core','rollMode')});
+}
+async function healingDialog(title,{defaultTarget='vitality',lockTarget=false}={}){
+  return dialog().prompt({
+    window:{title},
+    content:`<label>Valor ou fórmula de dados <input name="formula" type="text" placeholder="Ex.: 15 ou 2d8 + 4 ou 1d10 + @con" required></label>${lockTarget?'':`<label>Destino<select name="target"><option value="vitality"${defaultTarget==='vitality'?' selected':''}>PV (Pontos de Vida)</option><option value="temporary"${defaultTarget==='temporary'?' selected':''}>PVT (PV Temporários)</option></select></label>`}<label data-op-temp-choice${defaultTarget==='temporary'?'':' hidden'}>PVT existentes<select name="choice"><option value="replace">Substituir os atuais</option><option value="keep">Manter os atuais</option></select></label>`,
+    render:(_event,app)=>{
+      const root=app.element;
+      const targetSelect=root.querySelector('[name="target"]');
+      const choiceRow=root.querySelector('[data-op-temp-choice]');
+      if(targetSelect&&choiceRow){
+        targetSelect.addEventListener('change',()=>{choiceRow.hidden=targetSelect.value!=='temporary';});
+      }
+    },
+    ok:{callback:(_event,_button,app)=>{const f=app.element.querySelector("form").elements;return {formula:f.formula.value,target:lockTarget?defaultTarget:f.target.value,choice:f.choice?.value??'replace'};}}
+  });
 }
 
 function resolveItemClickRollMode(event){
@@ -306,8 +335,22 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const result=await damageActor(this.actor,{components:[{type:choice.form.elements.type.value,amount:choice.amount,reduction:Number(choice.form.elements.reduction.value)}]});
         ui.notifications.info(`${result.realDamage} de dano após defesas e temporários.`);
       }),
-      heal:guarded(async function(){const choice=await amountDialog("Recuperar PV");if(choice) await healActor(this.actor,choice.amount);}),
-      temporary:guarded(async function(){const choice=await amountDialog("PV temporários",'<label>Escolha<select name="choice"><option value="replace">Substituir os atuais</option><option value="keep">Manter os atuais</option></select></label>');if(choice)await grantTemporary(this.actor,choice.amount,choice.form.elements.choice.value);}),
+      heal:guarded(async function(){
+        const choice=await healingDialog("Recuperar PV / PVT");
+        if(!choice)return;
+        const {amount,roll,formula}=await evaluateAmountFormula(choice.formula,this.actor);
+        const isTemp=choice.target==='temporary';
+        if(isTemp)await grantTemporary(this.actor,amount,choice.choice);
+        else await healActor(this.actor,amount);
+        await postAmountRoll(this.actor,roll,formula,isTemp);
+      }),
+      temporary:guarded(async function(){
+        const choice=await healingDialog("PV temporários",{defaultTarget:'temporary',lockTarget:true});
+        if(!choice)return;
+        const {amount,roll,formula}=await evaluateAmountFormula(choice.formula,this.actor);
+        await grantTemporary(this.actor,amount,choice.choice);
+        await postAmountRoll(this.actor,roll,formula,true);
+      }),
       hitDie:guarded(async function(){const pools=this.actor.system.hitDice.pools??[];if(pools.length<2)return spendHitDie(this.actor,pools[0]?.faces,{sheetToken:issueSheetRollToken()});const faces=await dialog().prompt({window:{title:"Escolher Dado de Vida"},content:`<label>Tipo<select name="faces">${pools.filter(p=>p.available>0).map(p=>`<option value="${p.faces}">d${p.faces} · ${p.available} disponíveis</option>`).join("")}</select></label>`,ok:{callback:(_e,_b,app)=>Number(app.element.querySelector("form").elements.faces.value)}});if(faces)return spendHitDie(this.actor,faces,{sheetToken:issueSheetRollToken()});}),
       startRest:guarded(function(){return longRestDialog(this.actor);}),
       startShortRest:guarded(function(){return shortRestDialog(this.actor,{sheetSession:issueSheetDialogSession()});}),
@@ -486,13 +529,19 @@ export class OPRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         if(!this.item.isOwner||!this.item.system.activity)throw new Error("Sem permissão ou atividade.");
         const source=this.item.toObject().system;const id=foundry.utils.randomID();
         await this.item.update({"system.variants":[...(source.variants??[]),{id,name:"Nova alternativa",activity:source.activity,resolution:source.resolution}]});
-        this.selectedVariant=id;return this.render({force:true});
+        this.selectedVariant=id;
+        this.activityDrawerOpen=true;
+        this.activeDrawerSection='tempo';
+        return this.render({force:true});
       }),
-      removeVariant:guarded(async function(){
-        if(!this.item.isOwner||!this.selectedVariant)return;
+      removeVariant:guarded(async function(_event,target){
+        const targetId=target?.dataset?.variantId||this.selectedVariant;
+        if(!this.item.isOwner||!targetId)return;
         if(await dialog().confirm({window:{title:"Remover alternativa"},content:"<p>Remover esta atividade alternativa?</p>"})){
-          await this.item.update({"system.variants":this.item.toObject().system.variants.filter(variant=>variant.id!==this.selectedVariant)});
-          this.selectedVariant=null;return this.render({force:true});
+          await this.item.update({"system.variants":this.item.toObject().system.variants.filter(variant=>variant.id!==targetId)});
+          this.selectedVariant=null;
+          this.activityDrawerOpen=false;
+          return this.render({force:true});
         }
       }),
       useActivity:guarded(async function(event,target){if(this._using)return;this._using=true;try{const rawVariant=target?.dataset.variantId;const hasExplicitVariant=Boolean(rawVariant);const variantId=hasExplicitVariant?rawVariant:this.selectedVariant;const mode=resolveItemClickRollMode(event);if(DIRECT_ACTIVITY_TYPES.has(this.item.type)){const result=await activityUseDialog(this.item,{requestId:foundry.utils.randomID(),variantId:variantId||undefined,advantage:mode.advantage,disadvantage:mode.disadvantage,sheetToken:issueSheetRollToken()});if(result?.deliveryError)ui.notifications.warn("Recursos confirmados, mas o cartão falhou. Não repita o uso para tentar reenviar o cartão.");return result;}const resolvedVariant=variantId||null;const result=await activityUseDialog(this.item,{requestId:foundry.utils.randomID(),variantId:resolvedVariant,advantage:mode.advantage,disadvantage:mode.disadvantage,sheetToken:issueSheetRollToken()});if(result?.deliveryError)ui.notifications.warn("Recursos confirmados, mas o cartão falhou. Não repita o uso para tentar reenviar o cartão.");return result;}finally{this._using=false;}}),
@@ -518,8 +567,8 @@ export class OPRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   async _onRender(context,options){
     await super._onRender(context,options);
     editToggle(this,context,this.item.isOwner&&(!['species','style'].includes(this.item.type)||canEditTableContent(this.item)));
-    for(const field of this.element.querySelectorAll('.op-body input,.op-body select,.op-body textarea'))field.disabled=!context.editable;
-    if(!this.item.isOwner)for(const button of this.element.querySelectorAll('.op-body button[data-action]'))if(!readOnlyItemActions.has(button.dataset.action))button.disabled=true;
+    for(const field of this.element.querySelectorAll('.op-body input,.op-body select,.op-body textarea,.op-cmd-drawer-panel input,.op-cmd-drawer-panel select,.op-cmd-drawer-panel textarea'))field.disabled=!context.editable;
+    if(!this.item.isOwner)for(const button of this.element.querySelectorAll('.op-body button[data-action],.op-cmd-drawer-panel button[data-action]'))if(!readOnlyItemActions.has(button.dataset.action))button.disabled=true;
     if(context.isOfficialHaki)for(const field of this.element.querySelectorAll('[name="system.hakiTalent.focus"],[name="system.hakiTalent.cost"],[name="system.hakiTalent.minimumStage"]'))field.disabled=true;
     if(this.item.type==='weapon'){
       const root=this.element;
@@ -556,7 +605,7 @@ export class OPRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     if(this.item.type==='weapon')system.equipment={...source.equipment,equipped:equippedCount(this.item)>0};
     if(this.item.type==='hakiTalent')system.hakiTalent=hakiTalentConfig(this.item);
     const damage=system.activity?.damageFormula?(this.item.actor?damagePreview(this.item,this.selectedVariant).damage:system.activity.damageFormula+' · '+(DAMAGE_TYPES[system.resolution?.damageType]??'')):'';
-    const descriptionFacts=[{label:system.resolution?.kind==='healing'?'Cura':'Dano',value:damage},...(system.activity?.activation!=='passive'?[{label:'Ativação',value:ACTIVATIONS[system.activity?.activation]}]:[]),{label:'PP base',value:system.activity?.powerCost>0?String(system.activity.powerCost):''},{label:'Alcance',value:system.weapon?.properties?.includes(system.activity?.range)?'':system.activity?.range},{label:'Duração',value:system.activity?.duration},{label:'Propriedades',value:system.weapon?.properties?.join(' · ')}].filter(row=>row.value&&row.value!=='—');
+    const descriptionFacts=[{label:system.resolution?.kind==='healing'?(system.resolution.healingType==='temporary'?'Cura (PVT)':'Cura (PV)'):'Dano',value:damage},...(system.activity?.activation!=='passive'?[{label:'Ativação',value:ACTIVATIONS[system.activity?.activation]}]:[]),{label:'PP base',value:system.activity?.powerCost>0?String(system.activity.powerCost):''},{label:'Alcance',value:system.weapon?.properties?.includes(system.activity?.range)?'':system.activity?.range},{label:'Duração',value:system.activity?.duration},{label:'Propriedades',value:system.weapon?.properties?.join(' · ')}].filter(row=>row.value&&row.value!=='—');
     const canSetSecondarySave=['technique','auxiliary'].includes(this.item.type)&&system.resolution?.kind==='attack';
     const preset=this.item.flags?.['oprpg-native'];
     const defaultSave=preset?.swordsmanProfiles?.[this.selectedVariant??'primary']?.resolution?.secondarySaveAttribute??(!this.selectedVariant&&preset?.bookTechnique?.resolution?.secondarySaveAttribute);

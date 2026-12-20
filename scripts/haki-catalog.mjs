@@ -1236,3 +1236,6 @@ export const HAKI_CATALOG = [
     }
   }
 ].map(item=>({...item,system:{...item.system,...bookDescription(item),rulesReviewed:!NARRATIVE_HAKI_TALENTS.has(item.system.identifier)}}));
+
+const talentsById=new Map(HAKI_CATALOG.map(item=>[item.system.identifier,item]));
+export const officialHakiTalent=id=>talentsById.get(id);

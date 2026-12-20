@@ -75,6 +75,8 @@ export function brutamontesEffectActive(actor,effect){
 export const brutamontesEffect=(actor,kind)=>[...(actor?.effects??[])].find(effect=>effect.flags?.['oprpg-native']?.brutamontes?.kind===kind&&brutamontesEffectActive(actor,effect));
 
 export function brutamontesActiveMode(actor){
+  const oni=brutamontesEffect(actor,'oni');
+  if(oni)return {modeId:'oni',mode:{name:'Oni no Youna'},enhanced:true,effect:oni};
   const effect=brutamontesEffect(actor,'trigrams');
   if(!effect)return null;
   const data=effect.flags?.['oprpg-native']?.brutamontes??{};
@@ -96,7 +98,7 @@ export function brutamontesItemRules(system){
   }
 
   const active=brutamontesActiveMode(actor);
-  if(active?.modeId==='chorao'){
+  if(active?.modeId==='chorao'||active?.modeId==='oni'){
     add('movement','',level>=10?18:15,'8 Trigramas · Modo Chorão');
   }
 
@@ -144,8 +146,7 @@ export function brutamontesActivity(item,activity,resolution){
 
   // 8 Trigramas + 6 Caminhos da Destruição
   const active=brutamontesActiveMode(actor);
-  if(active){
-    const modeId=active.modeId;
+  for(const modeId of active?.modeId==='oni'?['sanguinario','risonho','brigao','chorao','sedutor']:active?[active.modeId]:[]){
     if(modeId==='sanguinario'&&((isMeleeWeapon&&isFav)||isFavMeleeTech)){
       if(isMeleeWeapon&&isFav){
         const margin=level>=10?18:19;
@@ -174,6 +175,7 @@ export function brutamontesActivity(item,activity,resolution){
         notes.push('6 Caminhos · Brigão (+1d8)');
       }
     }else if(modeId==='chorao'&&active.enhanced&&((isMeleeWeapon&&isFav)||isFavMeleeTech)){
+      if(active.modeId==='oni')resolution={...resolution,oniStun:true};
       notes.push('6 Caminhos · Chorão (Atordoado no crítico)');
     }else if(modeId==='sedutor'&&active.enhanced){
       notes.push('6 Caminhos · Sedutor (dados de cura/PP maximizados)');

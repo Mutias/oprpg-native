@@ -95,7 +95,7 @@ export async function useBrutamontesBloodthirst(actor,{kind='kill'}={}){
 
     const formula=kind==='assist'?'1d6':'1d12';
     const active=brutamontesActiveMode(actor);
-    const maximize=active?.modeId==='sedutor'&&active.enhanced;
+    const maximize=['sedutor','oni'].includes(active?.modeId)&&active.enhanced;
     let roll=null,raw=0;
     if(maximize){
       raw=kind==='assist'?6:12;
@@ -131,7 +131,7 @@ export async function useBrutamontesBloodthirstPP(actor,{kind='kill'}={}){
     if(row.value<1)throw new Error('Sede de Sangue Revigorante atingiu o limite de 50 PP até o descanso longo.');
 
     const active=brutamontesActiveMode(actor);
-    const maximize=kind==='kill'&&active?.modeId==='sedutor'&&active.enhanced;
+    const maximize=kind==='kill'&&['sedutor','oni'].includes(active?.modeId)&&active.enhanced;
     let roll=null,raw=1;
     if(kind==='duel'){
       raw=1;
@@ -215,7 +215,7 @@ export async function rollBrutamontesTrigramsTurn(actor,{chosenMode=null}={}){
 export async function triggerBrutamontesSedutorHeal(actor){
   const level=brutamontesLevel(actor?.system);
   const active=brutamontesActiveMode(actor);
-  if(!active||active.modeId!=='sedutor')throw new Error('Modo Sedutor precisa estar ativo em 8 Trigramas.');
+  if(!['sedutor','oni'].includes(active?.modeId))throw new Error('Modo Sedutor precisa estar ativo em 8 Trigramas.');
   return actorCommand(actor,async()=>{
     const diceCount=level>=10?2:1;
     const formula=`${diceCount}d10`;

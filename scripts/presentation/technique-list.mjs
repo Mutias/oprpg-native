@@ -29,12 +29,12 @@ export function bindTechniqueList(sheet){
  const ContextMenu=globalThis.foundry?.applications?.ux?.ContextMenu;
  if(ContextMenu){
   if(sheet._techniqueContextMenu?.element)void sheet._techniqueContextMenu.close({animate:false});
-  const run=callback=>async(event,target)=>{try{await callback(event,target);}catch(error){ui.notifications.error(error.message);}};
+  const run=callback=>async(event,target)=>{const el=target?.dataset?target:event;try{await callback(event,el);}catch(error){ui.notifications.error(error.message);}};
   sheet._techniqueContextMenu=new ContextMenu(root,'[data-technique-menu]',[
    {label:'Exibir no chat',icon:'fa-solid fa-comment',visible:()=>sheet.actor.isOwner,onClick:run((_event,target)=>postItemDescription(sheet.actor.items.get(target.dataset.itemId)))},
    {label:'Alternar favorito',icon:'fa-solid fa-star',visible:()=>sheet.actor.isOwner,onClick:run(async(_event,target)=>{const id=target.dataset.itemId,favorites=sheet.actor.system.favorites??[];await sheet.actor.update({'system.favorites':favorites.includes(id)?favorites.filter(value=>value!==id):[...favorites,id]});})},
    {label:'Abrir técnica',icon:'fa-solid fa-up-right-from-square',onClick:run((_event,target)=>sheet.actor.items.get(target.dataset.itemId)?.sheet.render({force:true}))},
-   {label:'Remover técnica',icon:'fa-solid fa-trash',visible:target=>sheet.actor.isOwner&&sheet.editMode!==false&&!sheet.actor.items.get(target.dataset.itemId)?.getFlag('oprpg-native','grantReceipt'),onClick:run((event,target)=>sheet.options.actions.deleteItem.call(sheet,event,target))}
+   {label:'Remover técnica',icon:'fa-solid fa-trash',visible:()=>sheet.actor.isOwner,onClick:run((event,target)=>sheet.options.actions.deleteItem.call(sheet,event,target))}
   ],{eventName:'click',jQuery:false,fixed:true,relative:'target'});
  }
  const state=sheet._techniqueState??={search:'',filter:'all',sort:'original'};

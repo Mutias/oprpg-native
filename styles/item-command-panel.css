@@ -1,0 +1,747 @@
+/* ==========================================================================
+   OP-RPG · Painel de Comando (Editores de Itens, Técnicas, Equipamentos e Atividades)
+   Escopado a .op-cmd-sheet e .op-cmd-activity — vale para ambas as fichas.
+   ========================================================================== */
+
+.oprpg-native .op-cmd-sheet,
+.oprpg-native .op-cmd-activity {
+  --op-cmd-navy: #0C1B2C;
+  --op-cmd-navy-deep: #081523;
+  --op-cmd-navy-mid: #11243A;
+  --op-cmd-navy-soft: #16304C;
+  --op-cmd-gold: #E4AF44;
+  --op-cmd-gold-line: rgba(228, 175, 68, 0.28);
+  --op-cmd-gold-strong: rgba(228, 175, 68, 0.65);
+  --op-cmd-ink: #F5ECD7;
+  --op-cmd-muted: #A9C0D6;
+  --op-cmd-crimson: #B42929;
+  --op-cmd-crimson-deep: #7B1B1B;
+  --op-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --op-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--op-cmd-navy);
+  color: var(--op-cmd-ink);
+  overflow: hidden;
+}
+
+.oprpg-native.op-native-activity .window-content {
+  padding: 0;
+  margin: 0;
+  background: var(--op-cmd-navy);
+  overflow: hidden;
+}
+
+/* ---------- Header Blueprint ---------- */
+.oprpg-native.oprpg-legacy .op-item-original.op-cmd-sheet .sheet-header.op-cmd-blueprint,
+.oprpg-native .op-cmd-sheet .op-cmd-blueprint {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-height: 0;
+  height: auto;
+  padding: 13px 16px 11px;
+  background: linear-gradient(180deg, #132C47 0%, #0C1B2C 100%);
+  border-bottom: 1px solid var(--op-cmd-gold-line);
+  flex: 0 0 auto;
+}
+
+.oprpg-native .op-cmd-bp-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.oprpg-native.oprpg-legacy .op-item-original.op-cmd-sheet .sheet-header.op-cmd-blueprint .left,
+.oprpg-native .op-cmd-sheet .op-cmd-bp-head .left {
+  flex: 0 0 58px;
+  width: 58px;
+}
+
+.oprpg-native.oprpg-legacy .op-item-original.op-cmd-sheet .document-image,
+.oprpg-native .op-cmd-sheet .document-image {
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  border: 1.5px solid var(--op-cmd-gold);
+  border-radius: 6px;
+  background: var(--op-cmd-navy-deep);
+  cursor: pointer;
+}
+
+.oprpg-native .op-cmd-sheet .middle.identity-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.oprpg-native.oprpg-legacy .op-item-original.op-cmd-sheet .document-name,
+.oprpg-native .op-cmd-sheet .document-name {
+  margin: 0;
+  padding: 0;
+  height: auto;
+  min-height: 28px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #FFF7E5;
+  font: 700 22px/1.15 Georgia, "Times New Roman", serif;
+  box-shadow: none;
+}
+
+.oprpg-native .op-cmd-sheet .document-name:focus-visible {
+  outline: 2px solid var(--op-cmd-gold);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.oprpg-native.oprpg-legacy .op-item-original.op-cmd-sheet .subtitles,
+.oprpg-native .op-cmd-sheet .subtitles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 3px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--op-cmd-muted);
+  font-size: 11.5px;
+}
+
+.oprpg-native .op-cmd-bp-action {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.oprpg-native .op-cmd-bp-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
+  gap: 6px;
+}
+
+.oprpg-native .op-cmd-bp-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 5px 8px;
+  border: 1px solid var(--op-cmd-gold-line);
+  border-radius: 5px;
+  background: rgba(8, 21, 35, 0.72);
+  color: var(--op-cmd-ink);
+  text-align: left;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 140ms var(--op-ease-out), background-color 140ms var(--op-ease-out), transform 120ms var(--op-ease-out);
+}
+
+.oprpg-native .op-cmd-bp-chip:active {
+  transform: scale(0.97);
+}
+
+.oprpg-native .op-cmd-bp-chip small {
+  font: 700 9.5px/1.1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--op-cmd-muted);
+}
+
+.oprpg-native .op-cmd-bp-chip strong {
+  font: 700 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #FFE39E;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* ---------- Tabs ---------- */
+.oprpg-native.oprpg-legacy .op-item-original.op-cmd-sheet .op-item-navigation.op-cmd-tabs,
+.oprpg-native .op-cmd-sheet .op-cmd-tabs,
+.oprpg-native .op-cmd-activity .op-cmd-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px 16px;
+  background: #091726;
+  border-bottom: 1px solid rgba(228, 175, 68, 0.22);
+  flex: 0 0 auto;
+}
+
+.oprpg-native.oprpg-legacy .op-item-original.op-cmd-sheet .op-item-navigation.op-cmd-tabs button,
+.oprpg-native .op-cmd-tabs button {
+  flex: 0 1 auto;
+  min-height: 29px;
+  padding: 4px 11px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #A8BDD1;
+  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms var(--op-ease-out), color 140ms var(--op-ease-out), border-color 140ms var(--op-ease-out), transform 120ms var(--op-ease-out);
+}
+
+.oprpg-native .op-cmd-tabs button:active {
+  transform: scale(0.97);
+}
+
+.oprpg-native.oprpg-legacy .op-item-original.op-cmd-sheet .op-item-navigation.op-cmd-tabs button.active,
+.oprpg-native .op-cmd-tabs button.active,
+.oprpg-native .op-cmd-tabs button[aria-pressed="true"],
+.oprpg-native .op-cmd-tabs button[aria-selected="true"] {
+  background: rgba(228, 175, 68, 0.16);
+  border-color: rgba(228, 175, 68, 0.58);
+  color: #FFE4A1;
+}
+
+/* ---------- Body & Cards ---------- */
+.oprpg-native.oprpg-legacy .op-item-original.op-cmd-sheet .op-body.op-cmd-body,
+.oprpg-native .op-cmd-sheet .op-cmd-body,
+.oprpg-native .op-cmd-activity .op-cmd-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 14px 16px 18px;
+  border: 0;
+  background: var(--op-cmd-navy);
+  color: var(--op-cmd-ink);
+}
+
+.oprpg-native .op-cmd-sheet .op-item-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.oprpg-native .op-cmd-sheet .op-item-panel[hidden] {
+  display: none !important;
+}
+
+.oprpg-native .op-cmd-sheet .op-card,
+.oprpg-native .op-cmd-activity .op-card,
+.oprpg-native .op-cmd-drawer-panel .op-card {
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(228, 175, 68, 0.24);
+  border-radius: 6px;
+  background: var(--op-cmd-navy-mid);
+  color: var(--op-cmd-ink);
+  box-shadow: none;
+}
+
+.oprpg-native .op-cmd-sheet .op-card > legend,
+.oprpg-native .op-cmd-activity .op-card > legend,
+.oprpg-native .op-cmd-drawer-panel .op-card > legend,
+.oprpg-native .op-cmd-sheet .op-card > summary,
+.oprpg-native .op-cmd-drawer-panel .op-card > summary {
+  padding: 0 6px;
+  font: 700 10.5px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--op-cmd-gold);
+}
+
+.oprpg-native .op-cmd-sheet .op-card > summary {
+  padding: 0;
+  cursor: pointer;
+}
+
+.oprpg-native .op-cmd-sheet .op-item-original .op-card.op-weapon-block,
+.oprpg-native.oprpg-legacy .op-item-original.op-cmd-sheet .op-card.op-weapon-block {
+  border-color: rgba(228, 175, 68, 0.28);
+  background: var(--op-cmd-navy-mid);
+}
+
+.oprpg-native .op-cmd-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.oprpg-native .op-cmd-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* Inputs & Labels inside Command Panel (explicit contrast in dark & light themes) */
+.oprpg-native .op-cmd-sheet .form-group label,
+.oprpg-native .op-cmd-activity .form-group label,
+.oprpg-native .op-cmd-drawer-panel .form-group label,
+.oprpg-native .op-cmd-drawer-panel .op-cmd-field > label {
+  color: var(--op-cmd-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.oprpg-native .op-cmd-sheet .op-card input[type="text"],
+.oprpg-native .op-cmd-sheet .op-card input[type="number"],
+.oprpg-native .op-cmd-sheet .op-card input:not([type]),
+.oprpg-native .op-cmd-sheet .op-card select,
+.oprpg-native .op-cmd-sheet .op-card textarea,
+.oprpg-native .op-cmd-activity .op-card input[type="text"],
+.oprpg-native .op-cmd-activity .op-card input[type="number"],
+.oprpg-native .op-cmd-activity .op-card input:not([type]),
+.oprpg-native .op-cmd-activity .op-card select,
+.oprpg-native .op-cmd-activity .op-card textarea,
+.oprpg-native .op-cmd-drawer-panel input[type="text"],
+.oprpg-native .op-cmd-drawer-panel input[type="number"],
+.oprpg-native .op-cmd-drawer-panel input:not([type]),
+.oprpg-native .op-cmd-drawer-panel select,
+.oprpg-native .op-cmd-drawer-panel textarea {
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid rgba(228, 175, 68, 0.3);
+  border-radius: 5px;
+  background: var(--op-cmd-navy-deep);
+  color: #F4ECD9;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.oprpg-native .op-cmd-sheet input:focus-visible,
+.oprpg-native .op-cmd-sheet select:focus-visible,
+.oprpg-native .op-cmd-sheet textarea:focus-visible,
+.oprpg-native .op-cmd-activity input:focus-visible,
+.oprpg-native .op-cmd-activity select:focus-visible,
+.oprpg-native .op-cmd-activity textarea:focus-visible,
+.oprpg-native .op-cmd-drawer-panel input:focus-visible,
+.oprpg-native .op-cmd-drawer-panel select:focus-visible,
+.oprpg-native .op-cmd-drawer-panel textarea:focus-visible {
+  outline: 2px solid var(--op-cmd-gold);
+  outline-offset: 1px;
+  border-color: var(--op-cmd-gold);
+}
+
+.oprpg-native .op-cmd-sheet .op-hint,
+.oprpg-native .op-cmd-activity .op-hint,
+.oprpg-native .op-cmd-drawer-panel .op-hint {
+  color: #9FB6CC;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.oprpg-native .op-cmd-sheet .op-checkbox,
+.oprpg-native .op-cmd-activity .op-checkbox,
+.oprpg-native .op-cmd-drawer-panel .op-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--op-cmd-ink);
+  font-size: 12px;
+  margin: 4px 8px 2px 0;
+}
+
+.oprpg-native .op-cmd-sheet .op-checkbox input,
+.oprpg-native .op-cmd-activity .op-checkbox input,
+.oprpg-native .op-cmd-drawer-panel .op-checkbox input {
+  accent-color: var(--op-cmd-gold);
+}
+
+/* ---------- Buttons ---------- */
+.oprpg-native .op-cmd-sheet button:not(.op-cmd-bp-chip):not(.op-cmd-tabs button),
+.oprpg-native .op-cmd-activity button,
+.oprpg-native .op-cmd-drawer-panel button {
+  min-height: 29px;
+  padding: 4px 10px;
+  border: 1px solid rgba(228, 175, 68, 0.34);
+  border-radius: 5px;
+  background: var(--op-cmd-navy-soft);
+  color: #F1E6CC;
+  font: 600 12px/1.15 system-ui, -apple-system, "Segoe UI", sans-serif;
+  cursor: pointer;
+  transition: background-color 140ms var(--op-ease-out), border-color 140ms var(--op-ease-out), color 140ms var(--op-ease-out), transform 120ms var(--op-ease-out);
+}
+
+.oprpg-native .op-cmd-sheet button:active:not(:disabled),
+.oprpg-native .op-cmd-activity button:active:not(:disabled),
+.oprpg-native .op-cmd-drawer-panel button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.oprpg-native .op-cmd-btn-primary,
+.oprpg-native .op-cmd-sheet button.op-cmd-btn-primary,
+.oprpg-native .op-cmd-bp-action > button[data-action="useActivity"],
+.oprpg-native .op-cmd-activity button.op-cmd-btn-primary {
+  background: linear-gradient(180deg, #C7352F 0%, #8E1E1B 100%);
+  border-color: var(--op-cmd-gold);
+  color: #FFF5E2;
+}
+
+.oprpg-native .op-cmd-btn-gold,
+.oprpg-native .op-cmd-sheet button.op-cmd-btn-gold,
+.oprpg-native .op-cmd-drawer-panel button.op-cmd-btn-gold {
+  background: linear-gradient(180deg, #EAB950 0%, #C7922B 100%);
+  border-color: #825D16;
+  color: #1D1408;
+}
+
+.oprpg-native .op-cmd-icon-btn,
+.oprpg-native .op-cmd-sheet button.op-cmd-icon-btn,
+.oprpg-native .op-cmd-drawer-panel button.op-cmd-icon-btn {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Activity Cards ---------- */
+.oprpg-native .op-cmd-act-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.oprpg-native .op-cmd-act-heading {
+  font: 700 11px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--op-cmd-muted);
+}
+
+.oprpg-native .op-cmd-act-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.oprpg-native .op-cmd-act-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.oprpg-native .op-cmd-act-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(228, 175, 68, 0.28);
+  border-radius: 6px;
+  background: #132840;
+  transition: border-color 140ms var(--op-ease-out), background-color 140ms var(--op-ease-out);
+}
+
+.oprpg-native .op-cmd-act-card.is-selected {
+  border-color: var(--op-cmd-gold);
+  background: #183453;
+}
+
+.oprpg-native .op-cmd-act-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.oprpg-native .op-cmd-act-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.oprpg-native .op-cmd-act-title-row strong {
+  color: #FFF5DE;
+  font-size: 13px;
+}
+
+.oprpg-native .op-cmd-act-meta {
+  margin-top: 3px;
+  color: #9FB6CC;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.oprpg-native .op-cmd-act-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.oprpg-native .op-cmd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font: 700 10px/1.25 system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.oprpg-native .op-cmd-badge.is-attack {
+  background: rgba(180, 41, 41, 0.22);
+  border-color: #C84D49;
+  color: #FFA8A4;
+}
+
+.oprpg-native .op-cmd-badge.is-save {
+  background: rgba(228, 175, 68, 0.2);
+  border-color: #D3A342;
+  color: #FFE19A;
+}
+
+.oprpg-native .op-cmd-badge.is-heal-pv {
+  background: rgba(46, 139, 87, 0.24);
+  border-color: #3BA76B;
+  color: #84E7B0;
+}
+
+.oprpg-native .op-cmd-badge.is-heal-pvt {
+  background: rgba(52, 165, 181, 0.24);
+  border-color: #49B9CA;
+  color: #92E9F7;
+}
+
+.oprpg-native .op-cmd-badge.is-utility {
+  background: rgba(145, 160, 178, 0.2);
+  border-color: #7E8FA2;
+  color: #D4E0EC;
+}
+
+/* ---------- Slide-Over Activity Drawer ---------- */
+.oprpg-native .op-cmd-drawer-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 9, 16, 0.58);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+  transition: opacity 220ms var(--op-ease-out);
+}
+
+.oprpg-native .op-cmd-drawer-scrim.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.oprpg-native .op-cmd-drawer-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(440px, 94%);
+  display: flex;
+  flex-direction: column;
+  background: #0F2135;
+  border-left: 2px solid var(--op-cmd-gold);
+  box-shadow: -16px 0 42px rgba(0, 0, 0, 0.56);
+  transform: translateX(100%);
+  z-index: 30;
+  transition: transform 240ms var(--op-ease-drawer);
+}
+
+.oprpg-native .op-cmd-drawer-panel.is-open {
+  transform: translateX(0);
+}
+
+.oprpg-native .op-cmd-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  background: #0A1827;
+  border-bottom: 1px solid var(--op-cmd-gold-line);
+  flex: 0 0 auto;
+}
+
+.oprpg-native .op-cmd-drawer-head h3 {
+  margin: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 15px/1.2 Georgia, "Times New Roman", serif;
+  color: #FFE6A8;
+}
+
+.oprpg-native .op-cmd-drawer-head-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.oprpg-native .op-cmd-drawer-subtabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 14px;
+  background: #0D1C2E;
+  border-bottom: 1px solid rgba(228, 175, 68, 0.2);
+  flex: 0 0 auto;
+}
+
+.oprpg-native .op-cmd-drawer-subtabs button {
+  flex: 1 1 0;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #A8BDD1;
+  font-size: 11.5px;
+}
+
+.oprpg-native .op-cmd-drawer-subtabs button[aria-pressed="true"],
+.oprpg-native .op-cmd-drawer-subtabs button.active {
+  background: rgba(228, 175, 68, 0.16);
+  border-color: rgba(228, 175, 68, 0.58);
+  color: #FFE4A1;
+}
+
+.oprpg-native .op-cmd-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.oprpg-native .op-cmd-drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.oprpg-native .op-cmd-drawer-section[hidden] {
+  display: none !important;
+}
+
+.oprpg-native .op-cmd-drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #0A1827;
+  border-top: 1px solid rgba(228, 175, 68, 0.26);
+  flex: 0 0 auto;
+}
+
+.oprpg-native .op-cmd-drawer-foot-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- Standalone Activity Window ---------- */
+.oprpg-native .op-cmd-activity .op-activity-title {
+  margin: 0;
+  padding: 11px 16px;
+  background: linear-gradient(180deg, #132C47 0%, #0C1B2C 100%);
+  border-bottom: 1px solid var(--op-cmd-gold-line);
+  font: 700 17px/1.2 Georgia, "Times New Roman", serif;
+  color: #FFE6A8;
+  flex: 0 0 auto;
+}
+
+.oprpg-native .op-cmd-activity .op-activity-navigation {
+  display: flex;
+  gap: 4px;
+  padding: 8px 14px;
+  background: #091726;
+  border-bottom: 1px solid rgba(228, 175, 68, 0.22);
+  flex: 0 0 auto;
+}
+
+.oprpg-native .op-cmd-activity .op-activity-navigation button {
+  flex: 1 1 0;
+  border-color: transparent;
+  background: transparent;
+  color: #A8BDD1;
+}
+
+.oprpg-native .op-cmd-activity .op-activity-navigation button[aria-pressed="true"] {
+  background: rgba(228, 175, 68, 0.16);
+  border-color: rgba(228, 175, 68, 0.58);
+  color: #FFE4A1;
+}
+
+/* ---------- Hover & Responsive & Reduced Motion ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .oprpg-native .op-cmd-bp-chip:hover {
+    border-color: var(--op-cmd-gold-strong);
+    background: rgba(22, 48, 76, 0.88);
+  }
+  .oprpg-native .op-cmd-tabs button:hover:not(.active):not([aria-pressed="true"]) {
+    color: #F5ECD7;
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .oprpg-native .op-cmd-act-card:hover {
+    border-color: var(--op-cmd-gold-strong);
+    background: #17314F;
+  }
+  .oprpg-native .op-cmd-sheet button:hover:not(:disabled):not(.op-cmd-btn-primary):not(.op-cmd-btn-gold):not(.op-cmd-bp-chip):not(.op-cmd-tabs button),
+  .oprpg-native .op-cmd-activity button:hover:not(:disabled):not(.op-cmd-btn-primary):not(.op-cmd-btn-gold),
+  .oprpg-native .op-cmd-drawer-panel button:hover:not(:disabled):not(.op-cmd-btn-primary):not(.op-cmd-btn-gold) {
+    border-color: var(--op-cmd-gold-strong);
+    background: #1C3D61;
+  }
+  .oprpg-native .op-cmd-btn-primary:hover:not(:disabled),
+  .oprpg-native .op-cmd-btn-gold:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+}
+
+@media (max-width: 560px) {
+  .oprpg-native .op-cmd-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .oprpg-native .op-cmd-bp-chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oprpg-native .op-cmd-drawer-panel,
+  .oprpg-native .op-cmd-drawer-scrim,
+  .oprpg-native .op-cmd-bp-chip,
+  .oprpg-native .op-cmd-tabs button,
+  .oprpg-native .op-cmd-act-card,
+  .oprpg-native .op-cmd-sheet button,
+  .oprpg-native .op-cmd-activity button,
+  .oprpg-native .op-cmd-drawer-panel button {
+    transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease;
+    transform: none;
+  }
+  .oprpg-native .op-cmd-drawer-panel.is-open {
+    transform: none;
+  }
+  .oprpg-native .op-cmd-drawer-panel:not(.is-open) {
+    opacity: 0;
+    pointer-events: none;
+    transform: none;
+  }
+}
+
+/* Explicit dark-surface lock when Foundry uses .theme-light */
+.theme-light .oprpg-native .op-cmd-sheet,
+.theme-light .oprpg-native .op-cmd-activity {
+  background: var(--op-cmd-navy);
+  color: var(--op-cmd-ink);
+}

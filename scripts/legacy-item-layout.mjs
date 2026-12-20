@@ -8,8 +8,8 @@ import {issueSheetDialogSession} from './chat-auth.mjs';
 import {nativePrompt} from './dialog-ui.mjs';
 import {DIALS} from './dials.mjs';
 import {OPRPGItemSheet} from './sheets.mjs';
-import {ATTRIBUTES} from './rules.mjs';
-import {DAMAGE_TYPES,SKILLS} from './engine.mjs';
+import {ATTRIBUTES,ACTIVATIONS} from './rules.mjs';
+import {DAMAGE_TYPES,HEALING_TYPES,SKILLS} from './engine.mjs';
 import {activityCost,professionBenefitPlan} from './mechanics.mjs';
 import {effectEditor,removeEffect} from './effect-editor.mjs';
 import {featureUseStatus} from './feature-uses.mjs';
@@ -20,8 +20,124 @@ const escape=value=>foundry.utils.escapeHTML(String(value??''));
 const prompt=options=>nativePrompt({...options,classes:['oprpg-native','op-dialog','op-flow'],position:{width:680}});
 const guarded=handler=>async function(...args){try{return await handler.apply(this,args);}catch(error){console.error('OP RPG',error);ui.notifications.error(error.message);}};
 
+const DRAWER_SECTIONS=['tempo','consumo','resolucao'];
+function activityCardMeta(name,id,variantId,activity,resolution,item,system,items){
+  const kind=resolution?.kind??'utility';
+  const isHeal=kind==='healing';
+  const isTemp=isHeal&&resolution?.healingType==='temporary';
+  const hasSecondary=kind==='attack'&&Boolean(resolution?.secondarySaveAttribute)&&resolution.secondarySaveAttribute!=='none';
+  let badgeClass='is-utility',badgeLabel='Utilitária',badgeIcon='fa-solid fa-sparkles';
+  if(isHeal){badgeClass=isTemp?'is-heal-pvt':'is-heal-pv';badgeLabel=isTemp?'Cura PVT':'Cura PV';badgeIcon=isTemp?'fa-solid fa-shield-heart':'fa-solid fa-heart-pulse';}
+  else if(kind==='attack'){badgeClass='is-attack';badgeLabel=hasSecondary?'Atq + Salv':'Ataque';badgeIcon='fa-solid fa-swords';}
+  else if(kind==='save'){badgeClass='is-save';badgeLabel='Salvaguarda';badgeIcon='fa-solid fa-shield-halved';}
+  const formula=String(activity?.damageFormula??'').trim();
+  const valueSummary=kind==='utility'
+    ?(activity?.duration||'Efeito utilitário')
+    :formula
+      ?(isHeal?`${formula} · ${HEALING_TYPES[isTemp?'temporary':'vitality']}`:`${formula} · ${DAMAGE_TYPES[resolution?.damageType]??resolution?.damageType??'Dano'}`)
+      :(isHeal?HEALING_TYPES[isTemp?'temporary':'vitality']:'Sem fórmula');
+  const costQuote=activityCost(item,activity,system,items);
+  return {
+    id,variantId,isPrimary:variantId==='',name,
+    activationLabel:ACTIVATIONS[activity?.activation]??'Uso',
+    range:activity?.range||'—',
+    cost:costQuote?.cost??activity?.powerCost??0,
+    valueSummary,resolutionKind:kind,badgeClass,badgeLabel,badgeIcon
+  };
+}
+function buildBlueprintChips(item,system,primaryCard,isEq){
+  if(item.type==='technique'||item.type==='auxiliary'){
+    return [
+      {label:'Custo',value:`${primaryCard?.cost??0} PP`,tab:'activities',section:'consumo'},
+      {label:'Ativação',value:primaryCard?.activationLabel??'—',tab:'activities',section:'tempo'},
+      {label:'Alcance',value:primaryCard?.range??'—',tab:'activities',section:'tempo'},
+      {label:'Valor',value:primaryCard?.valueSummary??'—',tab:'activities',section:'resolucao'},
+      {label:item.type==='technique'?'Grau':'Tipo',value:item.type==='technique'?`${system.grade??1}º`:'Auxiliar',tab:'details',section:''}
+    ];
+  }
+  if(item.type==='weapon'){
+    const qty=system.equipment?.quantity??1;
+    return [
+      {label:'Dano',value:primaryCard?.valueSummary??'—',tab:'details',section:'resolucao'},
+      {label:'Ativação',value:primaryCard?.activationLabel??'—',tab:'activities',section:'tempo'},
+      {label:'Alcance',value:primaryCard?.range??'—',tab:'details',section:'tempo'},
+      {label:'Qtd',value:`${qty}×`,tab:'details',section:''},
+      {label:'Estado',value:system.equipment?.equipped?'Equipado':'Guardado',tab:'details',section:''}
+    ];
+  }
+  if(isEq){
+    const eqKind=system.dial?.model?`${system.dial.model.toUpperCase()} DIAL`:system.ammunitionDamage?'Munição':system.equipment?.consumable?'Consumível':'Item';
+    return [
+      {label:'Qtd',value:`${system.equipment?.quantity??1}×`,tab:'details',section:''},
+      {label:'Peso',value:`${system.equipment?.weight??0} kg`,tab:'details',section:''},
+      {label:'Preço',value:`${Number(system.equipment?.price??0).toLocaleString('pt-BR')} ฿`,tab:'details',section:''},
+      {label:'Estado',value:system.equipment?.equipped?'Equipado':'Guardado',tab:'details',section:''},
+      {label:'Tipo',value:eqKind,tab:'details',section:''}
+    ];
+  }
+  if(primaryCard){
+    return [
+      {label:'Custo',value:`${primaryCard.cost} PP`,tab:'activities',section:'consumo'},
+      {label:'Ativação',value:primaryCard.activationLabel,tab:'activities',section:'tempo'},
+      {label:'Alcance',value:primaryCard.range,tab:'activities',section:'tempo'},
+      {label:'Valor',value:primaryCard.valueSummary,tab:'activities',section:'resolucao'}
+    ];
+  }
+  return [
+    {label:'Origem',value:system.origin==='official'?'Oficial':'Homebrew',tab:'description',section:''},
+    {label:'Nível',value:`${system.levelRequirement??1}+`,tab:'details',section:''},
+    {label:'Versão',value:system.contentVersion||'1',tab:'description',section:''}
+  ];
+}
+
 export class OriginalLayoutItemSheet extends OPRPGItemSheet {
-  static DEFAULT_OPTIONS={classes:['oprpg-legacy','sheet','item'],position:{width:540,height:760},actions:{
+  static DEFAULT_OPTIONS={classes:['oprpg-legacy','sheet','item'],position:{width:660,height:760},actions:{
+    openActivityDrawer:guarded(function(_event,target){
+      if(!this.item.system.activity)throw new Error('Este item não possui atividade.');
+      const variantId=target.dataset.variantId||null;
+      if(variantId&&!this.item.system.variants?.some(variant=>variant.id===variantId))throw new Error('Atividade indisponível.');
+      this.selectedVariant=variantId;
+      if(DRAWER_SECTIONS.includes(target.dataset.section))this.activeDrawerSection=target.dataset.section;
+      this.activityDrawerOpen=true;
+      return this.render({force:true});
+    }),
+    closeActivityDrawer:guarded(async function(){
+      const finish=()=>{
+        this.activityDrawerOpen=false;
+        this.selectedVariant=null;
+        return this.render({force:true});
+      };
+      const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      const panel=this.element?.querySelector?.('.op-cmd-drawer-panel');
+      const scrim=this.element?.querySelector?.('.op-cmd-drawer-scrim');
+      if(reduced||!panel){this._wasDrawerOpen=false;return finish();}
+      panel.classList.remove('is-open');
+      scrim?.classList.remove('is-open');
+      await new Promise(resolve=>setTimeout(resolve,220));
+      this._wasDrawerOpen=false;
+      return finish();
+    }),
+    selectDrawerSection:guarded(function(_event,target){
+      const sec=target.dataset.section;
+      if(!DRAWER_SECTIONS.includes(sec))return;
+      this.activeDrawerSection=sec;
+      return this.render({force:true});
+    }),
+    jumpBlueprint:guarded(function(_event,target){
+      const sec=target.dataset.section;
+      const tab=target.dataset.tab;
+      if(sec&&this.item.system.activity&&tab==='activities'){
+        this.activeItemTab='activities';
+        this.activeDrawerSection=sec;
+        this.selectedVariant=null;
+        this.activityDrawerOpen=true;
+        return this.render({force:true});
+      }
+      if(tab&&this.availableTabs().some(entry=>entry.id===tab)){
+        this.activeItemTab=tab;
+        return this.render({force:true});
+      }
+    }),
     operateProfession:guarded(function(){return professionDialog(this.item,{sheetSession:issueSheetDialogSession()});}),
     configureHakiRequirements:guarded(async function(){
       if(!this.item.isOwner||this.item.type!=='hakiTalent')throw new Error('Sem permissão para editar este talento.');
@@ -89,7 +205,10 @@ export class OriginalLayoutItemSheet extends OPRPGItemSheet {
     await synchronizeClassEffects(this.item);
     if(this.editMode===undefined)this.editMode=this.item.type==='weapon'?Boolean(this.item.isOwner):false;
     if(this.activeItemTab===undefined&&this.item.type==='weapon')this.activeItemTab='details';
+    const isActivityWindow=this instanceof NativeActivityEditor;
+    if(!isActivityWindow&&!this.activityDrawerOpen)this.selectedVariant=null;
     const context=await super._prepareContext(renderOptions);
+    if(this.selectedVariant&&!this.item.system.variants?.some(variant=>variant.id===this.selectedVariant)){this.selectedVariant=null;this.activityDrawerOpen=false;}
     if(['species','style'].includes(this.item.type)){context.canApproveTableContent=canEditTableContent(this.item);context.tableApproved=this.item.getFlag('oprpg-native','tableApproved')===true;context.editable=context.editable&&context.canApproveTableContent;}
     const reserve=this.item.actor?.system.resources.find(resource=>resource.id==='item:'+this.item.id);
     const useStatus=this.item.actor?featureUseStatus(this.item,this.item.actor):featureUseStatus(this.item,null);
@@ -106,18 +225,66 @@ export class OriginalLayoutItemSheet extends OPRPGItemSheet {
     context.formPrefix=this.id??'op-item';
     const tabs=this.availableTabs();
     if(!tabs.some(tab=>tab.id===this.activeItemTab))this.activeItemTab='description';
-    const activityTabs=[{id:'identity',label:'Identidade',icon:'tag'},{id:'activation',label:'Ativação',icon:'clapperboard'},{id:'effect',label:'Efeito',icon:'gear'}];
+    const activityTabs=[{id:'identity',label:'Tempo & Alvo',icon:'clock'},{id:'activation',label:'Consumo & Usos',icon:'boxes-stacked'},{id:'effect',label:'Resolução & Dados',icon:'wand-magic-sparkles'}];
     const activitySections=[{id:'time',label:'Tempo',icon:'clock'},{id:'consumption',label:'Consumo',icon:'boxes-stacked'},{id:'target',label:'Alvo',icon:'bullseye'}];
     const activeActivity=this.activeActivityTab??'identity',activeSection=this.activeActivitySection??'time';
     context.activityTabs=activityTabs.map(tab=>({...tab,active:tab.id===activeActivity}));
     context.activityPanels=Object.fromEntries(activityTabs.map(tab=>[tab.id,tab.id===activeActivity]));
     context.activitySections=activitySections.map(tab=>({...tab,active:tab.id===activeSection}));
     context.activitySectionPanels=Object.fromEntries(activitySections.map(tab=>[tab.id,tab.id===activeSection]));
+    const sourceSystem=this.item.toObject?.().system??this.item.system??{};
+    const actorItems=[...(this.item.actor?.items??[])];
+    const actorSystem=this.item.actor?.system??{};
+    const isEquipmentOnly=this.item.type==='equipment';
+    const isAuxiliary=this.item.type==='auxiliary';
+    const equipmentKindLabel=sourceSystem.dial?.model?`${sourceSystem.dial.model.toUpperCase()} DIAL`:sourceSystem.ammunitionDamage?'Munição':sourceSystem.equipment?.consumable?'Consumível':'Equipamento';
+    const primaryCard=context.hasActivity?activityCardMeta(this.item.name,'primary','',sourceSystem.activity,sourceSystem.resolution,this.item,actorSystem,actorItems):null;
+    const activityCards=context.hasActivity?[
+      primaryCard,
+      ...(sourceSystem.variants??[]).map(v=>activityCardMeta(v.name||'Atividade alternativa',v.id,v.id,v.activity,v.resolution,this.item,actorSystem,actorItems))
+    ]:[];
+    const drawerOpen=Boolean(!isActivityWindow&&context.hasActivity&&this.activityDrawerOpen);
+    const drawerSection=DRAWER_SECTIONS.includes(this.activeDrawerSection)?this.activeDrawerSection:'tempo';
+    const drawerSections=[
+      {id:'tempo',label:'Tempo & Alvo',active:drawerSection==='tempo'},
+      {id:'consumo',label:'Consumo & Usos',active:drawerSection==='consumo'},
+      {id:'resolucao',label:'Resolução & Dados',active:drawerSection==='resolucao'}
+    ];
+    const drawerSectionPanels=Object.fromEntries(drawerSections.map(s=>[s.id,s.active]));
+    const drawerDisplayName=this.selectedVariant?(sourceSystem.variants?.find(v=>v.id===this.selectedVariant)?.name??this.item.name):this.item.name;
+    const blueprintChips=buildBlueprintChips(this.item,sourceSystem,primaryCard,isEquipmentOnly);
     context.itemSummaryTags=[context.activations?.find(entry=>entry.value===context.system.activity?.activation)?.label,context.system.activity?.range,context.system.activity?.duration,...(context.system.weapon?.properties??[])].filter(Boolean);
-    return {...context,isConstructionCost:context.system.activity?.costMode==='construction',isWeapon:this.item.type==='weapon',ammunitionTypes:options(DAMAGE_TYPES,context.system.ammunitionType),costQuote:context.hasActivity?activityCost(this.item,context.system.activity,this.item.actor?.system??{},[...(this.item.actor?.items??[])]):null,costModes:options(['technique','auxiliary'].includes(this.item.type)?{final:'Custo final da fonte',construction:'Calcular a partir da construção'}:{final:'Custo final da fonte'},context.system.activity?.costMode),costFamilies:options({combat:'Técnica do estilo',fruit:'Técnica de Akuma no Mi'},context.system.activity?.costFamily),itemTabs:tabs.map(tab=>({...tab,active:tab.id===this.activeItemTab})),itemPanels:Object.fromEntries(tabs.map(tab=>[tab.id,tab.id===this.activeItemTab])),primaryAttributes:optionsForPrimary(this.item.system),isSave:context.system.resolution?.kind==='save',isAttack:context.system.resolution?.kind==='attack'};
+    return {...context,isConstructionCost:context.system.activity?.costMode==='construction',isWeapon:this.item.type==='weapon',isEquipmentOnly,isAuxiliary,equipmentKindLabel,activityCards,blueprintChips,drawerOpen,drawerSection,drawerSections,drawerSectionPanels,drawerDisplayName,selectedVariant:this.selectedVariant??'',areaShapes:options(AREA_SHAPES,context.system.activity?.area?.shape??'auto'),ammunitionTypes:options(DAMAGE_TYPES,context.system.ammunitionType),costQuote:context.hasActivity?activityCost(this.item,context.system.activity,actorSystem,actorItems):null,costModes:options(['technique','auxiliary'].includes(this.item.type)?{final:'Custo final da fonte',construction:'Calcular a partir da construção'}:{final:'Custo final da fonte'},context.system.activity?.costMode),costFamilies:options({combat:'Técnica do estilo',fruit:'Técnica de Akuma no Mi'},context.system.activity?.costFamily),itemTabs:tabs.map(tab=>({...tab,active:tab.id===this.activeItemTab})),itemPanels:Object.fromEntries(tabs.map(tab=>[tab.id,tab.id===this.activeItemTab])),primaryAttributes:optionsForPrimary(this.item.system),isSave:context.system.resolution?.kind==='save',isAttack:context.system.resolution?.kind==='attack',isHealing:context.system.resolution?.kind==='healing',healingTypes:options({vitality:'PV (Pontos de Vida)',temporary:'PVT (PV Temporários)'},context.system.resolution?.healingType||'vitality')};
   }
   async _onRender(context,options){
     await super._onRender(context,options);
+    // Disable background item-body fields while the slide-over drawer is open to prevent duplicate FormData keys.
+    if(context.drawerOpen){
+      for(const field of this.element.querySelectorAll('.op-item-body input,.op-item-body select,.op-item-body textarea'))field.disabled=true;
+      const panel=this.element.querySelector('.op-cmd-drawer-panel');
+      const scrim=this.element.querySelector('.op-cmd-drawer-scrim');
+      if(this._wasDrawerOpen){
+        panel?.classList.add('is-open');
+        scrim?.classList.add('is-open');
+      }else{
+        requestAnimationFrame(()=>{
+          panel?.classList.add('is-open');
+          scrim?.classList.add('is-open');
+        });
+      }
+    }
+    this._wasDrawerOpen=Boolean(context.drawerOpen);
+    this._drawerKeyController?.abort();
+    this._drawerKeyController=new AbortController();
+    if(context.drawerOpen){
+      this.element.addEventListener('keydown',event=>{
+        if(event.key==='Escape'){
+          event.preventDefault();
+          event.stopPropagation();
+          void this.options.actions.closeActivityDrawer.call(this);
+        }
+      },{signal:this._drawerKeyController.signal});
+    }
     for(const input of this.element.querySelectorAll('[data-scalable-input]')){
       input.disabled=!this.item.actor?.isOwner;
       input.addEventListener('change',async event=>{
@@ -131,19 +298,26 @@ export class OriginalLayoutItemSheet extends OPRPGItemSheet {
       });
     }
   }
+  async close(options){
+    this._drawerKeyController?.abort();
+    return super.close(options);
+  }
 }
 function optionsForPrimary(system){return options(ATTRIBUTES,system.primaryAttribute);}
 
 
-/** Native equivalent of the old ActivitySheet: separate 500px window and nested activation tabs. */
+/** Native equivalent of the old ActivitySheet: flattened 3-tab Painel de Comando window. */
 export class NativeActivityEditor extends OriginalLayoutItemSheet {
-  static DEFAULT_OPTIONS={classes:['op-native-activity'],position:{width:500,height:'auto'}};
+  static DEFAULT_OPTIONS={classes:['op-native-activity','op-cmd-activity'],position:{width:560,height:'auto'}};
   static PARTS={body:{template:'systems/oprpg-native/templates/legacy/activity.hbs',scrollable:['.op-item-body']}};
   get title(){return this.item.system.variants?.find(variant=>variant.id===this.selectedVariant)?.name??this.item.name;}
   async _prepareContext(renderOptions){
     if(this.selectedVariant&&!this.item.system.variants?.some(variant=>variant.id===this.selectedVariant))throw new Error('Esta atividade foi removida. Feche a janela e selecione outra.');
     if(this.editMode===undefined)this.editMode=this.item.isOwner;
+    const isActivityWindow=this instanceof NativeActivityEditor;
+    if(!isActivityWindow&&!this.activityDrawerOpen)this.selectedVariant=null;
     const context=await super._prepareContext(renderOptions);
+    if(this.selectedVariant&&!this.item.system.variants?.some(variant=>variant.id===this.selectedVariant)){this.selectedVariant=null;this.activityDrawerOpen=false;}
     this._preparedVariantIndex=this.selectedVariant?this.item.system.variants.findIndex(variant=>variant.id===this.selectedVariant):-1;
     context.activityDisplayName=this.title;context.areaShapes=options(AREA_SHAPES,context.system.activity.area?.shape??"auto");return context;
   }

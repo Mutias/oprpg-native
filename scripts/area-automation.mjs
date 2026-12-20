@@ -1,3 +1,4 @@
+import {techniqueRules} from './technique-effects.mjs';
 import {expandedMasteryTargetInside} from './mastery-expanded-runtime.mjs';
 import {AREA_SHAPES,areaPlan,nativeAreaShape,areaTokens,saveDamageFactor} from './area-rules.mjs';
 import {resolveAgainstTargets,savingThrow} from './target-resolution.mjs';
@@ -58,6 +59,7 @@ export async function prepareAreaPlacement(item,activity,activityId='primary',{s
 }
 export async function positionActivityArea(message,item){
  const flags=message.flags['oprpg-native'];
+ if(flags.card.resolution?.manualRegion)return {required:false};
  const prepared=await prepareAreaPlacement(item,{...flags.card.activity,fruitTargetUUIDs:flags.card.resolution?.fruitTargetUUIDs},flags.activityId,{save:true});
  if(!prepared.required)return prepared;
  if(choosesAreaTargets(item,flags.activityId)&&game.user.targets.size){
@@ -158,10 +160,10 @@ async function processAreaAction(message,userId){
    let result={total:0,prevented:true},techniqueConditions;
    if(affected(target,actor.uuid)){
     const source=operation.resolution;
-    const hasConditions=source.status||source.statusOnSuccess||source.secondarySaveAttribute||source.secondaryStatus||source.targetConditions?.length;
-    const areaDamage=(defender,success)=>{
+    const hasConditions=source.techniqueTarget||techniqueRules(target).some(r=>r.key==='rolling-aesthe')||source.status||source.statusOnSuccess||source.secondarySaveAttribute||source.secondaryStatus||source.targetConditions?.length;
+    const areaDamage=(defender,success,appliedFactor)=>{
      if(!damage?.length)return [];
-     const factor=saveDamageFactor(defender,source.saveAttribute,source.onSave,success,{ignoreEvasion:source.masteryNoEvasion||source.guerrilheiroIgnoreEvasion});
+     const factor=appliedFactor??saveDamageFactor(defender,source.saveAttribute,source.onSave,success,{ignoreEvasion:source.masteryNoEvasion||source.guerrilheiroIgnoreEvasion});
      return activityDamageComponents(operation,damage,action.multiplier).map(component=>({...component,amount:Math.floor(component.amount*factor)}));
     };
     if(hasConditions&&target.type!=='ship'){

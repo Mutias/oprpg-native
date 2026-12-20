@@ -167,7 +167,7 @@
 .op-activity-chat .op-chat-hit {font-weight:700;}
 .op-activity-chat .op-chat-hit.is-hit {color:#1f5732;}
 .op-activity-chat .op-chat-hit.is-miss {color:#8c211b;}
-.op-activity-chat .op-chat-apply {display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid #ccb58f;}
+.op-activity-chat .op-chat-apply {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid #ccb58f;}
 .op-activity-chat .op-chat-fractions {display:inline-flex;gap:3px;}
 .op-activity-chat .op-chat-fractions button {min-width:30px;min-height:32px;padding:5px;font-size:12px;background:transparent;}
 .op-activity-chat .op-chat-fractions button[aria-pressed="true"] {background:#513821;border-color:#513821;color:#fff4de;font-weight:700;}

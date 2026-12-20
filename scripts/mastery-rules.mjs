@@ -7,7 +7,14 @@ import {timerExpired} from './lifecycle.mjs';
 export const masteryMetadata=item=>item?.flags?.['oprpg-native']?.mastery;
 export const masteryState=actor=>structuredClone(actor?.getFlag?.('oprpg-native','masteries')??{});
 const enabled=effect=>!effect.disabled&&!effect.isSuppressed;
-export function masteryTrait(actor,id){return [...(actor?.items??[])].find(item=>masteryMetadata(item)?.kind==='trait'&&item.system.identifier===id&&[...(item.effects??[])].some(effect=>enabled(effect)&&effect.transfer!==false&&effect.flags?.['oprpg-native']?.classAutomation));}
+export function masteryTrait(actor,id){
+ for(const item of actor?.items??[]){
+  if(masteryMetadata(item)?.kind!=='trait'||item.system.identifier!==id)continue;
+  for(const effect of item.effects??[]){
+   if(enabled(effect)&&effect.transfer!==false&&effect.flags?.['oprpg-native']?.classAutomation)return item;
+  }
+ }
+}
 export function masteryParameter(actor,id,key,fallback=0){
  const item=masteryTrait(actor,id);if(!item)return typeof fallback==='string'?'0':0;
  const parameter=[...item.effects].filter(effect=>enabled(effect)&&effect.transfer!==false).flatMap(effect=>effect.flags?.['oprpg-native']?.classAutomation?.parameters??[]).find(parameter=>parameter.key===key);
@@ -15,7 +22,19 @@ export function masteryParameter(actor,id,key,fallback=0){
  const data=classEffectRollData(actor,'mastery');validateDamageFormula(parameter.formula,data,{deterministic:!parameter.dice});
  return parameter.dice?Roll.replaceFormulaData(parameter.formula,data):new Roll(parameter.formula,data).evaluateSync().total;
 }
-export function masteryEffect(actor,kind){return [...(actor?.effects??[])].find(effect=>{const meta=effect.flags?.['oprpg-native']?.mastery;const source=meta?.sourceUUID===actor?.uuid?[...(actor.items??[])].find(i=>i.uuid===meta.sourceItem):null;return enabled(effect)&&meta?.kind===kind&&(!masteryMetadata(source)?.expanded||masteryTrait(actor,source.system.identifier))&&(meta.until===undefined||meta.until>(globalThis.game?.time?.worldTime??0))&&(!meta.boundary||!timerExpired(meta.boundary,globalThis.game?.combat));});}
+export function masteryEffect(actor,kind){
+ for(const effect of actor?.effects??[]){
+  const meta=effect.flags?.['oprpg-native']?.mastery;
+  if(!meta||meta.kind!==kind||!enabled(effect))continue;
+  if(meta.until!==undefined&&!(meta.until>(globalThis.game?.time?.worldTime??0)))continue;
+  if(meta.boundary&&timerExpired(meta.boundary,globalThis.game?.combat))continue;
+  if(meta.sourceUUID===actor.uuid){
+   const source=[...(actor.items??[])].find(item=>item.uuid===meta.sourceItem);
+   if(masteryMetadata(source)?.expanded&&!masteryTrait(actor,source.system.identifier))continue;
+  }
+  return effect;
+ }
+}
 export function masterySlots(actor){return Math.min(3,(actor.system.progression?.styles??[]).reduce((sum,style)=>sum+[9,13,17].filter(level=>style.levels>=level).length,0));}
 export function masteryHakiSources(actor,mastery){
  const allowed={'destruicao-interna':['armamento-maximo','imaculado'],'previsao-especial':['profeta','imaculado'],'presenca-esmagadora':['ambicao-suprema','imaculado']};

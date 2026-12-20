@@ -12,7 +12,9 @@ export const blacklegExpertise=system=>{
 };
 export const blacklegState=actor=>structuredClone(actor?.getFlag?.('oprpg-native','blackleg')??{});
 export function blacklegParageDice(actor){const value=actor.type==='npc'?Number(actor.system.challenge):actor.system.progression.level;return Number.isInteger(value)&&value>=0?value:null;}
-export const blacklegPrimary=system=>(system?.progression?.receipts??[]).filter(receipt=>receipt.styleKey===BLACKLEG).flatMap(receipt=>receipt.benefits??[]).some(benefit=>benefit.key==='Black Leg · atributo primário: Destreza')?'dexterity':'strength';
+export const blacklegPrimary=system=>(system?.progression?.receipts??[]).some(receipt=>
+ receipt.styleKey===BLACKLEG&&receipt.benefits?.some(benefit=>benefit.key==='Black Leg · atributo primário: Destreza')
+)?'dexterity':'strength';
 export const blacklegBoundaryActive=(actor,boundary)=>Boolean(boundary&&blacklegEffectActive(actor,{flags:{'oprpg-native':{blackleg:{boundary}}}}));
 export const blacklegPact=actor=>!blacklegState(actor).pactBroken&&(actor?.system?.progression?.receipts??[]).flatMap(receipt=>receipt.benefits??[]).some(benefit=>benefit.key==='catalog:feature-pacto-sagrado-black-leg');
 export const blacklegPactBonus=(actor,target,skill)=>['performance','persuasion'].includes(skill)&&blacklegPact(actor)&&[...(target?.effects??[])].some(effect=>effect.flags?.['oprpg-native']?.blackleg?.kind==='pact-charm'&&effect.flags['oprpg-native'].blackleg.sourceUUID===actor.uuid&&blacklegEffectActive(target,effect))?10:0;
@@ -39,7 +41,7 @@ export function blacklegParryCounter(state,context){
 }
 export const blacklegCredit=actor=>{const credit=blacklegState(actor).diableCredit;return credit&&!credit.used&&blacklegBoundaryActive(actor,credit.boundary)?credit:null;};
 export const blacklegHits=(actor,context,targetUUID)=>{const hits=blacklegState(actor).hits;return hits?.epoch===(context?.globalEpoch??`time:${globalThis.game?.time?.worldTime??0}`)?hits.targets?.[targetUUID?.replaceAll('.','%2E')]??0:0;};
-export const blacklegShootPending=actor=>[...(actor?.effects??[])].find(effect=>effect.flags?.['oprpg-native']?.blackleg?.kind==='shoot-pending'&&blacklegEffectActive(actor,effect));
+export const blacklegShootPending=actor=>blacklegEffect(actor,'shoot-pending');
 export const blacklegBlocked=(actor,activation)=>Boolean([...(actor?.effects??[])].some(effect=>effect.flags?.['oprpg-native']?.blackleg?.kind==='shoot-block'&&effect.flags['oprpg-native'].blackleg.block===activation&&blacklegEffectActive(actor,effect)));
 export function blacklegPactPenalty(actor,targetUUID,context){
  if(!context)return 0;

@@ -1,4 +1,5 @@
 import {TECHNIQUE_AUDIT_CORRECTIONS,TECHNIQUE_BOOK_DATA} from './technique-book-data.mjs';
+import {ranged,martial,special} from './technique-catalog.mjs';
 const fields=new Set(['kind','attackBonus','addAttributeToAttack','saveAttribute','saveDC','damageType','onSave','addAttributeToDamage','criticalThreshold','ignoreBudget','countsAsTechnique','legendaryCost']);
 const extraResolution=resolution=>Object.fromEntries(Object.entries(resolution??{}).filter(([key])=>!fields.has(key)));
 const variantLevels={
@@ -17,6 +18,7 @@ export function configureBookTechnique(item){
  const rule=TECHNIQUE_BOOK_DATA[item.id];if(!rule)return item;
  const extra=extraResolution(rule.resolution);
  const system={...item.system,description:rule.description,fullDescriptionHTML:rule.description,rulesReviewed:true,activity:{...item.system.activity,...rule.activity},resolution:{...item.system.resolution,...Object.fromEntries(Object.entries(rule.resolution).filter(([key])=>fields.has(key)))},...(rule.variants?{variants:rule.variants}:{})};
+ if(item.id==='auxiliary-guerrilheiro-tekkai')system.activity.damageFormula='';
  if(item.id==='technique-trueno-bastardo-espadachim'){
   system.variants=[{id:'cone',name:'Corte voador · cone',activity:{...system.activity,damageFormula:'4d6',range:'Até 15 metros, Cone'},resolution:{kind:'save',damageType:'slashing',saveAttribute:'dexterity',onSave:'half',saveDisadvantage:true}}];
  }
@@ -27,7 +29,11 @@ export function configureBookTechnique(item){
   if(Object.keys(resolution).length)variants[variant.id]=resolution;
   if(variantLevels[variant.id])minimums[variant.id]=variantLevels[variant.id];
  }
- return {...item,system,flags:{...item.flags,'oprpg-native':{...item.flags?.['oprpg-native'],bookTechnique:{version:3,resolution:extra,variants,variantLevels:minimums}}}};
+ if(item.id==='technique-hana-shuriken-ninja')Object.assign(extra,{techniqueTarget:true,hanaShuriken:true});
+ const configured=martial(special(ranged({...item,system,flags:{...item.flags,'oprpg-native':{...item.flags?.['oprpg-native'],bookTechnique:{version:3,resolution:extra,variants,variantLevels:minimums}}}})));
+ const book=configured.flags['oprpg-native'].bookTechnique;
+ if(item.id==='auxiliary-guerrilheiro-tekkai'||book.resolution.martial||book.resolution.techniqueTarget||book.resolution.manualRegion||['acerto-debilitante','quick-draw'].includes(system.identifier))book.version=4;
+ return configured;
 }
 export function bookTechniqueResolution(item,variantId){
  const book=item.flags?.['oprpg-native']?.bookTechnique;
@@ -48,19 +54,22 @@ export async function synchronizeBookTechniques(actors,catalog){
    if(!['technique','auxiliary'].includes(item.type))continue;
    const trueno=item.system.identifier==='trueno-bastardo'&&item.system.tags?.includes('style:espadachim');
    const currentBook=item.getFlag('oprpg-native','bookTechnique')?.version??0;
-   if(currentBook>=3)continue;
+   if(currentBook>=4)continue;
    const source=catalog.find(entry=>TECHNIQUE_BOOK_DATA[entry.id]&&entry.type===item.type&&entry.system.identifier===item.system.identifier&&entry.system.tags?.some(tag=>tag.startsWith('style:')&&item.system.tags.includes(tag)));
    if(!source||item.system.origin!=='official'&&!item.getFlag('oprpg-native','grantReceipt'))continue;
    let variants;
-   const correction=TECHNIQUE_AUDIT_CORRECTIONS[source.id];
+   const book=source.flags['oprpg-native'].bookTechnique;
+   if(currentBook>=book.version)continue;
+   const correction=currentBook<3?TECHNIQUE_AUDIT_CORRECTIONS[source.id]:null;
+   const addedVariants=book.resolution.martial&&source.system.variants?.length;
    const missingCone=trueno&&!item.system.variants?.some(v=>v.id==='cone');
-   if(missingCone||correction?.variants){
+   if(missingCone||correction?.variants||addedVariants){
     variants=[...(item.toObject().system.variants??[])];
     const entries=new Map(variants.map((variant,index)=>[variant.id,index]));
     for(const official of source.system.variants??[]){
      const patch=correction?.variants?.[official.id],index=entries.get(official.id);
      if(index===undefined){
-      if((missingCone&&official.id==='cone')||patch?.name){
+      if((missingCone&&official.id==='cone')||patch?.name||addedVariants&&!TECHNIQUE_BOOK_DATA[source.id].variants?.some(v=>v.id===official.id)){
        const added=structuredClone(official);
        added.activity.attribute=item.system.activity.attribute;
        variants.push(added);
@@ -78,11 +87,22 @@ export async function synchronizeBookTechniques(actors,catalog){
     const update={_id:item.id,'flags.oprpg-native.bookTechnique':source.flags['oprpg-native'].bookTechnique};
     for(const [key,value] of Object.entries(correction?.activity??{}))update['system.activity.'+key]=value;
     for(const [key,value] of Object.entries(correction?.resolution??{}))if(fields.has(key))update['system.resolution.'+key]=value;
+    if(book.version===4){
+     const previous=TECHNIQUE_BOOK_DATA[source.id];
+     if(previous.resolution.kind!==source.system.resolution.kind&&item.system.resolution.kind===previous.resolution.kind)update['system.resolution.kind']=source.system.resolution.kind;
+     for(const key of ['damageFormula','ammunitionCost','area']){
+      const value=source.system.activity[key],old=previous.activity[key];
+      const current=item.system.activity[key];
+      if(value!==undefined&&value!==old&&(current===(old??'')||key==='area'&&(!current?.shape||['auto','line'].includes(current.shape))))update['system.activity.'+key]=value;
+     }
+    }
     if(variants)update['system.variants']=variants;
     changes.push(update);
     continue;
    }
-   changes.push({_id:item.id,'system.description':source.system.description,'system.activity':{...item.toObject().system.activity,...TECHNIQUE_BOOK_DATA[source.id].activity},'system.resolution':{...item.toObject().system.resolution,...source.system.resolution},'system.rulesReviewed':true,'flags.oprpg-native.bookTechnique':source.flags['oprpg-native'].bookTechnique,...(variants?{'system.variants':variants}:TECHNIQUE_BOOK_DATA[source.id].variants?{'system.variants':source.system.variants}:{} )});
+   const activity={...item.toObject().system.activity,...TECHNIQUE_BOOK_DATA[source.id].activity};
+   if(book.version===4)for(const key of ['area','ammunitionCost','damageFormula'])if(source.system.activity[key]!==undefined)activity[key]=source.system.activity[key];
+   changes.push({_id:item.id,'system.description':source.system.description,'system.activity':activity,'system.resolution':{...item.toObject().system.resolution,...source.system.resolution},'system.rulesReviewed':true,'flags.oprpg-native.bookTechnique':book,...(variants?{'system.variants':variants}:TECHNIQUE_BOOK_DATA[source.id].variants?{'system.variants':source.system.variants}:{} )});
   }
   if(changes.length)await actor.updateEmbeddedDocuments('Item',changes);
  }

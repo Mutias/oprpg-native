@@ -1,3 +1,4 @@
+import {applySaveEffects} from './technique-effects.mjs';
 import {integrateAttributeAdvancements} from './attribute-advancement.mjs';
 import {consumeSheetRollToken,createAuthorizedChatMessage,sendAuthorizedRollMessage} from './chat-auth.mjs';
 import {basicAidChanges} from './basic-rules.mjs';
@@ -111,6 +112,7 @@ export class OPRPGActor extends foundry.documents.Actor {
     const individuality=individualityRollModifiers(this,save?'save':'attribute',id);modifiers.automaticFailure||=individuality.automaticFailure;disadvantage||=individuality.disadvantage;
     if(modifiers.automaticFailure){const data={speaker:ChatMessage.getSpeaker({actor:this}),content:`Falha automática por condição: ${save?"salvaguarda":"teste"} de ${ATTRIBUTES[id]}.`};ChatMessage.applyRollMode(data,game.settings.get("core","rollMode"));return authorized?createAuthorizedChatMessage(data):ChatMessage.create(data);}
     if(save&&id==='dexterity'&&this.getFlag('oprpg-native','expertise')?.kind==='autoDexSave'){await this.update({'flags.oprpg-native.expertise':null});const data={speaker:ChatMessage.getSpeaker({actor:this}),content:'Salvaguarda de Destreza: sucesso automático por expertise.'};return authorized?createAuthorizedChatMessage(data):ChatMessage.create(data);}
+    if(save)({advantage,disadvantage}=await applySaveEffects(this,id,{advantage,disadvantage}));
     if(save&&karateEffect(this,'dai-uzu'))advantage=true;
     if(save)advantage||=itemRuleAdvantage(this.system,[...(this.items??[])],"saveAdvantage",id);
     else advantage||=itemRuleAdvantage(this.system,[...(this.items??[])],"attributeAdvantage",id);
@@ -126,11 +128,13 @@ export class OPRPGActor extends foundry.documents.Actor {
     const matchingRules=sourceBonus?[]:rules.filter(rule=>rule.kind===(save?'saveBonus':'attributeBonus')&&rule.key===id&&Number(rule.value));
     const extraBonus=sourceBonus?0:(save?(attribute.saveBonus??0):matchingRules.reduce((sum,rule)=>sum+Number(rule.value),0));
     const exhPenalty=2*numbers.exhaustion;
-    const formula = d20Formula({advantage, disadvantage, modifier: attrBase+extraBonus-exhPenalty, proficiency: checkProf});
+    const formula = d20Formula({advantage, disadvantage, modifier: save?attribute.saveTotal-checkProf:attrBase+extraBonus-exhPenalty, proficiency: checkProf});
     const aura=save?applicableLeaderAura(this):null;
     const modeTag=advantage===disadvantage?'':advantage?' · Com Vantagem':' · Com Desvantagem';
     const signed=value=>`${value>=0?'+':'-'}${Math.abs(value)}`;
     const sources=[];
+    const techniqueBonus=save?attribute.saveTotal-checkProf-attrBase-extraBonus+exhPenalty:0;
+    if(techniqueBonus)sources.push({value:signed(techniqueBonus),source:'Técnicas ativas'});
     if(sourceBonus){
       sources.push({value:signed(attribute.saveOverride),source:`Valor fixo (${ATTRIBUTES[id]})`});
     }else{

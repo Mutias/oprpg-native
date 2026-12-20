@@ -331,7 +331,7 @@ export function damageRollBreakdown(actor, item, selected, options = {}) {
   ...baseModifiers
  ];
  const baseLabel = baseOriginParts.join(' + ');
- const damageTypeLabel = resolution.kind === 'healing' ? 'Cura' : (DAMAGE_TYPES[resolution.damageType] ?? resolution.damageType ?? '');
+ const damageTypeLabel = resolution.kind === 'healing' ? (resolution.healingType === 'temporary' ? 'Cura (PVT)' : 'Cura (PV)') : (DAMAGE_TYPES[resolution.damageType] ?? resolution.damageType ?? '');
 
  entries.push({
   label: baseLabel,

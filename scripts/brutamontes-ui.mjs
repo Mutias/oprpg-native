@@ -69,7 +69,9 @@ export async function brutamontesDialog(actor){
   }
 
   if(level>=3){
-    if(active){
+    if(active?.modeId==='oni'){
+      entries.push({id:'trigrams-sedutor',name:'Oni no Youna · Modo Sedutor · recuperar 20 PV'});
+    }else if(active){
       entries.push({id:'trigrams-turn',name:`8 Trigramas · Rolar novo turno (atual: ${active.mode?.name})`});
       entries.push({id:'trigrams-choose',name:'8 Trigramas · Escolher modo (Lúcido)'});
       if(active.modeId==='sedutor'){

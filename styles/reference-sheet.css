@@ -462,6 +462,8 @@
 .op-reference .op-fruit-damage{white-space:pre-line;max-width:170px;font:600 12px/1.35 OPRoboto,Arial,sans-serif;color:#49321e;font-variant-numeric:tabular-nums}
 .op-reference .op-fruit-cost-badge{white-space:nowrap;padding:2px 8px;border-radius:8px;background:#e8d5b0;border:1px solid #9c7944;color:#2e2219;font:700 11px/1.25 OPRoboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
 .op-reference .op-fruit-register .op-fruit-play-btn{background:#853527;border-color:#aa7150;color:#fff1db;min-width:34px;min-height:30px;padding:5px 9px}
+.op-reference .op-fruit-register .op-fruit-delete-btn{flex:0 0 auto;min-width:32px;min-height:30px;padding:5px 8px;border-radius:4px;border:1px solid #9e372c73;background:transparent;color:#7a261d;font-size:12px}
+.op-reference .op-fruit-register .op-fruit-delete-btn:hover:not(:disabled){background:#9e372c24;border-color:#853527;color:#5c1a13}
 .op-reference .op-fruit-empty-slot{justify-content:space-between;padding:5px 8px;border:1px dashed #a9895b;border-radius:4px;background:rgba(255,248,233,.55);color:var(--ref-muted);font-size:12.5px}
 .op-reference .op-fruit-empty,.op-reference .op-fruit-hint{padding:6px 4px;margin:0;color:var(--ref-muted);font-size:13px;font-style:normal}
 .op-reference .op-fruit-legacy>summary{cursor:pointer;padding:6px 4px;font:700 14px/1.3 Georgia,serif;color:var(--ref-ink)}
@@ -740,16 +742,16 @@
 .op-reference .op-refsheet-equipment-row[data-equipped=true]{background:#cba35424;}
 .op-reference .op-refsheet-equipment-row[data-equipped=true] small{font-weight:600;}
 .op-reference .op-refsheet-equipment-row>details>summary{min-width:28px;min-height:32px;display:grid;place-items:center;}
-@container(max-width:1050px){.op-reference .op-technique-columns{grid-template-columns:minmax(150px,1fr) 60px 65px 65px 55px minmax(100px,.5fr) 90px;gap:5px;padding:9px 6px}}
-@container(max-width:780px){.op-reference .op-technique-columns{grid-template-columns:minmax(0,1fr) 80px 120px}.op-reference .op-technique-section>header{display:block}.op-reference .op-technique-section>header>span{display:none}.op-reference .op-technique-name{grid-column:1/-1}.op-reference .op-technique-tools{grid-column:3}}
+@container(max-width:1050px){.op-reference .op-technique-columns{grid-template-columns:minmax(150px,1fr) 60px 65px 65px 55px minmax(100px,.5fr) 118px;gap:5px;padding:9px 6px}}
+@container(max-width:780px){.op-reference .op-technique-columns{grid-template-columns:minmax(0,1fr) 80px 130px}.op-reference .op-technique-section>header{display:block}.op-reference .op-technique-section>header>span{display:none}.op-reference .op-technique-name{grid-column:1/-1}.op-reference .op-technique-tools{grid-column:3}}
 
 .op-reference .op-refsheet-summary .op-refsheet-item-actions .op-damage-preview{color:#49321e;}
-.op-reference .op-refsheet-character .op-technique-columns{grid-template-columns:minmax(180px,1fr) 74px 86px 90px 65px minmax(140px,.55fr) 96px;}
+.op-reference .op-refsheet-character .op-technique-columns{grid-template-columns:minmax(180px,1fr) 74px 86px 90px 65px minmax(140px,.55fr) 124px;}
 .op-reference .op-refsheet-character .op-card input[type=search]{min-height:34px;}
 .op-reference .op-refsheet-character .op-card .op-list-controls{gap:8px;}
 .op-reference .op-refsheet-character .op-card .op-list-controls>label{min-width:160px;}
-@container(max-width:1050px){.op-reference .op-refsheet-character .op-technique-columns{grid-template-columns:minmax(150px,1fr) 60px 65px 65px 55px minmax(100px,.5fr) 90px}}
-@container(max-width:780px){.op-reference .op-refsheet-character .op-technique-columns{grid-template-columns:minmax(0,1fr) 80px 120px}}
+@container(max-width:1050px){.op-reference .op-refsheet-character .op-technique-columns{grid-template-columns:minmax(150px,1fr) 60px 65px 65px 55px minmax(100px,.5fr) 118px}}
+@container(max-width:780px){.op-reference .op-refsheet-character .op-technique-columns{grid-template-columns:minmax(0,1fr) 80px 130px}}
 
 /* Equal reading areas preserve the outer scroll rail when a family is expanded. */
 .op-reference .op-refsheet-style-levels{min-height:clamp(235px,27cqw,330px);background-color:#15120f;background-image:linear-gradient(to top,rgba(14,11,8,.56) 0%,rgba(14,11,8,.18) 26%,transparent 48%),var(--op-class-art);background-position:center,var(--op-banner-pos,center 20%);background-size:100% 100%,cover;background-repeat:no-repeat;}

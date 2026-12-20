@@ -1,7 +1,7 @@
 import {hasIndividuality} from './individuality-rules.mjs';
 import {classParameter} from './class-effects.mjs';
 import {actorCommand,healInside} from './services.mjs';
-import {rokushikiLevel,rokushikiItem,rokushikiLearned,rokushikiPrimary,rokushikiSpecializations,rokushikiFreeCore,rokushikiEffect,rokushikiDC} from './rokushiki-rules.mjs';
+import {isTekkai,rokushikiLevel,rokushikiItem,rokushikiLearned,rokushikiPrimary,rokushikiSpecializations,rokushikiFreeCore,rokushikiEffect,rokushikiDC} from './rokushiki-rules.mjs';
 import {activationPlan,combatContext} from './combat-rules.mjs';
 import {timedBoundary} from './lifecycle.mjs';
 import {deliverActivityCard} from './activity-chat.mjs';
@@ -40,7 +40,8 @@ export function rokushikiPlan(item,activity,resolution,resources,options={},targ
  let freePower=false,extraCost=0,advantage=false,native=false;
  if(own){
   const variant=activity.rokushikiVariant??'primary',id=item.system.identifier;
-  if(level<item.system.levelRequirement||variant==='madara'&&level<12)throw new Error('Nível de Rokushiki insuficiente para esta atividade.');
+  const trained=isTekkai(item)&&item.flags['oprpg-native'].fromTraining&&variant==='primary';
+  if(!trained&&level<item.system.levelRequirement||variant==='madara'&&level<12)throw new Error('Nível de Rokushiki insuficiente para esta atividade.');
   if(item.flags['oprpg-native'].rokushikiCore&&variant!=='primary'&&!rokushikiSpecializations(actor.system).includes(id))throw new Error('Escolha a especialização desta habilidade ao subir de nível. A versão normal continua disponível.');
   native=options.mastered!==false&&rokushikiFreeCore(actor,item)&&level<10;
   freePower=level>=19||options.mastered!==false&&rokushikiFreeCore(actor,item);
@@ -52,9 +53,13 @@ export function rokushikiPlan(item,activity,resolution,resources,options={},targ
    if(!rokushikiLearned(actor,'tecnica-assassina'))throw new Error('Aprenda Técnica Assassina em Arma Viva.');
    resolution={...resolution,criticalThreshold:Math.min(resolution.criticalThreshold??20,18)};extraCost=level>=19?0:1;
   }
-  resolution={...resolution,rokushiki:true,rokushikiNative:native,rokushikiTemporaryChoice:options.temporaryChoice??'replace'};
-  if(!['keep','replace'].includes(resolution.rokushikiTemporaryChoice))throw new Error('Escolha manter ou substituir os PV Temporários.');
+  resolution={...resolution,rokushiki:true,rokushikiNative:native};
   if(level>=15&&!options.prepare&&['technique','auxiliary'].includes(item.type))rokushikiResource(resources,'pr','Pontos de Rokushiki',Math.floor(level/2),{gain:1,empty:true});
+ }
+ if(isTekkai(item)){
+  const choice=options.temporaryChoice??'replace';
+  if(!['keep','replace'].includes(choice))throw new Error('Escolha manter ou substituir os PV Temporários.');
+  resolution={...resolution,rokushikiTemporaryChoice:choice};
  }
  components.push(...rokushikiDamageComponents(item,resolution,{targetUUID,native}));
  if(item.type==='weapon'&&!native&&rokushikiEffect(actor,'analysis')?.flags['oprpg-native'].rokushiki.targetUUID===targetUUID&&targetUUID)advantage=true;
@@ -73,7 +78,7 @@ export async function rokushikiActivityEffect(item,operation){
  if(item.type==='weapon'){
   const soru=rokushikiEffect(actor,'soru');if(soru)await soru.update({'flags.oprpg-native.rokushiki.attackUsed':true});
  }
- if(!rokushikiItem(item))return;
+ if(!rokushikiItem(item)&&!isTekkai(item))return;
  const variant=operation.activity.rokushikiVariant??'primary',start=timedBoundary(game.combat,actor,{point:'start'});
  if(id==='soru'||id==='kamisori'){
   const specialized=!operation.resolution.rokushikiNative&&rokushikiSpecializations(actor.system).includes('soru');
@@ -84,12 +89,13 @@ export async function rokushikiActivityEffect(item,operation){
   await replaceEffectInside(actor,'geppo',rokushikiEffectData(actor,'geppo',{name:moon?'Geppo: Moon · voo':'Geppo · voo',seconds:moon?300:6,boundary:moon?null:start,moon}));
  }
  if(id==='kamie')await replaceEffectInside(actor,'kamie',rokushikiEffectData(actor,'kamie',{name:variant==='slime'?'Kamie: Slime':'Kamie',boundary:variant==='slime'?timedBoundary(game.combat,actor,{point:'end',next:false}):start}));
- if(id==='tekkai'){
+ if(isTekkai(item)){
   const existing=actor.system.vitality.temporary,keep=operation.resolution.rokushikiTemporaryChoice==='keep'&&existing>0;
   if(!keep){
    const roll=await new Roll('6d10').evaluate(),kenpo=variant==='kenpo';
-   await actor.update({'system.vitality.temporary':kenpo?Math.floor(roll.total/2):roll.total,'flags.oprpg-native.temporarySource':'rokushiki:tekkai'});
+   // O mestre verifica a origem dos PVT em updateActor. A proteção já precisa existir.
    await replaceEffectInside(actor,'tekkai',rokushikiEffectData(actor,'tekkai',{name:'Tekkai · PV Temporários físicos',boundary:start,kenpo}));
+   await actor.update({'system.vitality.temporary':kenpo?Math.floor(roll.total/2):roll.total,'flags.oprpg-native.temporarySource':'rokushiki:tekkai'});
    try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:kenpo?'Tekkai Kenpo · metade dos PV Temporários rolados':'Tekkai · PV Temporários físicos'});}catch{}
   }
   if(variant!=='kenpo')await replaceEffectInside(actor,'immobile',rokushikiEffectData(actor,'immobile',{name:'Tekkai · movimento zero',seconds:12,boundary:timedBoundary(game.combat,actor,{point:'end'})}));

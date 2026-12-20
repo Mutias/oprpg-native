@@ -4,6 +4,7 @@ import {fruitPhysicalModifier} from './fruit-rules.mjs';
 import {hasLearnedTraining} from './training-catalog-rules.mjs';
 import {ATTRIBUTES,attributeModifier,proficiencyBonus} from "./rules.mjs";
 const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
+import {techniqueRules} from './technique-effects.mjs';
 export function actorNumbers(system,type="character") {
   const exhaustion=finite(swordsmanExhaustion(system),0);
   const level=finite(system.progression?.level,1);
@@ -13,7 +14,7 @@ export function actorNumbers(system,type="character") {
     const base=finite(source.base,10);
     const modifier=finite(source.modifier,attributeModifier(base));
     const testModifier=fruitPhysicalModifier(system.parent,id,modifier);
-    const save=(Number.isFinite(source.saveOverride)?source.saveOverride:testModifier+finite(source.saveBonus,0)+(source.saveProficient?Math.floor(proficiency*(source.saveMultiplier??1)):0))-2*exhaustion;
+    const save=(id==='dexterity'?techniqueRules(system.parent).reduce((n,r)=>n+(r.dexSaveBonus??0),0):0)+(Number.isFinite(source.saveOverride)?source.saveOverride:testModifier+finite(source.saveBonus,0)+(source.saveProficient?Math.floor(proficiency*(source.saveMultiplier??1)):0))-2*exhaustion;
     return [id,{...source,base,modifier,testModifier,label,saveTotal:save,signedModifier:modifier>=0?`+${modifier}`:String(modifier)}];
   }));
   const rules=activeItemRules(system,[...(system.parent?.items??[])]);

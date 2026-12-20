@@ -1,3 +1,5 @@
+import {handlers,ranged,special} from './technique-runtime.mjs';
+import {checkTechniqueAction,techniqueRules,comfortCredit} from './technique-effects.mjs';
 import {basicActivity,applyBasicDifficulty,basicParameter,basicAbility,basicEffect,basicRetreatEligible,basicCriticalAllowed,basicMeleeRound,basicDamageFloor} from './basic-rules.mjs';
 import {buildChatRollMeta,consumeSheetRollToken,createAuthorizedChatMessage,sendAuthorizedRollMessage} from './chat-auth.mjs';
 import {bookTechniqueResolution,bookVariantMinimum} from './technique-book.mjs';
@@ -12,7 +14,7 @@ import {professionBenefit,professionBenefitParameter,clearProfessionRestInside,r
 import {hasIndividuality,individualityRestProfile,individualityState,individualityEffect,individualityDamage} from './individuality-rules.mjs';
 import {spendItemUse,showRecoveryRoll,recoverRestResources} from './use-recovery.mjs';
 import {featureUseStatus} from './feature-uses.mjs';
-import {rokushikiActivity,rokushikiLevel,rokushikiEffect,rokushikiLearned,rokushikiFreeCore} from './rokushiki-rules.mjs';
+import {isTekkai,rokushikiActivity,rokushikiLevel,rokushikiEffect,rokushikiLearned,rokushikiFreeCore} from './rokushiki-rules.mjs';
 import {classParameter,classEffectRules} from './class-effects.mjs';
 import {rokushikiPlan,rokushikiActivityEffect,rokushikiDamageInside,clearRokushikiRestInside} from './rokushiki-services.mjs';
 import {cyborgActivity,cyborgLevel,cyborgEffect,cyborgState,cyborgModification} from './cyborg-rules.mjs';
@@ -79,6 +81,13 @@ export function activityFor(item,variantId=null,swordsman={}) {
   let activity=source?.proficiencyMode==='style'?{...source,proficient:weaponProficient(item.actor,item)}:source;
   const {secondarySaveAttribute,...storedResolution}=variant?.resolution??item.system.resolution??{};
   let resolution={...storedResolution,...bookTechniqueResolution(item,variantId),...profile.resolution};
+  if(variantId==='refletir'&&resolution.martial==='kiri-shigure'){
+    const reflection=item.actor?.getFlag('oprpg-native','swordsman')?.reflection;
+    if(reflection?.deflect){
+      activity={...activity,range:reflection.range??'Atacante visível a até 9 metros',area:{shape:'none'}};
+      resolution.manualRegion=true;
+    }
+  }
   if(item.system.origin==='official'&&item.system.identifier==='trueno-bastardo'){
     if(!variantId)delete resolution.saveDisadvantage;
     if(variantId==='cone')resolution.saveDisadvantage=true;
@@ -161,6 +170,12 @@ export async function damageInside(actor,options) {
     const ruleResistances=activeItemRules(actor.system,[...(actor.items??[])]).filter(r=>r.kind==='resistance'&&r.key).map(r=>r.key);
     if(ruleResistances.length)mitigation.resistances=[...new Set([...(mitigation.resistances??[]),...ruleResistances])];
     if(options.area&&karateEffect(actor,'dai-uzu'))mitigation.vulnerabilities=[...new Set([...(mitigation.vulnerabilities??[]),...options.components.map(component=>component.type)])];
+    if(!options.ignoreReductions&&!options.bypassMitigation){
+      const eligible=options.components.reduce((sum,c)=>sum+(c.masteryUnreduced||c.type==='true'?0:Math.max(0,c.amount-(c.reduction??0)-(c.minimumDamage??0))),0);
+      let remaining=eligible;
+      for(const handler of handlers)if(remaining>0)remaining=await handler.damage(actor,remaining,options);
+      options.flatReduction=(options.flatReduction??0)+eligible-remaining;
+    }
     if((karateEffect(actor,'giganteum')||options.flatReduction)&&!options.ignoreReductions&&!options.bypassMitigation){let remaining=(karateEffect(actor,'giganteum')?classParameter(actor,'carateca-homem-peixe','gyojin-karate-giganteum','reduction',5):0)+(options.flatReduction??0);options={...options,components:options.components.map(component=>{const reduction=component.masteryUnreduced||component.type==='true'?0:Math.min(remaining,Math.max(0,component.amount-(component.reduction??0)-(component.minimumDamage??0)));remaining-=reduction;return {...component,reduction:(component.reduction??0)+reduction};})};}
     fruitMitigation(actor,options,mitigation);
     if(actor.system.haki?.shield>0)mitigation.shieldResistances=hakiShieldTypes(actor);
@@ -212,7 +227,9 @@ export async function damageInside(actor,options) {
     if(result.makeupAbsorbed)damageUpdates['system.resources']=actor.toObject().system.resources.map(r=>r.id===OKAMA_RESOURCES.makeup?{...r,value:makeup-result.makeupAbsorbed}:r);
     if(swordsmanLevel(actor.system))damageUpdates['flags.oprpg-native.swordsman']=swordState;
     if(atiradorRompanteState)damageUpdates['flags.oprpg-native.atirador']=atiradorRompanteState;
+    const previousHP=actor.system.vitality.value;
     await actor.update(damageUpdates,{cyborgHealth:true});
+    if(previousHP>actor.system.vitality.value)await special.lostHP(actor,previousHP-actor.system.vitality.value);
     if(cyborgState(actor).virtual?.value===0){const {endVirtualInside}=await import('./cyborg-services.mjs');await endVirtualInside(actor);}
     if(result.trace?.some((component,index)=>component.type==='fire'&&component.final>0&&(options.blacklegHell||options.blacklegBurn||options.components[index]?.blacklegHell)))await actor.toggleStatusEffect('burned',{active:true});
     if(result.total>0){await gainMalandragemInside(actor,'damage:'+options.requestId);const wake=actor.effects.filter(effect=>(effect.flags?.['oprpg-native']?.mastery?.wakeOnDamage||effect.flags?.['oprpg-native']?.haki?.wakeOnDamage));if(wake.length)await actor.deleteEmbeddedDocuments('ActiveEffect',wake.map(effect=>effect.id));await rokushikiDamageInside(actor,result.total);await checkConcentration(actor,result.total);
@@ -233,6 +250,7 @@ export async function healActor(actor,amount) {
 }
 // Caller must already hold the actor queue, as with damageInside.
 export async function healInside(actor,amount) {
+    if(techniqueRules(actor).some(r=>r.noHealing))throw new Error('Uma técnica impede a recuperação de PV.');
     if(!actor.isOwner)throw new Error('Sem permissão.');
     if(actor.type==="ship") throw new RuleDecisionRequired("Reparo de navio é uma operação própria.");
     if(actor.statuses?.has('suffocated'))throw new Error('Não é possível recuperar PV enquanto estiver sufocado.');
@@ -333,7 +351,11 @@ export async function finishLongRest(actor,recoverDice=null,{narratorConfirmed=f
     updates["system.resources"]=await recoverRestResources(actor,['long','shortOrLong']);
     if(actor.getFlag('oprpg-native','basicAidTemporary')){updates['system.vitality.temporary']=0;updates['flags.oprpg-native.temporarySource']=null;updates['flags.oprpg-native.basicAidTemporary']=null;}
     updates['flags.oprpg-native.basicAidTreated']=false;
+    const expired=actor.effects.filter(e=>e.flags?.['oprpg-native']?.techniqueRule?.longRest);
+    const penalty=techniqueRules(actor).reduce((sum,r)=>sum+(r.restExhaustion??0),0);
+    if(penalty)updates['system.exhaustion']=Math.min(6,(updates['system.exhaustion']??actor.system.exhaustion)+penalty);
     await actor.update(updates);
+    if(expired.length)await actor.deleteEmbeddedDocuments('ActiveEffect',expired.map(e=>e.id));
     const personality=actor.effects.filter(effect=>effect.flags?.['oprpg-native']?.individuality?.kind==='personality');if(personality.length)await actor.deleteEmbeddedDocuments('ActiveEffect',personality.map(effect=>effect.id));
     await clearRokushikiRestInside(actor);
     await clearProfessionRestInside(actor);
@@ -346,17 +368,17 @@ export async function finishLongRest(actor,recoverDice=null,{narratorConfirmed=f
 export function damageRollPlan(item,selected,{critical=false,snapshot=false}={}) {
   const actor=item.actor,data=selected.rollData??actor.getRollData(),{activity,resolution}=selected;
   if(selected.prepared)throw new Error('Libere a técnica preparada antes de rolar dano.');
-  if(!activity?.damageFormula.trim())throw new Error("Registre uma fórmula de dano no item.");
+  if(!activity?.damageFormula.trim())throw new Error(resolution.kind==='healing'?"Registre uma fórmula de cura no item.":"Registre uma fórmula de dano no item.");
   if(resolution.hakiRoyal)critical=true;
-  if(hasIndividuality(actor,'mediocre')||selected.karate?.wave||resolution.excludeCritical||resolution.blacklegSpectre)critical=false;
+  if(resolution.kind==='healing'||hasIndividuality(actor,'mediocre')||selected.karate?.wave||resolution.excludeCritical||resolution.blacklegSpectre)critical=false;
   const damageOnly=selected.damageOnly;
   const targetCount=selected.basicTargetCount??new Set([...(globalThis.game?.user?.targets??[])].map(t=>t.actor?.uuid).filter(Boolean)).size;
   const modifier=resolution.basicPeritoModifier!==undefined?(targetCount>1?Math.floor(resolution.basicPeritoModifier/2):resolution.basicPeritoModifier):selected.damageModifier??resolution.basicDamageModifier??(!damageOnly&&resolution.addAttributeToDamage?data.attributes[activity.attribute].modifier:0);
   const formula=activity.damageFormula;
   validateDamageFormula(formula,data);
-  const rawExtraComponents=(resolution.fruitBaseOnly?[]:[...(selected.extraDamageComponents??[]),...(snapshot?[]:[...effectDamageComponents(actor,item),...hakiDamageComponents(masteryCommonSource(item),activity,resolution)])]).filter(component=>!damageOnly||!component.swordsman).map(component=>({...component,...validateDamageComponent(component,data)}));
+  const rawExtraComponents=(resolution.fruitBaseOnly||resolution.kind==='healing'?[]:[...(selected.extraDamageComponents??[]),...(snapshot?[]:[...effectDamageComponents(actor,item),...hakiDamageComponents(masteryCommonSource(item),activity,resolution)])]).filter(component=>!damageOnly||!component.swordsman).map(component=>({...component,...validateDamageComponent(component,data)}));
   const extraComponents=resolution.masteryNativeOnly?rawExtraComponents:applyInternalDestructionToComponents(actor,rawExtraComponents);
-  let roll=new Roll(resolution.kind==='healing'?professionHealingFormula(item,`${formula} + ${modifier}`):`${formula} + ${modifier}`,data);
+  let roll=new Roll(resolution.kind==='healing'&&resolution.healingType!=='temporary'?professionHealingFormula(item,`${formula} + ${modifier}`):`${formula} + ${modifier}`,data);
   if((resolution.rokushikiDoubleDice||resolution.atiradorBulletCount)&&!critical)roll=roll.alter(2,0,{multiplyNumeric:false});
   if(critical){
     roll=roll.alter(resolution.guerrilheiroTripleCritical||resolution.aventureiroTripleCritical?3:2,0,{multiplyNumeric:false});
@@ -385,9 +407,18 @@ export async function rollDamage(item,{critical=false,variantId=null,operation=n
    if(!authorized)return result.roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:`${name} — Dano`},{rollMode:game.settings.get('core','rollMode')});
    const rollMeta=buildChatRollMeta({actor});const breakdown=selected?.damageBreakdown??(actor?.system?damageRollBreakdown(actor,item,selected):null);const standaloneDamage={name,critical,breakdown,operation:selected,img:item.img,descriptionHTML};const message={speaker:ChatMessage.getSpeaker({actor}),rolls:result.components.map(c=>c.json),content:standaloneDamageCardHTML(name,result.components,{critical,breakdown,operation:selected,img:item.img,actorId:actor.id,actorName:actor.name,actorImg:actor.img,meta:rollMeta,descriptionHTML}),flags:{'oprpg-native':{actorUUID:actor.uuid,itemUUID:item.uuid,meta:rollMeta,damage:result.components,standaloneDamage}}};ChatMessage.applyMode(message);return createAuthorizedChatMessage(message,{actor});
   }
-  if(resolution.cyborgMissiles===3){
-    const results=[];for(let i=0;i<3;i++){const missile={...selected,itemUUID:item.uuid,activityId:variantId??'primary',resolution:{...resolution,cyborgMissiles:0},extraDamageComponents:i===0?selected.extraDamageComponents:[{formula:'2d6',type:'fire',label:'Míssil · Fogo'}]};results.push(await rollDamage(item,{critical:false,variantId,operation:missile,createMessage:false}));}
-    const components=results.flatMap((result,i)=>result.components.map(part=>({...part,label:`Míssil ${i+1} · ${part.label??DAMAGE_TYPES[part.type]}`})));
+  if(resolution.cyborgMissiles===3||resolution.hanaShuriken){
+    const hana=resolution.hanaShuriken,results=[];
+    for(let i=0;i<(hana?6:3);i++){
+      if(hana&&i>0){
+        const roll=await new Roll('1d6').evaluate();
+        results.push({roll,components:[{type:'piercing',formula:roll.formula,total:roll.total,json:roll.toJSON()}]});
+        continue;
+      }
+      const missile={...selected,itemUUID:item.uuid,activityId:variantId??'primary',resolution:{...resolution,cyborgMissiles:0,hanaShuriken:false},extraDamageComponents:i===0?selected.extraDamageComponents:[{formula:'2d6',type:'fire',label:'Míssil · Fogo'}]};
+      results.push(await rollDamage(item,{critical:false,variantId,operation:missile,createMessage:false}));
+    }
+    const components=results.flatMap((result,i)=>result.components.map(part=>({...part,label:`${hana?'Shuriken':'Míssil'} ${i+1} · ${part.label??DAMAGE_TYPES[part.type]}`})));
     if(!createMessage)return {roll:results[0].roll,components};
     if(!authorized)return results[0].roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:`${name} — Dano`},{rollMode:game.settings.get('core','rollMode')});
     const rollMeta=buildChatRollMeta({actor});const breakdown=selected?.damageBreakdown??(actor?.system?damageRollBreakdown(actor,item,selected):null);const standaloneDamage={name,critical:false,breakdown,operation:selected,img:item.img,descriptionHTML};
@@ -396,11 +427,11 @@ export async function rollDamage(item,{critical=false,variantId=null,operation=n
   const plan=damageRollPlan(item,selected,{critical,snapshot});critical=plan.critical;
   let roll=plan.roll;const extraRolls=[];
   for(let {roll:extra,...component}of plan.extras){await extra.evaluate(resolution.swordsmanMaximize||resolution.maximizeDamage||component.haki&&selected.maximizeDamage?{maximize:true}:{});if(component.type===resolution.fruitExtremeType||component.minimumHalf)extra=await swordDamageFloor(extra);extraRolls.push({...component,formula:extra.formula,total:extra.total,json:extra.toJSON()});}
-  const expertiseMax=!resolution.blacklegSpectre&&actor.getFlag('oprpg-native','expertise')?.kind==='maximize'&&actor.getFlag('oprpg-native','expertise').source===item.uuid;
+  const expertiseMax=resolution.kind!=='healing'&&!resolution.blacklegSpectre&&actor.getFlag('oprpg-native','expertise')?.kind==='maximize'&&actor.getFlag('oprpg-native','expertise').source===item.uuid;
   const maximize=resolution.maximizeDamage||resolution.swordsmanMaximize||expertiseMax||(!critical&&selected.maximizeDamage)||(!critical&&item.type==='weapon'&&[...(actor.effects??[])].some(e=>!e.disabled&&!e.isSuppressed&&e.flags?.['oprpg-native']?.trainingEffect==='guerreiro-treinado'));
   await roll.evaluate(maximize?{maximize:true}:{});
   if(resolution.tecnicaAs&&!maximize){const alt=await new Roll(roll.formula,roll.data).evaluate();if(alt.total>roll.total)roll=alt;}
-  if(resolution.kind==='healing')roll=await professionHealingFloor(item,roll);
+  if(resolution.kind==='healing'&&resolution.healingType!=='temporary')roll=await professionHealingFloor(item,roll);
   if(expertiseMax)await actor.update({'flags.oprpg-native.expertise':null});
   if((resolution.swordsmanMinimumHalf||resolution.hakiMinimumHalf||resolution.fruitMinimumHalf||resolution.masteryMinimumHalf)&&!resolution.swordsmanMaximize)roll=await swordDamageFloor(roll);
   let cappedExtra=0;for(const part of extraRolls.filter(part=>part.capAtMainMaximum)){const ceiling=(await plan.roll.clone().evaluate({maximize:true})).total;part.total=Math.max(0,Math.min(part.total,ceiling-roll.total-cappedExtra));cappedExtra+=part.total;part.capped=true;}
@@ -413,16 +444,16 @@ export async function rollDamage(item,{critical=false,variantId=null,operation=n
       roll=await atiradorDamageFloor(roll,atiradorLevel(actor.system));
     }
   }
-  await rememberSwordDamage(item,roll,snapshot?selected:null);
+  if(resolution.kind!=='healing')await rememberSwordDamage(item,roll,snapshot?selected:null);
   const baseLabel=selected?.damageBreakdown?.entries?.[0]?.shortLabel??(actor?.system?damageRollBreakdown(actor,item,selected).entries?.[0]?.shortLabel:null);
-  const components=[{type:resolution.damageType,formula:roll.formula,total:roll.total,json:roll.toJSON(),...(baseLabel?{label:baseLabel}:{})},...extraRolls];
+  const components=[{type:resolution.damageType,formula:roll.formula,total:roll.total,json:roll.toJSON(),...(resolution.kind==='healing'?{healingType:resolution.healingType==='temporary'?'temporary':'vitality'}:{}),...(baseLabel?{label:baseLabel}:{})},...extraRolls];
   if(!createMessage)return {roll,components};
-  if(!authorized)return roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:`${name} — Dano`},{rollMode:game.settings.get('core','rollMode')});
+  if(!authorized)return roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:`${name} — ${resolution.kind==='healing'?(resolution.healingType==='temporary'?'Cura (PVT)':'Cura (PV)'):'Dano'}`},{rollMode:game.settings.get('core','rollMode')});
   const rollMeta=buildChatRollMeta({actor});const breakdown=selected?.damageBreakdown??(actor?.system?damageRollBreakdown(actor,item,selected):null);const standaloneDamage={name,critical,breakdown,operation:selected,img:item.img,descriptionHTML};
   const message={speaker:ChatMessage.getSpeaker({actor}),content:standaloneDamageCardHTML(name,components,{critical,breakdown,operation:selected,img:item.img,actorId:actor.id,actorName:actor.name,actorImg:actor.img,meta:rollMeta,descriptionHTML}),rolls:components.map(part=>part.json),flags:{'oprpg-native':{actorUUID:actor.uuid,itemUUID:item.uuid,meta:rollMeta,damage:components,standaloneDamage}}};
   ChatMessage.applyMode(message);return createAuthorizedChatMessage(message,{actor});
 }
-export async function useActivity(item,{advantage=false,disadvantage=false,overload=false,consumeUse=true,requestId,variantId=null,targetDistance=null,targetCR=null,targetActorUUID=null,canSeeInvisible=false,prepare=false,trigger='',releasePrepared=false,expertiseAttack=false,attributeOverride=null,twoHands=false,throwing=false,racialBoost='',racialAlternative=false,useBlessing=false,swordsman={},blackleg={},guerrilheiro={},cyborg={},rokushiki={},atirador={},aventureiro={},attackModifier=0,extraDamageFormula='',extraDamageType='slashing',suppressChat=false,sheetToken=null}={}) {
+export async function useActivity(item,{advantage=false,disadvantage=false,overload=false,consumeUse=true,requestId,variantId=null,targetDistance=null,targetCR=null,targetActorUUID=null,canSeeInvisible=false,prepare=false,trigger='',releasePrepared=false,expertiseAttack=false,attributeOverride=null,twoHands=false,throwing=false,racialBoost='',racialAlternative=false,useBlessing=false,swordsman={},blackleg={},guerrilheiro={},cyborg={},rokushiki={},atirador={},aventureiro={},attackModifier=0,extraDamageFormula='',extraDamageType='slashing',suppressChat=false,sheetToken=null,techniqueOptions={}}={}) {
   if(item.type==='feature'&&item.system.tags?.includes('basic-ability')){const {useBasicAbility}=await import('./basic-services.mjs');return useBasicAbility(item,{sheetToken});}
   if(reviewedBlackleg(item)&&item.type==='feature')throw new Error('Use Chutes e características na ficha para ativar este benefício.');
   if(item.flags?.['oprpg-native']?.swordsmanReviewed&&item.type==='feature')throw new Error('Use Posturas e características para executar esta característica com seus limites.');
@@ -430,6 +461,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
   const actor=item.actor;
   if(!actor?.isOwner) throw new Error("Abra um item de um ator sob seu controle.");
   if(actor.type==="ship") throw new RuleDecisionRequired("Atividade de navio precisa de configuração marítima própria.");
+  if(!prepare)await ranged.beforeUse(item,techniqueOptions);
   let {activity,resolution,name,id:activityId,extraDamageComponents}=activityFor(item,variantId,swordsman);
   if(!Number.isFinite(attackModifier)||!Number.isInteger(attackModifier)||Math.abs(attackModifier)>1000)throw new Error('Informe um modificador de acerto inteiro entre −1000 e 1000.');
   if(!activity) throw new Error("Sem atividade.");
@@ -472,6 +504,15 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     const aventura=aventureiroPlan(item,activity,resolution,resources,prepare?{}:aventureiro);({activity,resolution,resources}=aventura);extraDamageComponents=[...extraDamageComponents,...aventura.components];
     const kicker=item.type==='weapon'&&blacklegLevel(actor.system)?Math.min(4,Math.floor(blacklegMoved(actor,context)/4.5)):0;
     if(kicker&&!resolution.blacklegSpectre)extraDamageComponents.push({formula:String(kicker),type:resolution.damageType,label:'Kicker · distância percorrida',excludeFromCritical:true,blackleg:true});
+    const marked=[...(game.user?.targets??[])],targetActor=targetActorUUID?await fromUuid(targetActorUUID):marked.length===1?marked[0].actor:null;
+    if(targetActorUUID&&!targetActor)throw new Error('Alvo não encontrado.');
+    if(!prepare){
+      const ctx={activity,resolution,options:{...techniqueOptions,throwing},context,advantage,disadvantage,targetActor,extraDamageComponents};
+      for(const handler of handlers)await handler.prepare(item,ctx);
+      ({activity,resolution,advantage,disadvantage,extraDamageComponents}=ctx);
+    }
+    if(resolution.techniqueTarget&&resolution.masteryMaximumTargets===1&&targetActor)targetActorUUID=targetActor.uuid;
+    checkTechniqueAction(actor,context,activity.activation,item.type);
     if(activity.damageFormula?.trim())validateDamageFormula(activity.damageFormula,actor.getRollData());
     if(item.type==='weapon'&&resolution.masteryWoundedDice&&targetActorUUID){const victim=await fromUuid(targetActorUUID),faces=activity.damageFormula.match(/d(\d+)/i)?.[1];if(victim&&victim.system.vitality.value<victim.system.vitality.max/2&&faces)extraDamageComponents.push({formula:resolution.masteryWoundedDice+'d'+faces,type:resolution.damageType,label:'Killer Instinct'});}
     if(item.type==='weapon'&&/kabuto/i.test(item.system.identifier+' '+item.name)&&masteryTrait(actor,'mira-elastica')&&targetDistance!==null){const bonus=Math.min(masteryParameter(actor,'mira-elastica','maximum',20),Math.floor(targetDistance/masteryParameter(actor,'mira-elastica','step',4.5))*masteryParameter(actor,'mira-elastica','damage',2));if(bonus)extraDamageComponents.push({formula:String(bonus),type:resolution.damageType,label:'Mira Elástica · distância',excludeFromCritical:true});}
@@ -486,8 +527,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     const blacklegDisadvantage=resolution.kind==='attack'?blacklegEffect(actor,'next-disadvantage'):null;if(blacklegDisadvantage)disadvantage=true;
     const counterDisadvantage=item.type==='weapon'?karateEffect(actor,'counter-disadvantage'):null;const shizurase=resolution.kind==='attack'?karateEffect(actor,'shizurase'):null;if(counterDisadvantage||shizurase)disadvantage=true;
     if(shizurase){if(item.type==='technique')activity={...activity,damageFormula:removeKarateDice(activity.damageFormula,2)};else resolution={...resolution,flatDamageReduction:10};}
-    const marked=[...(game.user?.targets??[])],targetActor=targetActorUUID?await fromUuid(targetActorUUID):marked.length===1?marked[0].actor:null;
-    if(targetActorUUID&&!targetActor)throw new Error('Alvo não encontrado.');
+
     if(targetActor&&masteryTrait(targetActor,'jigoku-dohyo')&&masteryMelee(item,activity)){const distance=targetDistance??masteryDistance(actor,targetActor);if(distance!==null&&distance<=masteryParameter(targetActor,'jigoku-dohyo','range',3))disadvantage=true;}
     if(item.type==='weapon'&&guerrilheiroEffect(actor,'potential-outgoing'))disadvantage=true;
     if(hakiEffect(actor,'authority-disadvantage')?.flags?.['oprpg-native']?.haki?.penalty==='attack')disadvantage=true;
@@ -519,7 +559,9 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     }
     if(item.type==='weapon'&&targetActor&&atiradorLevel(targetActor.system)>=10&&!targetActor.statuses?.has?.('incapacitated'))advantage=false;
     const blessing=useBlessing?blessingBudget(actor,activity,item,context):null;
-    const budget=activationPlan(actor.system.combat?.state??{}, {context,category:item.type,activation:useBlessing||leg.creditActivation?'other':expertiseAttack?"other":item.type==="legendary"?"legendary":activity.activation,reactive:actor.system.npcFeatures?.reactive,attacksPerAction:sword.attacksPerAction,ignoreBudget:prepare?false:resolution.ignoreBudget,countsAsTechnique:!prepare&&resolution.countsAsTechnique!==false,legendaryCost:resolution.legendaryCost??1,legendaryValue:actor.system.legendaryActions?.value??0,legendaryMax:actor.system.legendaryActions?.max??0,authorityLimited:Boolean(hakiEffect(actor,'authority-limited'))});
+    const extraAttacks=techniqueRules(actor).reduce((n,r)=>n+(r.extraAttacks??0),0);
+    const comfort=item.type==='weapon'&&activity.activation==='action'&&!expertiseAttack&&!useBlessing&&!leg.creditActivation&&comfortCredit(actor,context,'attack');
+    const budget=activationPlan(actor.system.combat?.state??{}, {context,category:item.type,activation:comfort||useBlessing||leg.creditActivation?'other':expertiseAttack?"other":item.type==="legendary"?"legendary":activity.activation,reactive:actor.system.npcFeatures?.reactive,attacksPerAction:(sword.attacksPerAction??1)+extraAttacks,ignoreBudget:prepare?false:resolution.ignoreBudget,countsAsTechnique:!prepare&&resolution.countsAsTechnique!==false,legendaryCost:resolution.legendaryCost??1,legendaryValue:actor.system.legendaryActions?.value??0,legendaryMax:actor.system.legendaryActions?.max??0,authorityLimited:Boolean(hakiEffect(actor,'authority-limited'))});
     if(leg.bonus&&!leg.creditUpgrade)budget.state=activationPlan(budget.state,{context,category:'auxiliary',activation:'bonus',countsAsTechnique:false}).state;
     if(useBlessing&&sword.state?.ravenTurn===context?.ownEpoch&&swordsmanState(actor).ravenTurn!==context?.ownEpoch){blessing.blessing.remainingAttacks=(blessing.blessing.remainingAttacks??0)+1;blessing.blessing.available=true;}
     if(expertiseAttack){if(item.type!=='weapon')throw new Error('O ataque de expertise usa uma arma.');budget.state.specialAttacks=Math.max(0,(budget.state.specialAttacks??0)-1);}
@@ -539,6 +581,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if(sword.exhaustion||guerrilla.exhaustion)cost.exhaustion=Math.min(6,cost.exhaustion+(sword.exhaustion??0)+guerrilla.exhaustion);
     if(pilot&&item.type==='technique'&&!resolution.cyborgFollowup){const spent=(virtualPayment?cost.cost:0)+5;if(cyborgHealth.virtual.value<spent)throw new Error('PVV insuficientes para a técnica e os 5 PVV do Piloto Automático.');cyborgHealth.virtual.value-=spent;}
     const updates={...(pilot&&item.type==='technique'&&!resolution.cyborgFollowup?{'flags.oprpg-native.cyborg':cyborgHealth}:{}),...(cost.exhaustion===6&&!guerrilheiroEffect(actor,'super')?{'system.vitality.value':0}:{}),...(sword.state?{'flags.oprpg-native.swordsman':sword.state}:{}),...(leg.state?{'flags.oprpg-native.blackleg':leg.state}:{}),...(blessing?{'flags.oprpg-native.karate':blessing}:{}),...(gunner.stateUpdates?{'flags.oprpg-native.atirador':gunner.stateUpdates}:{}),"system.power.value":virtualPayment?actor.system.power.value:cost.power,"system.exhaustion":cost.exhaustion,"system.resources":resources,"system.rest.shortEligible":false,"system.rest.startedAt":null,"flags.oprpg-native.operations":[...previous,requestId].slice(-128),...(boost.round?{'flags.oprpg-native.racialBoostRound':boost.round}:{})};
+    if(comfort)updates['flags.oprpg-native.comfortEpoch']=context.ownEpoch;
     if(ignitionState)updates['flags.oprpg-native.masteries']=ignitionState;
     if(context){const gangsterNoReload=['escopeta','metralhadora'].includes(item.system.identifier)&&hasLearnedTraining(actor,'gangster');budget.state.weaponShots=item.type==='weapon'&&item.system.weapon?.reload&&!gangsterNoReload?[...shots,shotKey]:shots;updates['system.combat.state']=budget.state;}
     if(item.type==="legendary"&&actor.system.legendaryActions)updates["system.legendaryActions.value"]=budget.legendaryValue;
@@ -669,6 +712,10 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     const hakiRuntime=hakiState(actor);if(!prepare&&!resolution.masteryNativeOnly&&(item.type==='weapon'||item.flags?.['oprpg-native']?.masteryCommon)&&hakiRuntime.commonCredit){delete hakiRuntime.commonCredit;updates['flags.oprpg-native.hakiState']=hakiRuntime;}if(!prepare&&!resolution.masteryNativeOnly&&(item.type==='weapon'||item.flags?.['oprpg-native']?.masteryCommon)&&hakiRuntime.royalReady){delete hakiRuntime.royalReady;updates['flags.oprpg-native.hakiState']=hakiRuntime;}if(!prepare&&item.type==='technique'){const appliedCrushing=operation.extraDamageComponents.some(component=>component.hakiCrushing),appliedExtraordinary=operation.extraDamageComponents.some(component=>component.hakiExtraordinary);if(appliedCrushing)delete hakiRuntime.crushingDice;if(appliedExtraordinary)delete hakiRuntime.extraordinaryReady;if(appliedCrushing||appliedExtraordinary)updates['flags.oprpg-native.hakiState']=hakiRuntime;}
     if(ammunition)await ammunition.item.update({"system.equipment.quantity":ammunition.after});
     try{await actor.update(updates);}catch(error){if(ammunition)await ammunition.item.update({"system.equipment.quantity":ammunition.before});throw error;}
+    if(!prepare){
+      try{for(const handler of handlers)await handler.after(item,operation);}
+      catch(error){return {operation,cost,roll,committed:true,deliveryError:'Atividade paga. Falha ao aplicar a técnica: '+error.message};}
+    }
     await showRecoveryRoll(actor,recovery);
     if(blacklegDisadvantage&&!prepare)await actor.deleteEmbeddedDocuments('ActiveEffect',[blacklegDisadvantage.id]);
     if(counterDisadvantage)await actor.deleteEmbeddedDocuments('ActiveEffect',[counterDisadvantage.id]);
@@ -677,7 +724,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if(pilot&&cyborgHealth.virtual.value===0){const {endVirtualInside}=await import('./cyborg-services.mjs');await endVirtualInside(actor);}
     if((cyborgLevel(actor.system)||actor.getFlag('oprpg-native','cyborgProtoOwner'))&&!prepare){try{await cyborgActivityEffect(item,operation);}catch(error){return {operation,cost,roll,committed:true,deliveryError:'Atividade paga; falha ao criar efeito: '+error.message};}}
     if(guerrilheiroLevel(actor.system)&&!prepare){try{await guerrilheiroActivityEffect(item,operation);}catch(error){return {operation,cost,roll,committed:true,deliveryError:'Atividade paga; falha ao criar efeito: '+error.message};}}
-    if(rokushikiLevel(actor.system)&&!prepare){try{await rokushikiActivityEffect(item,operation);}catch(error){return {operation,cost,roll,committed:true,deliveryError:'Atividade paga; falha ao criar efeito: '+error.message};}}
+    if(!prepare&&(rokushikiLevel(actor.system)||isTekkai(item))){try{await rokushikiActivityEffect(item,operation);}catch(error){return {operation,cost,roll,committed:true,deliveryError:'Atividade paga; falha ao criar efeito: '+error.message};}}
     if(blacklegLevel(actor.system)&&!prepare){try{await blacklegActivityEffect(item,operation);}catch(error){return {operation,cost,roll,committed:true,deliveryError:'Atividade paga; falha ao criar efeito: '+error.message};}}
     if(reviewedKarate(item)&&!prepare){try{await karateAuxiliaryEffect(item,operation);}catch(error){return {operation,cost,roll,committed:true,deliveryError:'A atividade foi paga, mas seu efeito não pôde ser criado: '+error.message};}}
     if(roll&&actor.statuses?.has('burned')&&lifecycle.burnedEpoch!==turnMark(actor)){
@@ -693,7 +740,12 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     await expandedMasteryAfterUseInside(item,operation);
     if(!prepare)await fruitAfterActivity(item,operation);
     if(!suppressChat){
-      try{await deliverActivityCard(item,{operation,cost,roll,sheetToken});}
+      try{
+        const healingDamage=!prepare&&operation.resolution?.kind==='healing'&&operation.activity?.damageFormula?.trim()
+          ?(await rollDamage(item,{operation,variantId,critical:false,createMessage:false})).components
+          :[];
+        await deliverActivityCard(item,{operation,cost,roll,damage:healingDamage,sheetToken});
+      }
       catch(error){return {operation,cost,roll,committed:true,deliveryError:error.message};}
     }
     return {operation,cost,roll,attack,prepared:prepare};

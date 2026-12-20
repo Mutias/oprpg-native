@@ -1,4 +1,4 @@
-# One Piece RPG — v1.3.0 (Foundry VTT V14)
+# One Piece RPG — v1.3.1 (Foundry VTT V14)
 
 Sistema completo e independente de **One Piece RPG** para **Foundry VTT V14** (`id: oprpg-native`, compatível e verificado na versão `14.367`). Construído sem dependências externas de outros sistemas, reunindo fichas de **Personagem**, **NPC/Ameaça** e **Navio**, árvore interativa de **Haki**, subsistema completo de **Akuma no Mi**, **HUD de Combate Náutica**, **Chat Card Náutico** e compêndios organizados do **Livro do Jogador 2.1** e **Manual dos Inimigos**.
 
@@ -40,6 +40,12 @@ Sempre que uma nova release for publicada no GitHub, basta clicar em **Update** 
 A importação usa o atributo principal configurado na ficha para a jogada de ataque e para calcular a CD da técnica. Cada salvaguarda continua usando o atributo indicado no Ateliê, e a prévia sinaliza efeitos que exigem resolução manual pela mesa.
 
 ---
+
+## Novidades da versão 1.3.1 — Auditoria completa das Técnicas
+
+- Correções em 22 técnicas e ampliação da automação em outras 37.
+- Tekkai do Rokushiki e do Treinamento Secreto do Guerrilheiro concedem PVT na ficha.
+- Auditoria de 164 técnicas e auxiliares em 268 atividades, com 536 execuções controladas no Foundry VTT V14.
 
 ## Novidades da Versão 1.3.0
 

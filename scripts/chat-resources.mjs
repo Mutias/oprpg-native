@@ -12,7 +12,7 @@ export async function resolveChatActivity(message,kind='resolve'){
   if(!flags?.operation)throw new Error('Esta mensagem não contém um contexto de atividade.');
   const recorded=flags.area?areaSavedContext(message):null,actor=await fromUuid(recorded?.actorUUID??flags.actorUUID);
   if(!actor?.isOwner)throw new Error('Sem permissão sobre o personagem de origem.');
-  if(kind==='resolve'&&flags.operation.resolution.cyborgMissiles===3){const {cyborgMissileDialog}=await import('./cyborg-missiles.mjs');return cyborgMissileDialog(message);}
+  if(kind==='resolve'&&(flags.operation.resolution.cyborgMissiles===3||flags.operation.resolution.hanaShuriken)){const {cyborgMissileDialog}=await import('./cyborg-missiles.mjs');return cyborgMissileDialog(message);}
   const {openRulePanel}=await import('./rule-panel.mjs');
   return openRulePanel(actor,{selectedOperation:kind,activityContext:structuredClone(recorded?.operation??flags.operation),activityDamage:structuredClone(recorded?.damage??flags.damage??[]),activitySaves:recorded?.saves??[],sheetSession:isAuthenticatedChatMessage(message)?issueSheetDialogSession():null});
 }

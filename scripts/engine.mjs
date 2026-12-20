@@ -27,6 +27,7 @@ export function skillAttribute(id,skill) {
   return custom&&Object.hasOwn(ATTRIBUTES,custom)?custom:SKILLS[id]?.attribute;
 }
 export const DAMAGE_TYPES=Object.freeze({acid:"Ácido",bludgeoning:"Contundente",slashing:"Cortante",lightning:"Elétrico",fire:"Fogo",cold:"Frio",piercing:"Perfurante",psychic:"Psíquico",energy:"Energia",thunder:"Trovejante",poison:"Veneno",true:"Verdadeiro"});
+export const HEALING_TYPES=Object.freeze({vitality:"PV",temporary:"PVT"});
 export const XP_THRESHOLDS=Object.freeze([0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000]);
 
 function integer(value,name,{min=0,max=Infinity}={}) {

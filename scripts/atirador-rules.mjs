@@ -114,7 +114,6 @@ export function atiradorItemRules(system){
   else if(level>=7)add('attacks','',classParameter(actor,ATIRADOR,'ataque-extra','attacks',2),'Ataque Extra · Atirador');
   if(atiradorEffect(actor,'adrenalina'))add('defense','',classParameter(actor,ATIRADOR,'franco-atirador','defense',3),'Carga de Adrenalina · Atirador');
   if(atiradorEffect(actor,'manobra-evasiva'))add('defense','',3,'Manobra Evasiva · Atirador');
-  if(atiradorEffect(actor,'defesa-improvisada'))add('defense','',2,'Defesa Improvisada · Atirador');
   return rules;
 }
 

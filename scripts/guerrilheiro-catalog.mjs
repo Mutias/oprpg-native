@@ -2223,16 +2223,16 @@ export const GUERRILHEIRO_CATALOG = [
         "attribute": "strength",
         "proficient": false,
         "powerCost": 2,
-        "damageFormula": "6d10",
+        "damageFormula": "",
         "range": "Pessoal"
       },
       "resolution": {
         "kind": "utility",
-        "guerrilheiroManual": "PVT apenas contra Contundente, Cortante e Perfurante; aplique a proteção conforme a fonte.",
+        "guerrilheiroManual": "PVT automáticos contra dano Contundente, Cortante e Perfurante.",
         "damageType": "bludgeoning",
         "addAttributeToAttack": false
       },
-      "description": "<p>O usuário enrijece os músculos do corpo por um curto período de tempo. Quando o “Tekkai” for usado, o usuário terá seu deslocamento reduzido a 0, até o final do seu próximo turno. Você consegue endurecer o seu corpo para se proteger de danos Contundentes, Cortantes ou Perfurantes com 6d10 Pontos de Vida Temporários, que são reduzidos a cada ataque. A proteção acaba quando os danos ultrapassarem o resultado dos dados ou no início do seu próximo turno. 2 Pontos de Poder Duração Até o início do seu próximo turno Alcance Pessoal Requisito Reação</p><p>PVT apenas contra Contundente, Cortante e Perfurante; aplique a proteção conforme a fonte.</p>"
+      "description": "<p>O usuário enrijece os músculos do corpo por um curto período de tempo. Quando o “Tekkai” for usado, o usuário terá seu deslocamento reduzido a 0, até o final do seu próximo turno. Você consegue endurecer o seu corpo para se proteger de danos Contundentes, Cortantes ou Perfurantes com 6d10 Pontos de Vida Temporários, que são reduzidos a cada ataque. A proteção acaba quando os danos ultrapassarem o resultado dos dados ou no início do seu próximo turno. 2 Pontos de Poder Duração Até o início do seu próximo turno Alcance Pessoal Requisito Reação</p><p>PVT automáticos contra dano Contundente, Cortante e Perfurante.</p>"
     },
     "flags": {
       "oprpg-native": {
@@ -2240,7 +2240,7 @@ export const GUERRILHEIRO_CATALOG = [
         "guerrilheiroProfiles": {
           "primary": {
             "resolution": {
-              "guerrilheiroManual": "PVT apenas contra Contundente, Cortante e Perfurante; aplique a proteção conforme a fonte."
+              "guerrilheiroManual": "PVT automáticos contra dano Contundente, Cortante e Perfurante."
             }
           }
         }

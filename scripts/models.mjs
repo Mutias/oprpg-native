@@ -39,7 +39,7 @@ const resolutionFields=()=>({targetConditions:new f.ArrayField(schema({
   saveAttribute:string("constitution",{choices:Object.keys(ATTRIBUTES)}),
   seconds:number(0,{min:0,max:60}),
   area:boolean()
-}),{initial:[]}),kind:string("attack",{choices:["attack","save","healing","utility"]}),attackBonus:nullableNumber(),addAttributeToAttack:boolean(),saveAttribute:string("constitution",{choices:Object.keys(ATTRIBUTES)}),secondarySaveAttribute:string("auto",{nullable:true,choices:["auto","none",...Object.keys(ATTRIBUTES)]}),saveDC:nullableNumber(),damageType:string("bludgeoning"),onSave:string("none",{choices:["none","half"]}),addAttributeToDamage:boolean(),criticalThreshold:number(20,{min:1,max:20}),ignoreBudget:boolean(),countsAsTechnique:new f.BooleanField({initial:true}),legendaryCost:number(1,{min:1})});
+}),{initial:[]}),kind:string("attack",{choices:["attack","save","healing","utility"]}),healingType:string("vitality",{choices:["vitality","temporary"]}),attackBonus:nullableNumber(),addAttributeToAttack:boolean(),saveAttribute:string("constitution",{choices:Object.keys(ATTRIBUTES)}),secondarySaveAttribute:string("auto",{nullable:true,choices:["auto","none",...Object.keys(ATTRIBUTES)]}),saveDC:nullableNumber(),damageType:string("bludgeoning"),onSave:string("none",{choices:["none","half"]}),addAttributeToDamage:boolean(),criticalThreshold:number(20,{min:1,max:20}),ignoreBudget:boolean(),countsAsTechnique:new f.BooleanField({initial:true}),legendaryCost:number(1,{min:1})});
 
 
 const requirement=()=>schema({attributes:list(),minimum:number(1,{min:1})});

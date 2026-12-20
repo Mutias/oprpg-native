@@ -45,6 +45,7 @@ export function proficiencyFactor(manual=1,rules=[]){
   return Math.max(manual,...rules.map(rule=>rule.value));
 }
 
+import {techniqueRules} from './technique-effects.mjs';
 export function movementSpeeds(system,items=[],statuses=[]){
   // The prepared base includes the racial speed and core initial-phase effects.
   const raw=zoanProfile(system.fruit,system.movement,system.parent).speeds;
@@ -100,6 +101,14 @@ export function movementSpeeds(system,items=[],statuses=[]){
   if(hakiEffect(actor,'royal-pressure'))for(const mode of Object.keys(result))result[mode]/=2;
   if(fruitEffect(actor,'strong-leg'))for(const mode of Object.keys(result))result[mode]=Math.max(result[mode],raw[mode]??0);
   if(!weakened&&fruitPointActive(actor,'walking-dead'))result.distance=result.distance>0?fruitParameter(actor,'walking-dead','speed',7.5):0;
+  const effects=techniqueRules(actor);
+  if(effects.length){
+   const bonus=effects.reduce((sum,e)=>sum+(e.movementBonus??0),0);
+   if(result.distance>0)result.distance+=bonus;
+   if(effects.some(e=>e.movementHalf||e.halfMovement))for(const mode of Object.keys(result))result[mode]/=2;
+   if(effects.some(e=>e.movementImmune))result.distance=Math.max(result.distance,(raw.distance??0)+bonus);
+   if(effects.some(e=>e.noMove||e.noMovement))for(const mode of Object.keys(result))result[mode]=0;
+  }
   return result;
 }
 

@@ -2,7 +2,7 @@ import {hakiShieldMax} from './haki-rules.mjs';
 import {ambitionSourceChanges} from './ambition-sources.mjs';
 import {masteryRestrictedAvailable,masterySpendState,masteryState} from './mastery-rules.mjs';
 import {swordsmanAura,swordsmanState} from './swordsman-rules.mjs';
-import {HAKI_CATALOG} from './haki-catalog.mjs';
+import {officialHakiTalent} from './haki-catalog.mjs';
 import {actorCommand} from "./services.mjs";
 import {hakiStage} from "./engine.mjs";
 export async function awardAmbition(actor,amount) {
@@ -24,7 +24,7 @@ export async function awardAdditionalAmbition(actor,amount,{origin='Concessão m
 }
 export function hakiTalentConfig(item){
  const current=item.system.hakiTalent;
- const official=item.system.origin==='official'&&HAKI_CATALOG.find(entry=>entry.system.identifier===item.system.identifier);
+ const official=item.system.origin==='official'&&officialHakiTalent(item.system.identifier);
  return official?{...current,...official.system.hakiTalent,rank:current.rank??0}:current;
 }
 export function awakeningBaseTarget(level,firstLevel=level){

@@ -34,13 +34,18 @@ export function damagePreview(item,variantId=null){
   const targets=[...(globalThis.game?.user?.targets??[])],targetUUID=targets.length===1?targets[0].actor?.uuid:null;
   selected.extraDamageComponents.push(...rokushikiDamageComponents(item,selected.resolution,{targetUUID}));
   const plans=[damageRollPlan(item,selected)];
+  if(selected.resolution.hanaShuriken)plans.push({roll:new Roll('5d6'),extras:[]});
   if(selected.resolution.cyborgMissiles===3)for(let i=0;i<2;i++)plans.push(damageRollPlan(item,{...selected,extraDamageComponents:[{formula:'2d6',type:'fire'}]}));
   const groups=new Map();
   for(const plan of plans)for(const part of [{type:selected.resolution.damageType,roll:plan.roll},...plan.extras]){if(!groups.has(part.type))groups.set(part.type,[]);groups.get(part.type).push(part.roll);}
-  const damage=[...groups].map(([type,rolls])=>`${combinedFormula(rolls)} · ${DAMAGE_TYPES[type]??type}`).join('\n');
+  const isHealing=selected.resolution.kind==='healing';
+  const healingLabel=selected.resolution.healingType==='temporary'?'Cura (PVT)':'Cura (PV)';
+  const damage=isHealing
+   ?`${combinedFormula([plans[0].roll])} · ${healingLabel}`
+   :[...groups].map(([type,rolls])=>`${combinedFormula(rolls)} · ${DAMAGE_TYPES[type]??type}`).join('\n');
   const breakdown=item.actor?.system?damageRollBreakdown(item.actor,item,{...selected,extraDamageComponents:plans[0].extras}):null;
-  const originLines=breakdown?.entries?.length?['Origens do dano:',...breakdown.entries.map(e=>`• ${e.label}: ${e.formula}${e.type?` (${e.type})`:''}`),...(breakdown.notes??[]).map(n=>`• ${n}`)]:[];
-  const damageTitle=[damage,...originLines,'Prévia sem crítico, com atributos e efeitos atuais. Melhorias situacionais e alvos são resolvidos no uso.'].join('\n');
+  const originLines=breakdown?.entries?.length?[isHealing?'Origens da cura:':'Origens do dano:',...breakdown.entries.map(e=>`• ${e.label}: ${e.formula}${e.type?` (${e.type})`:''}`),...(breakdown.notes??[]).map(n=>`• ${n}`)]:[];
+  const damageTitle=[damage,...originLines,isHealing?'Prévia da cura com atributos e efeitos atuais.':'Prévia sem crítico, com atributos e efeitos atuais. Melhorias situacionais e alvos são resolvidos no uso.'].join('\n');
   return {damage,damageTitle,damageSources:breakdown?.summary??'',damageEntries:breakdown?.entries??[],damageNotes:breakdown?.notes??[]};
- }catch(error){return {damage:'Configurar dano',damageTitle:error.message,damageSources:'',damageEntries:[],damageNotes:[]};}
+ }catch(error){return {damage:'Configurar valor',damageTitle:error.message,damageSources:'',damageEntries:[],damageNotes:[]};}
 }

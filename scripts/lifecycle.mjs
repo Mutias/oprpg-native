@@ -8,7 +8,12 @@ import {classParameter} from './class-effects.mjs';
 import {consumeSheetRollToken,issueSheetRollToken,createAuthorizedChatMessage,isAuthenticatedChatMessage} from './chat-auth.mjs';
 export const lifecycleOf=actor=>structuredClone(actor.getFlag('oprpg-native','lifecycle')??{timers:[]});
 export const copyData=value=>JSON.parse(JSON.stringify(value));
-export function canConcentrate(actor){const statuses=new Set(actor.statuses);const dai=karateEffect(actor,'dai-uzu');if(dai&&![...actor.effects].some(effect=>effect.id!==dai.id&&!effect.disabled&&effect.statuses?.has('incapacitated')))statuses.delete('incapacitated');return !individualityEffect(actor,'seducer')&&!actor.system.vitalityState?.dead&&!conditionModifiers(conditionSet(statuses,{...actor.system.vitality,dead:actor.system.vitalityState?.dead}),{}).concentrationBlocked;}
+export function canConcentrate(actor){const statuses=new Set(actor.statuses);
+ if(statuses.has('paralyzed')){
+  const sources=[...(actor.effects??[])].filter(e=>!e.disabled&&!e.isSuppressed&&e.statuses?.has('paralyzed'));
+  if(sources.length&&sources.every(e=>e.flags?.['oprpg-native']?.techniqueRule?.maintainKanashibari))statuses.delete('paralyzed');
+ }
+ const dai=karateEffect(actor,'dai-uzu');if(dai&&![...actor.effects].some(effect=>effect.id!==dai.id&&!effect.disabled&&effect.statuses?.has('incapacitated')))statuses.delete('incapacitated');return !individualityEffect(actor,'seducer')&&!actor.system.vitalityState?.dead&&!conditionModifiers(conditionSet(statuses,{...actor.system.vitality,dead:actor.system.vitalityState?.dead}),{}).concentrationBlocked;}
 export function concentrationDamageDC(damage,actor=null){
  if(!Number.isFinite(damage)||damage<0)throw new Error('Dano inválido.');
  const dc=Math.max(10,Math.floor(damage/2)),trained=(actor?.system.progression?.level??0)>=10&&[...(actor?.items??[])].some(item=>item.type==='feature'&&item.system.identifier==='concentracao-inabalavel');

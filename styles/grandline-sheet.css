@@ -2902,7 +2902,7 @@
 
 .op-grandline .op-gl-tech-cols {
   display: grid;
-  grid-template-columns: minmax(170px, 1.45fr) 52px 72px 74px 68px minmax(110px, 0.9fr) 50px 88px;
+  grid-template-columns: minmax(170px, 1.45fr) 52px 72px 74px 68px minmax(110px, 0.9fr) 50px 116px;
   align-items: center;
   gap: 6px;
   padding: 5px 8px;
@@ -3659,6 +3659,8 @@
 .op-grandline .op-fruit-row-name strong { display: block; color: var(--sheet-ink); }
 .op-grandline .op-fruit-row-name small { display: block; font-size: 11px; color: var(--sheet-ink-muted); }
 .op-grandline .op-fruit-play-btn { background: var(--sheet-pirate-red) !important; color: #FFF7E8 !important; }
+.op-grandline .op-fruit-delete-btn { flex: 0 0 auto; min-width: 30px; min-height: 28px; padding: 4px 8px; border-radius: 4px; border: 1px solid rgba(158, 55, 44, 0.45); background: transparent; color: var(--sheet-pirate-red-deep); font-size: 12px; }
+.op-grandline .op-fruit-delete-btn:hover:not(:disabled) { background: rgba(158, 55, 44, 0.14); border-color: var(--sheet-pirate-red); color: var(--sheet-pirate-red); }
 .op-grandline .op-fruit-reader { position: sticky; top: 8px; }
 .op-grandline .op-fruit-reader .op-fruit-rule { max-height: 440px; overflow-y: auto; font-size: 13px; line-height: 1.55; }
 

@@ -647,7 +647,16 @@ export function evaluateShipCrew(shipOrSystem, { resolveActor = null } = {}) {
   const totalAboard = members.length > 0 ? rosterHeadcount : legacyCurrent;
   const maxCrewCapacity = limits.baseMaxCrew + (roomsSummary.hasCozinha ? 5 : 0);
 
-  const countRole = roleId => members.reduce((sum, m) => sum + (m.roles.includes(roleId) ? m.count : 0), 0);
+  const rolesMatrix = CREW_ROLES.map(role => ({ ...role, headcount: 0, members: [] }));
+  const rolesById = new Map(rolesMatrix.map(role => [role.id, role]));
+  for (const member of members) {
+    for (const roleId of member.roles) {
+      const role = rolesById.get(roleId);
+      role.headcount += member.count;
+      role.members.push(member);
+    }
+  }
+  const countRole = roleId => rolesById.get(roleId).headcount;
   const countAnyRole = roleIds => members.reduce((sum, m) => sum + (roleIds.some(r => m.roles.includes(r)) ? m.count : 0), 0);
   const countEligibleNavigation = () => members.reduce((sum, m) => sum + (m.roles.includes('navigation') && m.validation.eligibleNavigation ? m.count : 0), 0);
 
@@ -882,16 +891,6 @@ export function evaluateShipCrew(shipOrSystem, { resolveActor = null } = {}) {
     const isCombatant = m.roles.includes('combatant') || m.validation.autoCombatant;
     return sum + (isCombatant ? m.count : 0);
   }, 0);
-
-  const rolesMatrix = CREW_ROLES.map(role => {
-    const assigned = members.filter(m => m.roles.includes(role.id));
-    const headcount = assigned.reduce((sum, m) => sum + m.count, 0);
-    return {
-      ...role,
-      headcount,
-      members: assigned
-    };
-  });
 
   const validationWarnings = [
     ...members.flatMap(m => m.validation.warnings.map(w => `${m.name}: ${w}`)),

@@ -1,3 +1,4 @@
+import {techniqueRules,comfortCredit} from './technique-effects.mjs';
 import {ATTRIBUTES, CATEGORIES, ACTIVATIONS, attributeModifier, proficiencyBonus} from './rules.mjs';
 import {SKILLS, DAMAGE_TYPES, skillCheck, skillAttribute} from './engine.mjs';
 import {CONDITIONS, conditionSet} from './conditions.mjs';
@@ -558,13 +559,14 @@ export function buildActionEconomySummary(actor, {combat = null, context = null,
       readyTrigger: ''
     };
 
-  const attacksPerAction = Math.max(1, Math.trunc(Number(actor?.system?.combat?.attacksPerAction ?? 1) || 1));
+  const techniques=techniqueRules(actor);
+  const attacksPerAction = Math.max(1, Math.trunc(Number(actor?.system?.combat?.attacksPerAction ?? 1) || 1))+techniques.reduce((n,r)=>n+(r.extraAttacks??0),0);
   const actionUsed = Boolean(effectiveState.actionUsed);
   const bonusUsed = Boolean(effectiveState.bonusUsed);
   const powerfulUsed = Boolean(effectiveState.powerfulUsed);
-  const reactionBlocked = Boolean(effectiveState.basicNoReactions || effectiveState.hakiNoReactions);
+  const reactionBlocked = techniques.some(r=>r.noReaction||r.blockReaction)||Boolean(effectiveState.basicNoReactions || effectiveState.hakiNoReactions);
   const reactionUsed = Boolean(effectiveState.reactionUsed || reactionBlocked);
-  const attacksRemaining = actionUsed ? Math.max(0, Math.trunc(Number(effectiveState.attacksRemaining ?? 0) || 0)) : attacksPerAction;
+  const attacksRemaining = actionUsed ? Math.max(0, Math.trunc(Number(effectiveState.attacksRemaining ?? 0) || 0)) + Number(comfortCredit(actor,ctx,'attack')) : attacksPerAction;
   const specialAttacks = Math.max(0, Math.trunc(Number(effectiveState.specialAttacks ?? 0) || 0));
   const authorityLimited = Boolean(hakiEffect(actor, 'authority-limited'));
   const enforceBudget = Boolean(trackActions !== null ? trackActions : (ctx ? (ctx.trackActions || resolvedCombat?.started) : false));
@@ -697,7 +699,9 @@ function evaluateEntryAvailability(rawEntry, actor, economy) {
   const available = !depleted && !insufficientPP && !budgetUsed;
 
   const dmgFormula = String(activity?.damageFormula ?? '').trim();
-  const dmgTypeLabel = DAMAGE_TYPES[resolution?.damageType] ?? '';
+  const dmgTypeLabel = resolution?.kind === 'healing'
+    ? (resolution.healingType === 'temporary' ? 'PVT' : 'PV')
+    : (DAMAGE_TYPES[resolution?.damageType] ?? '');
   const damageLabel = dmgFormula ? `${dmgFormula}${dmgTypeLabel ? ` ${dmgTypeLabel}` : ''}` : '';
   const hasRealAttack = resolution?.kind === 'attack'
     && (item?.type === 'weapon' || item?.type === 'technique' || Boolean(dmgFormula) || (resolution?.attackBonus !== null && resolution?.attackBonus !== undefined && resolution?.attackBonus !== ''));

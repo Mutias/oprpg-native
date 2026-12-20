@@ -4,7 +4,7 @@ import {masteryRestrictedAvailable,masteryState,masteryTrait} from './mastery-ru
 import {swordsmanAura,swordsmanState} from './swordsman-rules.mjs';
 import {bookDescription} from './book-descriptions.mjs';
 import {hakiAuraLayout} from './haki-layout.mjs';
-import {HAKI_CATALOG} from './haki-catalog.mjs';
+import {HAKI_CATALOG,officialHakiTalent} from './haki-catalog.mjs';
 import {hakiStage} from './engine.mjs';
 import {learnHakiTalent,awardAmbition,awardAdditionalAmbition,additionalAmbition,hakiRemovalQuote,unlearnHakiTalent,hakiPurchaseQuote,hakiTalentConfig,affinityAmbitionAvailable,awakeningGrant,synchronizeAwakeningAmbition} from './haki.mjs';
 import {nativePrompt,searchText} from './dialog-ui.mjs';
@@ -50,29 +50,44 @@ export function resolveHakiNodeDescription(item,definition){
 export function hakiTreeContext(actor,focus='armament',selectedId=null,treeId='haki-'+actor.id){
  if(!Object.hasOwn(focusNames,focus))throw new Error('Tipo de Haki desconhecido.');
  const haki=actor.system.haki,layout=hakiAuraLayout(layoutKeys[focus]),owned=[...actor.items];
- const officialCount=HAKI_CATALOG.filter(entry=>entry.system.hakiTalent.focus===focus).length;
+ const definitions=HAKI_CATALOG.filter(entry=>entry.system.hakiTalent.focus===focus);
+ const officialCount=definitions.length;
  const columns=Math.max(1,Math.floor(layout.width/160));
- const definitions=[...HAKI_CATALOG,...owned.filter(item=>item.type==='hakiTalent'&&!HAKI_CATALOG.some(entry=>entry.system.identifier===item.system.identifier))].filter(item=>item.system.hakiTalent.focus===focus);
+ const learned=new Set(haki.learned);
+ const byIdentifier=new Map();
+ for(const talent of owned){
+  if(talent.type!=='hakiTalent')continue;
+  const id=talent.system.identifier;
+  const previous=byIdentifier.get(id);
+  if(!previous||(!learned.has(previous.uuid)&&learned.has(talent.uuid)))byIdentifier.set(id,talent);
+  if(!officialHakiTalent(id)&&talent.system.hakiTalent.focus===focus)definitions.push(talent);
+ }
  const nodes=definitions.map((definition,index)=>{
-  const matches=i=>i.type==='hakiTalent'&&(definition.system.identifier?i.system.identifier===definition.system.identifier:i.uuid===definition.uuid);
-  const item=owned.find(i=>matches(i)&&haki.learned.includes(i.uuid))??owned.find(matches);
+  const id=definition.system.identifier;
+  const item=id?byIdentifier.get(id):definition;
   const config=hakiTalentConfig(item??definition);
-  const rank=item&&haki.learned.includes(item.uuid)?Math.max(1,config.rank):0;
+  const rank=item&&learned.has(item.uuid)?Math.max(1,config.rank):0;
   const pos=layout.pos[definition.system.identifier]??{x:80+((index-officialCount)%columns)*160,y:layout.height+60+Math.floor((index-officialCount)/columns)*110};
   const candidate=item??{...definition,uuid:`catalog:${definition.id}`};
   let quote=null,reason='';try{quote=hakiPurchaseQuote(actor,candidate);}catch(error){reason=error.message;}
   let removal=null,removeReason='';if(item&&rank>0&&actor.isOwner)try{removal=hakiRemovalQuote(item);}catch(error){removeReason=error.message;}
   const state=rank>=config.maxRank?'complete':quote?'available':'blocked';
   const required=currentStage(config.minimumStage,rank);
-  const prerequisiteNames=(config.requirements??[]).map(key=>HAKI_CATALOG.find(d=>d.system.identifier===key)?.name??owned.find(d=>d.system.identifier===key)?.name??key);
-  for(const key of config.requirements??[])reason=reason.replaceAll(key,HAKI_CATALOG.find(d=>d.system.identifier===key)?.name??key);
-   return {canRemove:Boolean(removal),removeReason,refund:removal?.cost,description:resolveHakiNodeDescription(item,definition),img:contentArtwork(item??definition),state,stateLabel:state==='complete'?'Completo':rank>0?'Aprendido':quote?'Disponível':'Bloqueado',accessible:rank>0||Boolean(quote),complete:state==='complete',selected:(definition.system.identifier||definition.uuid)===selectedId,canBuy:Boolean(quote),reason,requiredStage:quote?.requiredStage??required,nextRemaining:quote?.remaining,restrictedSpend:quote?.restrictedSpend??0,nextForm:rank>=config.maxRank?'Completo':['Base','Dominada','Avançada'][rank],prerequisiteNames,prerequisites:(config.requirements??[]).map(id=>({id,name:HAKI_CATALOG.find(d=>d.system.identifier===id)?.name??owned.find(d=>d.system.identifier===id)?.name??id})),search:searchText(item?.name??definition.name),id:definition.system.identifier||definition.uuid,name:item?.name??definition.name,x:pos.x-62,y:pos.y-43,cost:config.cost,rank,maxRank:config.maxRank,learned:rank>0,requirements:config.requirements,source:item?.system.source??definition.system.source,stars:Array.from({length:config.maxRank},(_,n)=>({filled:n<rank}))};
+  const prerequisites=(config.requirements??[]).map(key=>{
+   const official=officialHakiTalent(key);
+   if(official)reason=reason.replaceAll(key,official.name);
+   return {id:key,name:official?.name??owned.find(d=>d.system.identifier===key)?.name??key};
+  });
+  return {canRemove:Boolean(removal),removeReason,refund:removal?.cost,description:resolveHakiNodeDescription(item,definition),img:contentArtwork(item??definition),state,stateLabel:state==='complete'?'Completo':rank>0?'Aprendido':quote?'Disponível':'Bloqueado',accessible:rank>0||Boolean(quote),complete:state==='complete',selected:(definition.system.identifier||definition.uuid)===selectedId,canBuy:Boolean(quote),reason,requiredStage:quote?.requiredStage??required,nextRemaining:quote?.remaining,restrictedSpend:quote?.restrictedSpend??0,nextForm:rank>=config.maxRank?'Completo':['Base','Dominada','Avançada'][rank],prerequisiteNames:prerequisites.map(row=>row.name),prerequisites,search:searchText(item?.name??definition.name),id:definition.system.identifier||definition.uuid,name:item?.name??definition.name,x:pos.x-62,y:pos.y-43,cost:config.cost,rank,maxRank:config.maxRank,learned:rank>0,requirements:config.requirements,source:item?.system.source??definition.system.source,stars:Array.from({length:config.maxRank},(_,n)=>({filled:n<rank}))};
   });
   const links=nodes.flatMap(node=>(node.requirements??[]).flatMap(id=>{const parent=nodes.find(n=>n.id===id);if(!parent)return [];return [{path:`M ${parent.x+62} ${parent.y+86} C ${parent.x+62} ${(parent.y+86+node.y)/2}, ${node.x+62} ${(parent.y+86+node.y)/2}, ${node.x+62} ${node.y}`,learned:parent.learned&&node.learned,related:parent.selected||node.selected}];}));
   const spent=haki.armament+haki.observation+haki.king,affinityFocus=actor.getFlag?.('oprpg-native','hakiState')?.awakeningAffinityFocus??haki.affinity;
   const activeExclusive=exclusivePoolsForFocus(actor,focus);
   const stage=hakiStage(spent);
-  return {treeId,restrictedAffinity:affinityAmbitionAvailable(actor,focus),awakeningAffinityLabel:focusNames[affinityFocus]??'Armamento',restrictedMastery:masteryRestrictedAvailable(actor,focus),restrictedKing:focus==='king'&&haki.awakened&&haki.kingAllowed&&swordsmanAura(actor,'leao')?Math.max(0,20-(swordsmanState(actor).lionSpent??0)):0,canManage:game.user.isGM&&actor.isOwner,page:{armament:235,observation:237,king:241}[focus],focusLabel:focusNames[focus],focusShortLabel:focusShortNames[focus],exclusivePools:activeExclusive.pools,exclusiveTotal:activeExclusive.total,restrictedObservation:focus==='observation'?(haki.celestialObservationAvailable??0):0,selectedNode:nodes.find(n=>n.id===selectedId),actor,focus,focuses:Object.entries(focusNames).map(([id,label])=>({id,label,active:id===focus,spent:haki[id],exclusiveAvailable:exclusivePoolsForFocus(actor,id).total})),stage,stageProgressLabel:stageProgressCopy(spent),spent,remaining:haki.unspent+additionalAmbition(haki),effectiveRemaining:haki.unspent+additionalAmbition(haki)+activeExclusive.total,additionalRemaining:additionalAmbition(haki),additionalGranted:haki.additionalGranted??0,total:spent+haki.unspent+additionalAmbition(haki)+activeExclusive.total,stages:[{label:'Inexperiente',range:'1–20 PA',min:1},{label:'Treinado',range:'21–70 PA',min:21},{label:'Perito',range:'71+ PA',min:71}].map(entry=>({...entry,active:entry.label===stage,reached:spent>=entry.min})),awakened:haki.awakened,kingLocked:focus==='king'&&!haki.kingAllowed,canBuy:actor.isOwner,nodes,links,width:layout.width,height:Math.max(layout.height,...nodes.map(n=>n.y+90)),branches:layout.branches};
+  const additional=additionalAmbition(haki);
+  const remaining=haki.unspent+additional;
+  const effectiveRemaining=remaining+activeExclusive.total;
+  return {treeId,restrictedAffinity:affinityAmbitionAvailable(actor,focus),awakeningAffinityLabel:focusNames[affinityFocus]??'Armamento',restrictedMastery:masteryRestrictedAvailable(actor,focus),restrictedKing:focus==='king'&&haki.awakened&&haki.kingAllowed&&swordsmanAura(actor,'leao')?Math.max(0,20-(swordsmanState(actor).lionSpent??0)):0,canManage:game.user.isGM&&actor.isOwner,page:{armament:235,observation:237,king:241}[focus],focusLabel:focusNames[focus],focusShortLabel:focusShortNames[focus],exclusivePools:activeExclusive.pools,exclusiveTotal:activeExclusive.total,restrictedObservation:focus==='observation'?(haki.celestialObservationAvailable??0):0,selectedNode:nodes.find(n=>n.id===selectedId),actor,focus,focuses:Object.entries(focusNames).map(([id,label])=>({id,label,active:id===focus,spent:haki[id],exclusiveAvailable:id===focus?activeExclusive.total:exclusivePoolsForFocus(actor,id).total})),stage,stageProgressLabel:stageProgressCopy(spent),spent,remaining,effectiveRemaining,additionalRemaining:additional,additionalGranted:haki.additionalGranted??0,total:spent+effectiveRemaining,stages:[{label:'Inexperiente',range:'1–20 PA',min:1},{label:'Treinado',range:'21–70 PA',min:21},{label:'Perito',range:'71+ PA',min:71}].map(entry=>({...entry,active:entry.label===stage,reached:spent>=entry.min})),awakened:haki.awakened,kingLocked:focus==='king'&&!haki.kingAllowed,canBuy:actor.isOwner,nodes,links,width:layout.width,height:Math.max(layout.height,...nodes.map(n=>n.y+90)),branches:layout.branches};
 }
 function currentStage(minimum,rank){const stages=['Latente','Inexperiente','Treinado','Perito'];return rank===0?minimum:stages[Math.max(stages.indexOf(minimum),rank===1?2:3)];}
 
@@ -98,13 +113,13 @@ export async function additionalHakiDialog(actor){
  if(result)await awardAdditionalAmbition(actor,result.amount,result);
 }
 export async function inspectHakiNode(actor,id){
-   const definition=HAKI_CATALOG.find(i=>i.system.identifier===id)??[...actor.items].find(i=>i.type==='hakiTalent'&&(i.system.identifier===id||i.uuid===id));if(!definition)return;
+   const definition=officialHakiTalent(id)??[...actor.items].find(i=>i.type==='hakiTalent'&&(i.system.identifier===id||i.uuid===id));if(!definition)return;
    const matches=i=>i.type==='hakiTalent'&&(i.system.identifier===id||i.uuid===id);
    let item=[...actor.items].find(i=>matches(i)&&actor.system.haki.learned.includes(i.uuid))??[...actor.items].find(matches);
    const c=hakiTalentConfig(item??definition),esc=value=>foundry.utils.escapeHTML(String(value??''));
    const rank=item&&actor.system.haki.learned.includes(item.uuid)?Math.max(1,c.rank):0;
    const quote=hakiPurchaseQuote(actor,item??{...definition,uuid:`catalog:${definition.id}`});
-   const requirements=c.requirements.map(key=>HAKI_CATALOG.find(i=>i.system.identifier===key)?.name??key);
+   const requirements=c.requirements.map(key=>officialHakiTalent(key)?.name??key);
    const buy=await nativePrompt({classes:['oprpg-native','op-dialog'],window:{title:definition.name},position:{width:480},content:`<fieldset class="op-choice"><legend>${esc(definition.name)}</legend><p>Formas aprendidas: ${rank}/${c.maxRank} · Próxima forma: ${c.cost} PA</p><p>Próxima forma exige ${esc(quote.requiredStage)}. Saldo após aquisição: ${quote.remaining} PA.</p><p>Pré-requisitos: ${esc(requirements.join(', ')||'Nenhum')}.</p><p class="op-hint">${esc(definition.system.source)}</p><p>Os efeitos e escolhas situacionais seguem a regra do talento. A aquisição confere despertar, autorização do Rei, estágio, formas e saldo de PA.</p></fieldset>`,ok:{label:rank>=c.maxRank?'Fechar':actor.isOwner?'Aprender próxima forma':'Fechar',callback:()=>actor.isOwner&&rank<c.maxRank}});
    if(!buy)return;
    let created=false;

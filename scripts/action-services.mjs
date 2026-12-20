@@ -1,3 +1,5 @@
+import {checkTechniqueAction,comfortCredit} from './technique-effects.mjs';
+import {rangedMovement,beforeUse,endWatch} from './ranged-techniques.mjs';
 import {blacklegLevel,blacklegState,blacklegCredit} from './blackleg-rules.mjs';
 import {swordsmanAura,swordsmanPosture,swordsmanLevel,swordsmanState} from './swordsman-rules.mjs';
 import {blessingBudget} from './karate-services.mjs';
@@ -62,15 +64,20 @@ function allowed(actor,movement=false){
   if(actor.type==='ship')throw new Error('Use as ações de embarcação para este documento.');
   return conditions;
 }
-export function performCommonAction(actor,{action,useBonus=false,useBlessing=false,useDiableCredit=false,trigger=''}){
+export async function performCommonAction(actor,{action,useBonus=false,useBlessing=false,useDiableCredit=false,trigger=''}){
+  if(actor.isOwner&&Object.hasOwn(COMMON_ACTIONS,action)&&action!=='release'&&!useBonus)
+    await beforeUse({actor,id:'common',system:{activity:{activation:'action'}}});
   return actorCommand(actor,async()=>{
     const conditions=allowed(actor);if(!Object.hasOwn(COMMON_ACTIONS,action))throw new Error('Ação desconhecida.');
     const context=combatContext(game.combat,actor);
     let activation=action==='release'?'reaction':'action';
     if(useBonus)activation='bonus';
+    checkTechniqueAction(actor,context,activation,'common');
     const blessing=useBlessing?blessingBudget(actor,{activation},{type:'common'},context):null;
     const credit=useDiableCredit?blacklegCredit(actor):null;
+    const comfort=activation==='action'&&!useBlessing&&!useDiableCredit&&comfortCredit(actor,context,action);
     const plan=activationPlan(actor.system.combat.state,{context,category:'common',activation:useBlessing||useDiableCredit?'other':activation});
+    if(comfort)plan.state.actionUsed=actor.system.combat.state.ownEpoch===context.ownEpoch&&actor.system.combat.state.actionUsed;
     plan.state=underwaterBudget(actor.system,plan.state,{context,kind:activation});
     if(action==='dash')plan.state.dashes=(plan.state.dashes??0)+1;
     if(action==='dodge')plan.state.dodging=true;
@@ -79,8 +86,9 @@ export function performCommonAction(actor,{action,useBonus=false,useBlessing=fal
     const leg=credit?blacklegState(actor):null;
     if(credit)leg.diableCredit={...credit,used:true};
     const sword=swordsmanLevel(actor.system)?{...swordsmanState(actor),worldPreparation:null}:null;
-    await actor.update({'system.combat.state':plan.state,...(leg?{'flags.oprpg-native.blackleg':leg}:{}),...(sword?{'flags.oprpg-native.swordsman':sword}:{}),...(blessing?{'flags.oprpg-native.karate':blessing}:{})});
-    const activationLabel=activation==='bonus'?'Ação Bônus':activation==='reaction'?'Reação':'Ação Comum';
+    await actor.update({'system.combat.state':plan.state,...(comfort?{'flags.oprpg-native.comfortEpoch':context.ownEpoch}:{}),...(leg?{'flags.oprpg-native.blackleg':leg}:{}),...(sword?{'flags.oprpg-native.swordsman':sword}:{}),...(blessing?{'flags.oprpg-native.karate':blessing}:{})});
+    await endWatch(actor);
+    const activationLabel=comfort?'Ação adicional de Conforto':activation==='bonus'?'Ação Bônus':activation==='reaction'?'Reação':'Ação Comum';
     const spec=COMMON_ACTION_SPECS[action]??{summary:'Ação registrada.',details:''};
     try{
       await postNauticalNotice(actor,{
@@ -111,8 +119,10 @@ export function correctCombatCounters(actor,{values,reason}={}){
 
 export function trackMovement(actor,options){
   return actorCommand(actor,async()=>{
+    if(options.amount>0)checkTechniqueAction(actor,combatContext(game.combat,actor),'move');
     const plan=movementCounterPlan(actor.system.combat.state,{...options,context:combatContext(game.combat,actor),speeds:movementSpeeds(actor.system,[...actor.items],actor.statuses)});
     await actor.update({'system.combat.state':plan.state});
+    if(options.amount>0)await rangedMovement(actor);
     return plan;
   });
 }
@@ -125,10 +135,12 @@ export function recordMovement(actor,options){
     if(statuses.has('weakened')&&options.mode==='swimming')throw new Error('Enfraquecido impede nadar.');
     if(statuses.has('prone')&&!options.stand&&options.mode!=='distance')throw new Error('Enquanto estiver caído, rasteje ou levante antes de mudar o modo.');
     const rules=activeItemRules(actor.system,[...actor.items]);
+    checkTechniqueAction(actor,combatContext(game.combat,actor),'move');
     const plan=movementPlan(actor.system.combat.state,{...options,context:combatContext(game.combat,actor),speeds:movementSpeeds(actor.system,[...actor.items],actor.statuses),prone:statuses.has('prone'),shaken:statuses.has('shaken'),ignoreDifficult:blacklegLevel(actor.system)>=2||swordsmanAura(actor,'cavalo')||swordsmanPosture(actor,'rokutoryu')||statuses.has('empowered')||rules.some(rule=>rule.kind==='ignoreDifficultTerrain')});
     if(!options.stand)plan.state=underwaterBudget(actor.system,plan.state,{context:combatContext(game.combat,actor),kind:'swim'});
     if(!options.stand&&options.distance>0){await bleedingBeforeMovement(actor);if(conditionSet(actor.statuses,{...actor.system.vitality,dead:actor.system.vitalityState?.dead}).has('unconscious'))throw new Error('O sangramento impediu o deslocamento.');}
     const grabs=karateGrabs(actor),leg=blacklegLevel(actor.system)?blacklegState(actor):null,context=combatContext(game.combat,actor);
+    if(!options.stand&&options.distance>0)await rangedMovement(actor);
     if(leg&&!options.stand&&options.distance>0){const epoch=context?.globalEpoch??`time:${game.time.worldTime}`;if(leg.movement?.epoch!==epoch)leg.movement={epoch,distance:0};leg.movement.distance+=options.distance;}
     await actor.update({'system.combat.state':plan.state,...(leg?{'flags.oprpg-native.blackleg':leg}:{}),...(!options.stand&&options.distance>0&&grabs.length?{'flags.oprpg-native.karateMovement':{id:foundry.utils.randomID(),distance:options.distance,targets:grabs.map(target=>target.uuid)}}:{})});
     if(options.stand)await actor.toggleStatusEffect('prone',{active:false});
