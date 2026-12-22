@@ -193,6 +193,32 @@ export function atiradorActivity(item,activity,resolution){
     }
   }
 
+  if(item.type==='technique'&&item.system?.tags?.includes('style:atirador')){
+    const equipped=equippedWeapons(actor).map(entry=>entry.item).filter(w=>weaponProperties(w).ranged);
+    const favWeapon=equipped.find(w=>atiradorFavoriteWeapon(actor,w))??equipped[0]??null;
+    if(/^arma,/i.test(activity.range??'')&&!(activity.area?.distance>0)&&(/cone|esfera/i.test(activity.range??''))){
+      const normalRange=Number(favWeapon?.system?.weapon?.normalRange??0);
+      if(normalRange>0){
+        activity={...activity,area:{shape:/cone/i.test(activity.range)?'cone':'circle',distance:normalRange,width:0}};
+      }
+    }
+    if(['death-blossom','covering','execucao','tiro-certeiro','shooting-stars'].includes(item.system.identifier)){
+      const actorItems=[...(actor.items??[])];
+      const byId=id=>id?actorItems.find(i=>i.id===id):null;
+      let ammo=byId(activity.ammunitionItem)??byId(favWeapon?.system?.activity?.ammunitionItem);
+      if(!ammo){
+        const owned=actorItems.filter(i=>['equipment','weapon'].includes(i.type)&&['municao-esferica','municao-perfurante'].includes(i.system?.identifier));
+        const funded=owned.filter(i=>(i.system?.equipment?.quantity??0)>=Math.max(1,activity.ammunitionCost??1));
+        const pool=funded.length?funded:owned;
+        if(new Set(pool.map(i=>i.system?.identifier)).size===1)ammo=pool[0];
+      }
+      const ammoType=ammo?.system?.ammunitionType??(ammo?.system?.identifier==='municao-perfurante'?'piercing':ammo?.system?.identifier==='municao-esferica'?'bludgeoning':null);
+      if(ammoType==='bludgeoning'||ammoType==='piercing'){
+        resolution={...resolution,damageType:ammoType};
+      }
+    }
+  }
+
   if(['technique','auxiliary'].includes(item.type)&&atiradorHasHunterTechniqueBonus(actor)&&!basicAbility(actor,'perito-em-tecnicas')){
     const charLevel=actor.system?.progression?.level??level;
     const trimmed=String(activity.damageFormula??'').trim();

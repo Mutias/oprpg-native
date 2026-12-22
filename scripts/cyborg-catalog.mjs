@@ -184,7 +184,7 @@ export const CYBORG_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-cyborg-1",
       "source": "OP RPG — Jogador 2.1, p.69",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"></dl><ul class=\"op-rule-highlights\"><li>A partir do 10º nível, os avanços tecnológicos no seu corpo permitem sustentar múltiplos equipamentos avançados simultaneamente.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>A partir do 10º nível, os avanços tecnológicos no seu corpo permitem sustentar múltiplos equipamentos avançados simultaneamente. Em decorrência disso, você pode escolher mais uma entre as três tecnologias da característica</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"></dl><ul class=\"op-rule-highlights\"><li>A partir do 10º nível, os avanços tecnológicos no seu corpo permitem sustentar múltiplos equipamentos avançados simultaneamente.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>A partir do 10º nível, os avanços tecnológicos no seu corpo permitem sustentar múltiplos equipamentos avançados simultaneamente. Em decorrência disso, você pode escolher mais uma entre as três tecnologias da característica “Guerreiro da Ciência”.</p></div></details>",
       "activity": {
         "activation": "passive"
       },
@@ -1106,7 +1106,7 @@ export const CYBORG_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-cyborg-1",
       "source": "OP RPG — Jogador 2.1, p.70",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação poderosa</dd></div><div><dt>Custo</dt><dd>2 PP</dd></div><div><dt>Alcance</dt><dd>Até 15 metros, Linha</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>2d10</dd></div></dl><ul class=\"op-rule-highlights\"><li>Ao apontar uma parte específica do corpo para essa função, você dispara um feixe de laser em uma jogada de ataque (Técnicas) à distância contra um alvo. &lt;X Buster Gun&gt; No 6º nível, você pode usar esta Técnica como uma de 3º Grau, seu dano aumenta para 6d10 de dano de Energia, o alcance muda para 21 metros em Linha e custa 5 PP.</li><li>2º Grau</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Ao apontar uma parte específica do corpo para essa função, você dispara um feixe de laser em uma jogada de ataque (Técnicas) à distância contra um alvo. &lt;X Buster Gun&gt; No 6º nível, você pode usar esta Técnica como uma de 3º Grau, seu dano aumenta para 6d10 de dano de Energia, o alcance muda para 21 metros em Linha e custa 5 PP. Pontos de Poder Duração Instantâneo Alcance Até 15 metros, Linha Requisito Ação Poderosa Dano 2d10 de dano de Energia Ataque Combinado Possível</p><p>2º Grau</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Grau</dt><dd>1º Grau</dd></div><div><dt>Ativação</dt><dd>Ação Poderosa</dd></div><div><dt>Custo</dt><dd>2 PP</dd></div><div><dt>Alcance</dt><dd>Até 15 metros, Linha</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>2d10 Energia</dd></div></dl><ul class=\"op-rule-highlights\"><li>Ao apontar uma parte específica do corpo para essa função, você dispara um feixe de laser em uma jogada de ataque (Técnicas) à distância contra um alvo.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Ao apontar uma parte específica do corpo para essa função, você dispara um feixe de laser em uma jogada de ataque (Técnicas) à distância contra um alvo.</p><p><strong>&lt;X Buster Gun&gt;</strong> No 6º nível, você pode usar esta Técnica como uma de 3º Grau, seu dano aumenta para 6d10 de dano de Energia, o alcance muda para 21 metros em Linha e custa 5 PP.</p><p>1º Grau · 2 Pontos de Poder · Duração Instantâneo · Alcance Até 15 metros, Linha · Requisito Ação Poderosa · Dano 2d10 de dano de Energia · Ataque Combinado Possível.</p></div></details>",
       "grade": 1,
       "tags": [
         "style:ciborgue"
@@ -1120,7 +1120,10 @@ export const CYBORG_CATALOG = [
         "damageFormula": "2d10",
         "range": "Até 15 metros, Linha",
         "duration": "Instantâneo",
-        "requirements": "Ação Poderosa"
+        "requirements": "Ação Poderosa",
+        "area": {
+          "shape": "none"
+        }
       },
       "rulesReviewed": true,
       "resolution": {
@@ -1142,8 +1145,9 @@ export const CYBORG_CATALOG = [
             "range": "21 m, Linha",
             "duration": "Instantâneo",
             "requirements": "Ação Poderosa",
-            "cyborgGrade": 3,
-            "cyborgMinimumLevel": 6
+            "area": {
+              "shape": "none"
+            }
           },
           "resolution": {
             "kind": "attack",
@@ -1179,7 +1183,7 @@ export const CYBORG_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-cyborg-1",
       "source": "OP RPG — Jogador 2.1, p.71",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>other</dd></div><div><dt>Custo</dt><dd>0 PP</dd></div></dl><ul class=\"op-rule-highlights\"><li>Ao ser alvo de uma jogada de ataque (comum ou Técnicas), você pode usar sua reação para que a parte escolhida do seu corpo com esta modificação se torne um escudo de metal e aumente sua CR em +2, até o início do seu próximo turno.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Ao ser alvo de uma jogada de ataque (comum ou Técnicas), você pode usar sua reação para que a parte escolhida do seu corpo com esta modificação se torne um escudo de metal e aumente sua CR em +2, até o início do seu próximo turno. Pontos de Poder Duração Até o início do seu próximo turno Alcance Pessoal Requisito Reação</p><p>Técnica Auxiliar</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Reação</dd></div><div><dt>Custo</dt><dd>2 PP</dd></div><div><dt>Alcance</dt><dd>Pessoal</dd></div><div><dt>Duração</dt><dd>Até o início do seu próximo turno</dd></div></dl><ul class=\"op-rule-highlights\"><li>Ao ser alvo de uma jogada de ataque (comum ou Técnicas), você pode usar sua reação para que a parte escolhida do seu corpo com esta modificação se torne um escudo de metal e aumente sua CR em +2, até o início do seu próximo turno.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Ao ser alvo de uma jogada de ataque (comum ou Técnicas), você pode usar sua reação para que a parte escolhida do seu corpo com esta modificação se torne um escudo de metal e aumente sua CR em +2, até o início do seu próximo turno.</p><p>Técnica Auxiliar · 2 Pontos de Poder · Duração Até o início do seu próximo turno · Alcance Pessoal · Requisito Reação.</p></div></details>",
       "tags": [
         "style:ciborgue"
       ],
@@ -1190,12 +1194,13 @@ export const CYBORG_CATALOG = [
         "proficient": true,
         "powerCost": 2,
         "range": "Pessoal",
-        "duration": "Até o início do próximo turno"
+        "duration": "Até o início do próximo turno",
+        "requirements": "Reação"
       },
       "rulesReviewed": true,
       "resolution": {
         "kind": "utility",
-        "cyborgSelf": "shield"
+        "addAttributeToDamage": false
       }
     },
     "flags": {
@@ -1222,7 +1227,7 @@ export const CYBORG_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-cyborg-1",
       "source": "OP RPG — Jogador 2.1, p.70",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação poderosa</dd></div><div><dt>Custo</dt><dd>4 PP</dd></div><div><dt>Alcance</dt><dd>Até 18 metros, Cone</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>4d6</dd></div></dl><ul class=\"op-rule-highlights\"><li>Apontando uma parte escolhida do corpo para possuir essa função, você libera uma grande sequência de tiros contra seus inimig os.</li><li>Alternativamente: Você pode focar os tiros em uma única criatura, fazendo uma jogada de ataque (Técnicas) à distância (21 metros em linha) que causa 4d10 de dano Contundente ou Perfurante.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Apontando uma parte escolhida do corpo para possuir essa função, você libera uma grande sequência de tiros contra seus inimig os. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso.</p><p><strong>Alternativamente:</strong> Você pode focar os tiros em uma única criatura, fazendo uma jogada de ataque (Técnicas) à distância (21 metros em linha) que causa 4d10 de dano Contundente ou Perfurante. Pontos de Poder Duração Instantâneo Alcance Até 18 metros, Cone Requisito 8 Munições (Qualquer), Ação Poderosa Dano 4d6 de dano Contundente ou Perfurante Ataque Combinado Possível</p><p>3º Grau</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Grau</dt><dd>2º Grau</dd></div><div><dt>Ativação</dt><dd>Ação Poderosa</dd></div><div><dt>Custo</dt><dd>4 PP</dd></div><div><dt>Alcance</dt><dd>Até 18 metros, Cone</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>4d6 Contundente ou Perfurante</dd></div></dl><ul class=\"op-rule-highlights\"><li>Apontando uma parte escolhida do corpo para possuir essa função, você libera uma grande sequência de tiros contra seus inimigos.</li><li>Alternativamente: Você pode focar os tiros em uma única criatura, fazendo uma jogada de ataque (Técnicas) à distância (21 metros em linha) que causa 4d10 de dano Contundente ou Perfurante.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Apontando uma parte escolhida do corpo para possuir essa função, você libera uma grande sequência de tiros contra seus inimigos. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso.</p><p><strong>Alternativamente:</strong> Você pode focar os tiros em uma única criatura, fazendo uma jogada de ataque (Técnicas) à distância (21 metros em linha) que causa 4d10 de dano Contundente ou Perfurante.</p><p>2º Grau · 4 Pontos de Poder · Duração Instantâneo · Alcance Até 18 metros, Cone · Requisito 8 Munições (Qualquer), Ação Poderosa · Dano 4d6 de dano Contundente ou Perfurante · Ataque Combinado Possível.</p></div></details>",
       "grade": 2,
       "tags": [
         "style:ciborgue"
@@ -1242,12 +1247,10 @@ export const CYBORG_CATALOG = [
       "rulesReviewed": true,
       "resolution": {
         "kind": "save",
-        "damageType": "bludgeoning",
-        "addAttributeToAttack": true,
-        "addAttributeToDamage": false,
         "saveAttribute": "dexterity",
+        "damageType": "bludgeoning",
         "onSave": "half",
-        "cyborgArea": true
+        "addAttributeToDamage": false
       },
       "variants": [
         {
@@ -1262,16 +1265,16 @@ export const CYBORG_CATALOG = [
             "range": "21 m, Linha",
             "duration": "Instantâneo",
             "requirements": "8 Munições (Qualquer), Ação Poderosa",
-            "ammunitionCost": 8
+            "ammunitionCost": 8,
+            "area": {
+              "shape": "none"
+            }
           },
           "resolution": {
             "kind": "attack",
             "damageType": "bludgeoning",
             "addAttributeToAttack": true,
-            "addAttributeToDamage": false,
-            "saveAttribute": "dexterity",
-            "onSave": "half",
-            "cyborgArea": false
+            "addAttributeToDamage": false
           }
         },
         {
@@ -1290,12 +1293,10 @@ export const CYBORG_CATALOG = [
           },
           "resolution": {
             "kind": "save",
-            "damageType": "piercing",
-            "addAttributeToAttack": true,
-            "addAttributeToDamage": false,
             "saveAttribute": "dexterity",
+            "damageType": "piercing",
             "onSave": "half",
-            "cyborgArea": true
+            "addAttributeToDamage": false
           }
         },
         {
@@ -1310,16 +1311,16 @@ export const CYBORG_CATALOG = [
             "range": "21 m, Linha",
             "duration": "Instantâneo",
             "requirements": "8 Munições (Qualquer), Ação Poderosa",
-            "ammunitionCost": 8
+            "ammunitionCost": 8,
+            "area": {
+              "shape": "none"
+            }
           },
           "resolution": {
             "kind": "attack",
             "damageType": "piercing",
             "addAttributeToAttack": true,
-            "addAttributeToDamage": false,
-            "saveAttribute": "dexterity",
-            "onSave": "half",
-            "cyborgArea": false
+            "addAttributeToDamage": false
           }
         }
       ]
@@ -1366,7 +1367,7 @@ export const CYBORG_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-cyborg-1",
       "source": "OP RPG — Jogador 2.1, p.70",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação poderosa</dd></div><div><dt>Custo</dt><dd>6 PP</dd></div><div><dt>Alcance</dt><dd>Até 18 metros, Cone</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>6d6</dd></div></dl><ul class=\"op-rule-highlights\"><li>Apontando uma parte escolhida do corpo para possuir essa função, você libera uma rajada de fogo contra seus inimigos.</li><li>4º Grau</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Apontando uma parte escolhida do corpo para possuir essa função, você libera uma rajada de fogo contra seus inimigos. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso. A criatura que não passar na primeira Salvaguarda de Destreza deve ser bem -sucedida em uma nova Salvaguarda de Constituição ou receberá a condição “Queimado”. Pontos de Poder Duração Instantâneo Alcance Até 18 metros, Cone Requisito Ação Poderosa Dano 6d6 de dano de Fogo Ataque Combinado Impossível</p><p>4º Grau</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Grau</dt><dd>3º Grau</dd></div><div><dt>Ativação</dt><dd>Ação Poderosa</dd></div><div><dt>Custo</dt><dd>6 PP</dd></div><div><dt>Alcance</dt><dd>Até 18 metros, Cone</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>6d6 Fogo</dd></div></dl><ul class=\"op-rule-highlights\"><li>Apontando uma parte escolhida do corpo para possuir essa função, você libera uma rajada de fogo contra seus inimigos.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Apontando uma parte escolhida do corpo para possuir essa função, você libera uma rajada de fogo contra seus inimigos. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso. A criatura que não passar na primeira Salvaguarda de Destreza deve ser bem-sucedida em uma nova Salvaguarda de Constituição ou receberá a condição “Queimado”.</p><p>3º Grau · 6 Pontos de Poder · Duração Instantâneo · Alcance Até 18 metros, Cone · Requisito Ação Poderosa · Dano 6d6 de dano de Fogo · Ataque Combinado Impossível.</p></div></details>",
       "grade": 3,
       "tags": [
         "style:ciborgue"
@@ -1385,15 +1386,11 @@ export const CYBORG_CATALOG = [
       "rulesReviewed": true,
       "resolution": {
         "kind": "save",
-        "damageType": "fire",
-        "addAttributeToAttack": true,
-        "addAttributeToDamage": false,
         "saveAttribute": "dexterity",
+        "damageType": "fire",
         "onSave": "half",
-        "secondarySaveAttribute": "constitution",
-        "secondaryStatus": "burned",
-        "cyborgSecondaryOnFailure": true,
-        "cyborgArea": true
+        "addAttributeToDamage": false,
+        "secondarySaveAttribute": "constitution"
       }
     },
     "flags": {
@@ -1423,7 +1420,7 @@ export const CYBORG_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-cyborg-1",
       "source": "OP RPG — Jogador 2.1, p.71",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>other</dd></div><div><dt>Custo</dt><dd>0 PP</dd></div></dl><ul class=\"op-rule-highlights\"><li>Apontando uma parte escolhida do corpo para possuir essa função, libera uma rajada de vento comprimido.</li><li>Alternativamente: Você pode gastar 2 Pontos de Poder e escolher se lançar usando esta Técnica.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Apontando uma parte escolhida do corpo para possuir essa função, libera uma rajada de vento comprimido. Escolha uma criatura, que você possa tocar e realize uma jogada de ataque (Técnicas) corpo a corpo contra ela. O impacto empurra a criatura, com categoria de tamanho Grande ou menor, para um espaço desocupado a até 12 metros de distância dela, caso ela não passe em uma Salvaguarda de Força. Durante o empurrão, se a criatura bater em um objeto ou estrutura com mais de 1,5 metro de raio, ela receberá 4d8 de dano extra. Caso a criatura não esteja em alcance corpo a corpo e a até 6 metros de distância, você pode realizar uma jogada de ataque (Técnicas) à distância, se acertar, ela será empurrada para um espaço desocupado a até 12 metros de você, caso falhe em uma Salvaguarda de Força, sem sofrer qualquer dano.</p><p><strong>Alternativamente:</strong> Você pode gastar 2 Pontos de Poder e escolher se lançar usando esta Técnica. Ao se lançar, você percorre 12 metros em linha reta para a direção desejada. Pontos de Poder Duração Instantâneo Alcance Toque Requisito Ação Bônus</p><p>Técnica Auxiliar</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação Bônus</dd></div><div><dt>Custo</dt><dd>4 PP (propulsão: 2 PP)</dd></div><div><dt>Alcance</dt><dd>Toque (ou até 6 m sem dano)</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div></dl><ul class=\"op-rule-highlights\"><li>Apontando uma parte escolhida do corpo para possuir essa função, libera uma rajada de vento comprimido que empurra o alvo até 12 m (4d8 de colisão ao toque).</li><li>Alternativamente: Você pode gastar 2 Pontos de Poder e escolher se lançar 12 metros em linha reta para a direção desejada.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Apontando uma parte escolhida do corpo para possuir essa função, libera uma rajada de vento comprimido. Escolha uma criatura, que você possa tocar e realize uma jogada de ataque (Técnicas) corpo a corpo contra ela. O impacto empurra a criatura, com categoria de tamanho Grande ou menor, para um espaço desocupado a até 12 metros de distância dela, caso ela não passe em uma Salvaguarda de Força. Durante o empurrão, se a criatura bater em um objeto ou estrutura com mais de 1,5 metro de raio, ela receberá 4d8 de dano extra.</p><p>Caso a criatura não esteja em alcance corpo a corpo e a até 6 metros de distância, você pode realizar uma jogada de ataque (Técnicas) à distância, se acertar, ela será empurrada para um espaço desocupado a até 12 metros de você, caso falhe em uma Salvaguarda de Força, sem sofrer qualquer dano.</p><p><strong>Alternativamente:</strong> Você pode gastar 2 Pontos de Poder e escolher se lançar usando esta Técnica. Ao se lançar, você percorre 12 metros em linha reta para a direção desejada.</p><p>Técnica Auxiliar · 4 Pontos de Poder · Duração Instantâneo · Alcance Toque · Requisito Ação Bônus.</p></div></details>",
       "tags": [
         "style:ciborgue"
       ],
@@ -1434,7 +1431,9 @@ export const CYBORG_CATALOG = [
         "proficient": true,
         "powerCost": 4,
         "range": "Toque",
-        "damageFormula": ""
+        "damageFormula": "",
+        "duration": "Instantâneo",
+        "requirements": "Ação Bônus"
       },
       "rulesReviewed": true,
       "resolution": {
@@ -1442,10 +1441,7 @@ export const CYBORG_CATALOG = [
         "damageType": "bludgeoning",
         "addAttributeToAttack": true,
         "addAttributeToDamage": false,
-        "secondarySaveAttribute": "strength",
-        "push": 12,
-        "pushMaximumTargetSize": "large",
-        "cyborgCollision": "4d8"
+        "secondarySaveAttribute": "strength"
       },
       "variants": [
         {
@@ -1457,17 +1453,16 @@ export const CYBORG_CATALOG = [
             "proficient": true,
             "powerCost": 4,
             "range": "Até 6 m",
-            "damageFormula": ""
+            "damageFormula": "",
+            "duration": "Instantâneo",
+            "requirements": "Ação Bônus"
           },
           "resolution": {
             "kind": "attack",
             "damageType": "bludgeoning",
             "addAttributeToAttack": true,
             "addAttributeToDamage": false,
-            "secondarySaveAttribute": "strength",
-            "push": 12,
-            "pushMaximumTargetSize": "large",
-            "cyborgCollision": null
+            "secondarySaveAttribute": "strength"
           }
         },
         {
@@ -1479,18 +1474,13 @@ export const CYBORG_CATALOG = [
             "proficient": true,
             "powerCost": 2,
             "range": "Pessoal",
-            "damageFormula": ""
+            "damageFormula": "",
+            "duration": "Instantâneo",
+            "requirements": "Ação Bônus"
           },
           "resolution": {
             "kind": "utility",
-            "damageType": "bludgeoning",
-            "addAttributeToAttack": true,
-            "addAttributeToDamage": false,
-            "secondarySaveAttribute": null,
-            "push": 0,
-            "pushMaximumTargetSize": "large",
-            "cyborgCollision": null,
-            "cyborgPropulsion": true
+            "addAttributeToDamage": false
           }
         }
       ]
@@ -1504,7 +1494,8 @@ export const CYBORG_CATALOG = [
               "secondarySaveAttribute": "strength",
               "push": 12,
               "pushMaximumTargetSize": "large",
-              "cyborgCollision": "4d8"
+              "cyborgCollision": "4d8",
+              "techniqueTarget": true
             },
             "activity": {}
           },
@@ -1513,7 +1504,8 @@ export const CYBORG_CATALOG = [
               "secondarySaveAttribute": "strength",
               "push": 12,
               "pushMaximumTargetSize": "large",
-              "cyborgCollision": null
+              "cyborgCollision": null,
+              "techniqueTarget": true
             },
             "activity": {}
           },
@@ -1541,7 +1533,7 @@ export const CYBORG_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-cyborg-1",
       "source": "OP RPG — Jogador 2.1, p.71",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação poderosa</dd></div><div><dt>Custo</dt><dd>8 PP</dd></div><div><dt>Alcance</dt><dd>Até 33 metros, Linha</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>8d10</dd></div></dl><ul class=\"op-rule-highlights\"><li>Com um mecanismo instalado no seu braço, você realiza uma jogada de ataque (Técnicas) à distância que projeta seu punho em al ta velocidade na direção de uma criatura.</li><li>5º Grau</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Com um mecanismo instalado no seu braço, você realiza uma jogada de ataque (Técnicas) à distância que projeta seu punho em al ta velocidade na direção de uma criatura. O punho, conectado ao braço por uma corrente metálica com alcance máximo de 33 metros, pode prender o alvo atingido, impondo a condição “Agarrado”. Como uma ação bônus, você pode forçar uma criatura agarrada a realizar uma Salvaguarda de Força; caso ela falhe, será puxada para até 1,5 metro de você. Pontos de Poder Duração Instantâneo Alcance Até 33 metros, Linha Requisito Ação Poderosa Dano 8d10 de dano Contundente Ataque Combinado Impossível</p><p>5º Grau</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Grau</dt><dd>4º Grau</dd></div><div><dt>Ativação</dt><dd>Ação Poderosa</dd></div><div><dt>Custo</dt><dd>8 PP</dd></div><div><dt>Alcance</dt><dd>Até 33 metros, Linha</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>8d10 Contundente</dd></div></dl><ul class=\"op-rule-highlights\"><li>Com um mecanismo instalado no seu braço, você realiza uma jogada de ataque (Técnicas) à distância que projeta seu punho em alta velocidade na direção de uma criatura.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Com um mecanismo instalado no seu braço, você realiza uma jogada de ataque (Técnicas) à distância que projeta seu punho em alta velocidade na direção de uma criatura. O punho, conectado ao braço por uma corrente metálica com alcance máximo de 33 metros, pode prender o alvo atingido, impondo a condição “Agarrado”. Como uma ação bônus, você pode forçar uma criatura agarrada a realizar uma Salvaguarda de Força; caso ela falhe, será puxada para até 1,5 metro de você.</p><p>4º Grau · 8 Pontos de Poder · Duração Instantâneo · Alcance Até 33 metros, Linha · Requisito Ação Poderosa · Dano 8d10 de dano Contundente · Ataque Combinado Impossível.</p></div></details>",
       "grade": 4,
       "tags": [
         "style:ciborgue"
@@ -1555,17 +1547,44 @@ export const CYBORG_CATALOG = [
         "damageFormula": "8d10",
         "range": "Até 33 metros, Linha",
         "duration": "Instantâneo",
-        "requirements": "Ação Poderosa"
+        "requirements": "Ação Poderosa",
+        "area": {
+          "shape": "none"
+        }
       },
       "rulesReviewed": true,
       "resolution": {
         "kind": "attack",
         "damageType": "bludgeoning",
         "addAttributeToAttack": true,
-        "addAttributeToDamage": false,
-        "status": "grappled",
-        "cyborgGrab": true
-      }
+        "addAttributeToDamage": false
+      },
+      "variants": [
+        {
+          "id": "puxar",
+          "name": "Puxar alvo agarrado · 1,5 m",
+          "activity": {
+            "activation": "bonus",
+            "attribute": "strength",
+            "proficient": true,
+            "powerCost": 0,
+            "damageFormula": "",
+            "range": "Criatura agarrada até 33 m",
+            "duration": "Instantâneo",
+            "requirements": "Ação Bônus (alvo agarrado pelo Soco Foguete)",
+            "area": {
+              "shape": "none"
+            }
+          },
+          "resolution": {
+            "kind": "save",
+            "saveAttribute": "strength",
+            "onSave": "none",
+            "addAttributeToDamage": false,
+            "countsAsTechnique": false
+          }
+        }
+      ]
     },
     "flags": {
       "oprpg-native": {
@@ -1574,7 +1593,15 @@ export const CYBORG_CATALOG = [
           "primary": {
             "resolution": {
               "status": "grappled",
-              "cyborgGrab": true
+              "cyborgGrab": true,
+              "techniqueTarget": true
+            },
+            "activity": {}
+          },
+          "puxar": {
+            "resolution": {
+              "techniqueTarget": true,
+              "cyborgPull": true
             },
             "activity": {}
           }
@@ -1592,7 +1619,7 @@ export const CYBORG_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-cyborg-1",
       "source": "OP RPG — Jogador 2.1, p.71",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação poderosa</dd></div><div><dt>Custo</dt><dd>10 PP</dd></div><div><dt>Alcance</dt><dd>Até 33 metros, Linha</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>1d10</dd></div></dl><ul class=\"op-rule-highlights\"><li>Apontando uma parte escolhida do corpo para essa função, você dispara 3 mísseis, que podem ser direcionados a alvos diferente s que estejam ao alcance da Técnica e que você possa ver.</li><li>6º Grau</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Apontando uma parte escolhida do corpo para essa função, você dispara 3 mísseis, que podem ser direcionados a alvos diferente s que estejam ao alcance da Técnica e que você possa ver. Esses mísseis acertam automaticamente seus alvos (modificadores possíveis para a Técnica são aplicados apenas em um dos ataques). Pontos de Poder Duração Instantâneo Alcance Até 33 metros, Linha Requisito Ação Poderosa Dano 1d10 de dano Contundente + 2d6 de dano de Fogo (cada míssil) Ataque Combinado Possível</p><p>6º Grau</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Grau</dt><dd>5º Grau</dd></div><div><dt>Ativação</dt><dd>Ação Poderosa</dd></div><div><dt>Custo</dt><dd>10 PP</dd></div><div><dt>Alcance</dt><dd>Até 33 metros, Linha</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>1d10 Cont. + 2d6 Fogo (×3)</dd></div></dl><ul class=\"op-rule-highlights\"><li>Apontando uma parte escolhida do corpo para essa função, você dispara 3 mísseis que acertam automaticamente seus alvos.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Apontando uma parte escolhida do corpo para essa função, você dispara 3 mísseis, que podem ser direcionados a alvos diferentes que estejam ao alcance da Técnica e que você possa ver. Esses mísseis acertam automaticamente seus alvos (modificadores possíveis para a Técnica são aplicados apenas em um dos ataques).</p><p>5º Grau · 10 Pontos de Poder · Duração Instantâneo · Alcance Até 33 metros, Linha · Requisito Ação Poderosa · Dano 1d10 de dano Contundente + 2d6 de dano de Fogo (cada míssil) · Ataque Combinado Possível.</p></div></details>",
       "grade": 5,
       "tags": [
         "style:ciborgue"
@@ -1606,16 +1633,17 @@ export const CYBORG_CATALOG = [
         "damageFormula": "1d10",
         "range": "Até 33 metros, Linha",
         "duration": "Instantâneo",
-        "requirements": "Ação Poderosa"
+        "requirements": "Ação Poderosa",
+        "area": {
+          "shape": "none"
+        }
       },
       "rulesReviewed": true,
       "resolution": {
         "kind": "attack",
         "damageType": "bludgeoning",
         "addAttributeToAttack": true,
-        "addAttributeToDamage": false,
-        "autoHit": true,
-        "cyborgMissiles": 3
+        "addAttributeToDamage": false
       }
     },
     "flags": {
@@ -1652,7 +1680,7 @@ export const CYBORG_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-cyborg-1",
       "source": "OP RPG — Jogador 2.1, p.71",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>other</dd></div><div><dt>Custo</dt><dd>0 PP</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você fica completamente envolvido por uma armadura, durante o tempo da duração da Técnica e aprimora suas modificações, recebendo as seguintes características: Sua Classe de Resistência muda para 25; A Técnica “Laser Beam” passa a custar 10 Pontos de Poder; A forma alternativa da Técnica “Canhão de Vento” passa a não custar PP; Suas jogadas de ataque (comum) corpo a corpo desarmado aumentam para 2d12.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você fica completamente envolvido por uma armadura, durante o tempo da duração da Técnica e aprimora suas modificações, recebendo as seguintes características: Sua Classe de Resistência muda para 25; A Técnica “Laser Beam” passa a custar 10 Pontos de Poder; A forma alternativa da Técnica “Canhão de Vento” passa a não custar PP; Suas jogadas de ataque (comum) corpo a corpo desarmado aumentam para 2d12. Pontos de Poder Duração Até 1 minuto Alcance Pessoal Requisito Ação Bônus</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação Bônus</dd></div><div><dt>Custo</dt><dd>10 PP</dd></div><div><dt>Alcance</dt><dd>Pessoal</dd></div><div><dt>Duração</dt><dd>Até 1 minuto</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você fica completamente envolvido por uma armadura: CR muda para 25, Laser Beam custa 10 PP, a propulsão de Canhão de Vento custa 0 PP e seus ataques comuns desarmados aumentam para 2d12.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você fica completamente envolvido por uma armadura, durante o tempo da duração da Técnica e aprimora suas modificações, recebendo as seguintes características:</p><ul><li>Sua Classe de Resistência muda para 25;</li><li>A Técnica “Laser Beam” passa a custar 10 Pontos de Poder;</li><li>A forma alternativa da Técnica “Canhão de Vento” passa a não custar PP;</li><li>Suas jogadas de ataque (comum) corpo a corpo desarmado aumentam para 2d12.</li></ul><p>Técnica Auxiliar · 10 Pontos de Poder · Duração Até 1 minuto · Alcance Pessoal · Requisito Ação Bônus.</p></div></details>",
       "tags": [
         "style:ciborgue"
       ],
@@ -1663,12 +1691,13 @@ export const CYBORG_CATALOG = [
         "proficient": true,
         "powerCost": 10,
         "range": "Pessoal",
-        "duration": "1 minuto"
+        "duration": "1 minuto",
+        "requirements": "Ação Bônus"
       },
       "rulesReviewed": true,
       "resolution": {
         "kind": "utility",
-        "cyborgSelf": "armor"
+        "addAttributeToDamage": false
       }
     },
     "flags": {
@@ -1695,7 +1724,7 @@ export const CYBORG_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-cyborg-1",
       "source": "OP RPG — Jogador 2.1, p.71",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação poderosa</dd></div><div><dt>Custo</dt><dd>12 PP</dd></div><div><dt>Alcance</dt><dd>Até 39 metros de comprimento e 1,5 metro de largura, Linha</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>9d8</dd></div></dl><ul class=\"op-rule-highlights\"><li>Apontando uma parte escolhida do corpo para essa função, você concentra uma grande quantidade de energia e libera um poderoso laser.</li><li>7º Grau</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Apontando uma parte escolhida do corpo para essa função, você concentra uma grande quantidade de energia e libera um poderoso laser. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso. O laser termina e explode em um ponto à sua escolha dentro da área. Todos que estiverem a até 18 metros do ponto da explosão devem fazer uma Salvaguarda de Destreza. Sofrendo 6d6 de dano de Fogo se falhar ou metade desse dano se obtiver suce sso. Pontos de Poder Duração Instantâneo Alcance Até 39 metros de comprimento e 1,5 metro de largura, Linha Requisito Ação Poderosa Dano 9d8 de dano de Energia Ataque Combinado Possível</p><p>7º Grau</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Grau</dt><dd>6º Grau</dd></div><div><dt>Ativação</dt><dd>Ação Poderosa</dd></div><div><dt>Custo</dt><dd>12 PP</dd></div><div><dt>Alcance</dt><dd>39 m × 1,5 m, Linha</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>9d8 Energia (+6d6 Fogo)</dd></div></dl><ul class=\"op-rule-highlights\"><li>Apontando uma parte escolhida do corpo para essa função, você concentra uma grande quantidade de energia e libera um poderoso laser que termina em uma explosão de 18 metros.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Apontando uma parte escolhida do corpo para possuir essa função, você concentra uma grande quantidade de energia e libera um poderoso laser. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso. O laser termina e explode em um ponto à sua escolha dentro da área. Todos que estiverem a até 18 metros do ponto da explosão devem fazer uma Salvaguarda de Destreza. Sofrendo 6d6 de dano de Fogo se falhar ou metade desse dano se obtiver sucesso.</p><p>6º Grau · 12 Pontos de Poder · Duração Instantâneo · Alcance Até 39 metros de comprimento e 1,5 metro de largura, Linha · Requisito Ação Poderosa · Dano 9d8 de dano de Energia · Ataque Combinado Possível.</p></div></details>",
       "grade": 6,
       "tags": [
         "style:ciborgue"
@@ -1714,36 +1743,33 @@ export const CYBORG_CATALOG = [
       "rulesReviewed": true,
       "resolution": {
         "kind": "save",
-        "damageType": "energy",
-        "addAttributeToAttack": true,
-        "addAttributeToDamage": false,
         "saveAttribute": "dexterity",
+        "damageType": "energy",
         "onSave": "half",
-        "cyborgArea": true
+        "addAttributeToDamage": false
       },
       "variants": [
         {
           "id": "explosao",
           "name": "Explosão adicional · esfera 18 m",
           "activity": {
-            "activation": "powerful",
+            "activation": "other",
             "attribute": "strength",
             "proficient": true,
             "powerCost": 0,
             "damageFormula": "6d6",
             "range": "Esfera de 18 m",
             "duration": "Instantâneo",
-            "requirements": "Ação Poderosa"
+            "requirements": "Ação Poderosa (explosão automática de Laser Beam)"
           },
           "resolution": {
             "kind": "save",
-            "damageType": "fire",
-            "addAttributeToAttack": true,
-            "addAttributeToDamage": false,
             "saveAttribute": "dexterity",
+            "damageType": "fire",
             "onSave": "half",
-            "cyborgArea": true,
-            "cyborgFollowup": true
+            "addAttributeToDamage": false,
+            "countsAsTechnique": false,
+            "ignoreBudget": true
           }
         }
       ]
@@ -1798,16 +1824,11 @@ export const CYBORG_CATALOG = [
       "rulesReviewed": true,
       "resolution": {
         "kind": "save",
-        "damageType": "thunder",
-        "addAttributeToAttack": true,
-        "addAttributeToDamage": false,
         "saveAttribute": "constitution",
+        "damageType": "thunder",
         "onSave": "half",
-        "secondarySaveAttribute": "constitution",
-        "secondaryStatus": "stunned",
-        "secondaryStatusNextTurn": true,
-        "cyborgSecondaryOnFailure": true,
-        "cyborgArea": true
+        "addAttributeToDamage": false,
+        "secondarySaveAttribute": "constitution"
       }
     },
     "flags": {

@@ -1,5 +1,6 @@
 export const KARATE='carateca-homem-peixe';
 import {classParameter} from './class-effects.mjs';
+import {weaponProperties} from './weapon-mechanics.mjs';
 export const PC_ID='carateca-pc';
 // User ruling: feature saves use the style's primary attribute; Uzushio boosts are exclusive.
 export const KARATE_DECISIONS=Object.freeze({featureSaveAttribute:'strength',uzushioCanCombine:false});
@@ -56,6 +57,12 @@ export function karateFollowupAttack(previous,epoch){
 }
 export function seikenDice(level,alternate=false){return `${level>=9?9:level>=6?6:level>=3?2:1}d${alternate?10:6}`;}
 export function karateActivity(item,activity,resolution,variantId){
+  if(item?.actor&&karateLevel(item.actor.system)>0&&item.type==='weapon'&&resolution?.kind==='attack'&&weaponProperties(item).unarmed){
+    resolution={...resolution};
+    if(karateEffect(item.actor,'giganteum'))resolution.structureMultiplier=Math.max(resolution.structureMultiplier??1,2);
+    if(karateFeature(item.actor,'umidaiko',10))Object.assign(resolution,{ignoreResistanceImmunity:true,ignoreReductions:true,bypassTemporaryHP:true});
+    if(!reviewedKarate(item))return {activity,resolution};
+  }
   if(!reviewedKarate(item)||!item.actor)return {activity,resolution};
   activity={...activity};resolution={...resolution};const actor=item.actor;
   if(item.type==='feature'){
@@ -73,18 +80,27 @@ export function karateActivity(item,activity,resolution,variantId){
     const dc=resolution.saveDC??karateFeatureDC(actor);if(resolution.kind==='save')resolution.saveDC=dc;
     const id=item.system.identifier;
     if(id==='uchimizu'&&variantId!=='yabusame'){
-      Object.assign(resolution,{secondarySaveAttribute:'constitution',secondaryStatus:'bleeding',saveDC:dc});
+      Object.assign(resolution,{secondarySaveAttribute:'constitution',secondaryStatus:'bleeding',saveDC:dc,techniqueTarget:true});
       if(resolution.kind==='attack'&&(!activity.area?.shape||activity.area.shape==='auto'))activity.area={...activity.area,shape:'none'};
     }
-    if(id==='mawashigeri')Object.assign(resolution,{secondarySaveAttribute:'strength',saveDC:dc,push:6});
-    if(id==='yarinami')resolution.structureMultiplier=2;
-    if(id==='shizurase')resolution.shizurase=true;
-    if(id==='dai-uzu')Object.assign(resolution,{kind:'save',saveAttribute:'strength',saveDC:dc,whirlpool:true});
-    if(id==='mawashigeri')resolution.pushMaximumTargetSize='large';
-    if(id==='soshark')resolution.maximumTargetSize='large';
-    if(id==='soshark')Object.assign(resolution,{secondarySaveAttribute:'strength',secondaryStatus:'grappled',saveDC:dc,damageOnSecondaryFailure:true,repeatSave:true});
-    if(id==='gyojin-karate-ogi-buraikan')Object.assign(resolution,{secondarySaveAttribute:'constitution',secondaryStatus:'lethargic',saveDC:dc,repeatSave:true,statusSeconds:60});
-    if(id==='gyojin-karate-ogi-onigawara-seiken'&&variantId==='execucao')resolution.executeBelow=100;
+    if(id==='mawashigeri')Object.assign(resolution,{secondarySaveAttribute:'strength',saveDC:dc,push:6,pushMaximumTargetSize:'large',karateCollision:'2d8',techniqueTarget:true});
+    if(id==='samegawara-seiken'&&variantId==='onda'){
+      activity.activation='other';
+      if(!activity.area?.shape||activity.area.shape==='auto')activity.area={...activity.area,shape:'none'};
+      Object.assign(resolution,{countsAsTechnique:false,ignoreBudget:true,saveDC:dc,techniqueTarget:true});
+    }
+    if(id==='yarinami'){
+      resolution.structureMultiplier=2;
+      if(!activity.area?.shape||activity.area.shape==='auto')activity.area={...activity.area,shape:'none'};
+    }
+    if(id==='shizurase'){
+      Object.assign(resolution,{shizurase:true,techniqueTarget:true});
+      if(!activity.area?.shape||activity.area.shape==='auto')activity.area={...activity.area,shape:'none'};
+    }
+    if(id==='dai-uzu')Object.assign(resolution,{kind:'save',saveAttribute:'strength',saveDC:dc,whirlpool:true,techniqueTarget:true});
+    if(id==='soshark')Object.assign(resolution,{maximumTargetSize:'large',secondarySaveAttribute:'strength',secondaryStatus:'grappled',saveDC:dc,damageOnSecondaryFailure:true,repeatSave:true,techniqueTarget:true});
+    if(id==='gyojin-karate-ogi-buraikan')Object.assign(resolution,{secondarySaveAttribute:'constitution',secondaryStatus:'lethargic',saveDC:dc,repeatSave:true,statusSeconds:60,techniqueTarget:true});
+    if(id==='gyojin-karate-ogi-onigawara-seiken'&&variantId==='execucao')Object.assign(resolution,{executeBelow:100,techniqueTarget:true});
   }
   return {activity,resolution};
 }

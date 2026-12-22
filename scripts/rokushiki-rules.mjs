@@ -46,14 +46,21 @@ export function isTekkai(item){
   item.system.identifier==='guerrilheiro-tekkai'&&item.flags?.['oprpg-native']?.guerrilheiroReviewed===1
  );
 }
+export function isKamie(item){
+ return item?.type==='auxiliary'&&(
+  item.system.identifier==='kamie'&&rokushikiItem(item)||
+  item.system.identifier==='guerrilheiro-kamie'&&item.flags?.['oprpg-native']?.guerrilheiroReviewed===1
+ );
+}
 export function rokushikiActivity(item,activity,resolution){
- if(isTekkai(item))activity={...activity,damageFormula:''};
+ if(isTekkai(item)||isKamie(item))activity={...activity,damageFormula:''};
  if(!rokushikiItem(item))return {activity,resolution};
  const actor=item.actor,level=rokushikiLevel(actor?.system),id=activity.rokushikiVariant??'primary';
  const profile=item.flags['oprpg-native'].rokushikiProfiles?.[id];
  activity={...activity,attribute:item.type==='weapon'?activity.attribute:rokushikiPrimary(actor?.system)};
  if(item.type==='technique')activity.rokushikiGrade=id==='madara'?5:item.system.grade;
  resolution={...resolution,...profile?.resolution};
+ if(['shigan','shigan-oren','shugan'].includes(item.system.identifier)||(item.system.identifier==='soru'&&id==='ikyaku'))resolution.techniqueTarget=true;
  resolution.saveDC??=actor?rokushikiDC(actor):null;
  if(item.system.identifier==='tobu-shigan'&&resolution.kind==='attack'&&(!activity.area?.shape||activity.area.shape==='auto')){
   activity.area={...activity.area,shape:'none'};

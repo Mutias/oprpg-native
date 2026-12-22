@@ -758,13 +758,13 @@ export const KARATE_CATALOG = [
     "id": "technique-uchimizu-carateca-homem-peixe",
     "name": "Uchimizu",
     "type": "technique",
-    "img": "icons/magic/water/water-jet-wave-blue.webp",
+    "img": "icons/magic/water/projectile-water-wave-teal.webp",
     "system": {
       "identifier": "uchimizu",
       "origin": "official",
       "contentVersion": "2.1-carateca-1",
       "source": "OP RPG — Jogador 2.1, p.64",
-      "description": "<p>Constituição: Sangrando se falhar.</p>",
+      "description": "<p>Juntando a água presente na atmosfera, você dispara uma lança de água como um projétil de alta velocidade em uma jogada de ataque (Técnicas) à distância. Se a lança atingir a criatura, ela deve ser bem-sucedida em uma Salvaguarda de Constituição ou receberá a condição “Sangramento”.</p><p><strong>&lt;Gyojin Jujutsu – Yabusame&gt;</strong> No 6º nível, você pode usar esta Técnica como uma de 3º Grau, seu dano aumenta para 6d6 de dano Perfurante, o alcance se torna um Cone de 18 metros e custa 5 PP. Concentrando água em todo o braço, você lança dezenas de gotas d'água como projéteis em alta velocidade. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso.</p><p>1º Grau · 2 Pontos de Poder · Duração Instantâneo · Alcance Até 9 metros, Linha · Requisito Ação Poderosa · Dano 2d10 de dano Perfurante · Ataque Combinado Impossível.</p>",
       "grade": 1,
       "tags": [
         "style:carateca-homem-peixe"
@@ -777,9 +777,12 @@ export const KARATE_CATALOG = [
         "powerCost": 2,
         "damageFormula": "2d10",
         "range": "9 m em linha",
-        "requirements": "Constituição: Sangrando se falhar.",
+        "requirements": "Ação Poderosa",
         "duration": "Instantânea",
-        "concentration": false
+        "concentration": false,
+        "area": {
+          "shape": "none"
+        }
       },
       "rulesReviewed": true,
       "resolution": {
@@ -801,13 +804,12 @@ export const KARATE_CATALOG = [
             "powerCost": 5,
             "damageFormula": "6d6",
             "range": "Cone de 18 m",
-            "requirements": "Exige nível 6 de Carateca; Destreza reduz dano à metade.",
+            "requirements": "Exige nível 6 de Carateca · Ação Poderosa",
             "duration": "Instantânea",
             "concentration": false
           },
           "resolution": {
             "kind": "save",
-            "addAttributeToAttack": true,
             "addAttributeToDamage": false,
             "damageType": "piercing",
             "countsAsTechnique": true,
@@ -828,13 +830,13 @@ export const KARATE_CATALOG = [
     "id": "auxiliary-shizurase-carateca-homem-peixe",
     "name": "Shizurase",
     "type": "auxiliary",
-    "img": "icons/magic/water/water-jet-wave-blue.webp",
+    "img": "icons/magic/water/water-drop-swirl-blue.webp",
     "system": {
       "identifier": "shizurase",
       "origin": "official",
       "contentVersion": "2.1-carateca-1",
       "source": "OP RPG — Jogador 2.1, p.64",
-      "description": "<p>Reação ao ver ataque: desvantagem. Se ainda acertar, reduz 2 dados de dano da técnica ou 10 de ataque comum.</p>",
+      "description": "<p>Ao ver um inimigo, dentro do alcance dessa técnica, prestes a realizar uma jogada de ataque (comum ou Técnicas), você rapidamente concentra e dispara um pequeno jato d’água contra a criatura, impondo desvantagem na jogada de ataque dele. Caso o ataque ainda acerte, o dano causado é reduzido em 2 dados (Técnicas) ou 10 pontos de dano (comum).</p><p>Técnica Auxiliar · 2 Pontos de Poder · Duração Instantâneo · Alcance Até 21 metros, Linha · Requisito Reação.</p>",
       "tags": [
         "style:carateca-homem-peixe"
       ],
@@ -846,19 +848,18 @@ export const KARATE_CATALOG = [
         "powerCost": 2,
         "damageFormula": "",
         "range": "21 m em linha",
-        "requirements": "Reação ao ver ataque: desvantagem. Se ainda acertar, reduz 2 dados de dano da técnica ou 10 de ataque comum.",
+        "requirements": "Reação",
         "duration": "Instantânea",
-        "concentration": false
+        "concentration": false,
+        "area": {
+          "shape": "none"
+        }
       },
       "rulesReviewed": true,
-      "grade": 1,
       "resolution": {
         "kind": "utility",
-        "addAttributeToAttack": true,
         "addAttributeToDamage": false,
-        "damageType": "bludgeoning",
-        "countsAsTechnique": true,
-        "criticalThreshold": 20
+        "countsAsTechnique": true
       },
       "variants": []
     },
@@ -878,7 +879,7 @@ export const KARATE_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-carateca-1",
       "source": "OP RPG — Jogador 2.1, p.64",
-      "description": "<p>Grande ou menor: Força, falha empurra 6 m; colisão com objeto de raio maior que 1,5 m acrescenta 2d8.</p>",
+      "description": "<p>Uma jogada de ataque (Técnicas) corpo a corpo com um chute giratório, feito com toda a força do corpo, contra uma criatura. O impacto empurra a criatura, com categoria de tamanho Grande ou menor, para um espaço desocupado a até 6 metros de distância dela, caso ela não passe em uma Salvaguarda de Força. Durante o empurrão, se a criatura bater em um objeto ou estrutura com mais de 1,5 metro de raio, ela receberá 2d8 de dano extra.</p><p>2º Grau · 4 Pontos de Poder · Duração Instantâneo · Alcance Toque · Requisito Ação Poderosa · Dano 3d10 de dano Contundente · Ataque Combinado Possível.</p>",
       "grade": 2,
       "tags": [
         "style:carateca-homem-peixe"
@@ -891,7 +892,7 @@ export const KARATE_CATALOG = [
         "powerCost": 4,
         "damageFormula": "3d10",
         "range": "Toque",
-        "requirements": "Grande ou menor: Força, falha empurra 6 m; colisão com objeto de raio maior que 1,5 m acrescenta 2d8.",
+        "requirements": "Ação Poderosa",
         "duration": "Instantânea",
         "concentration": false
       },
@@ -916,13 +917,13 @@ export const KARATE_CATALOG = [
     "id": "technique-samegawara-seiken-carateca-homem-peixe",
     "name": "Samegawara Seiken",
     "type": "technique",
-    "img": "icons/magic/water/wave-water-explosion.webp",
+    "img": "icons/magic/water/projectile-water-rings.webp",
     "system": {
       "identifier": "samegawara-seiken",
       "origin": "official",
       "contentVersion": "2.1-carateca-1",
       "source": "OP RPG — Jogador 2.1, p.64",
-      "description": "<p>Após acertar, pode atingir outra criatura em linha de 9 m; Destreza reduz à metade.</p>",
+      "description": "<p>Você realiza uma jogada de ataque (Técnicas) corpo a corpo com um soco que libera uma onda de choque através do oponente. Se o ataque for bem-sucedido, você pode atingir um inimigo adicional que esteja na mesma linha de direção do golpe, a até 9 metros de distância. Esse inimigo deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso.</p><p>3º Grau · 6 Pontos de Poder · Duração Instantâneo · Alcance Toque · Requisito Ação Poderosa · Dano 6d8 de dano Verdadeiro · Ataque Combinado Possível.</p>",
       "grade": 3,
       "tags": [
         "style:carateca-homem-peixe"
@@ -935,7 +936,7 @@ export const KARATE_CATALOG = [
         "powerCost": 6,
         "damageFormula": "6d8",
         "range": "Toque",
-        "requirements": "Após acertar, pode atingir outra criatura em linha de 9 m; Destreza reduz à metade.",
+        "requirements": "Ação Poderosa",
         "duration": "Instantânea",
         "concentration": false
       },
@@ -948,7 +949,35 @@ export const KARATE_CATALOG = [
         "countsAsTechnique": true,
         "criticalThreshold": 20
       },
-      "variants": []
+      "variants": [
+        {
+          "id": "onda",
+          "name": "Onda de choque · alvo adicional em linha · 0 PP",
+          "activity": {
+            "attribute": "strength",
+            "activation": "other",
+            "proficient": true,
+            "powerCost": 0,
+            "damageFormula": "6d8",
+            "range": "Outro inimigo em linha a até 9 m",
+            "requirements": "Após acertar Samegawara Seiken (sem ação ou PP adicional)",
+            "duration": "Instantânea",
+            "concentration": false,
+            "area": {
+              "shape": "none"
+            }
+          },
+          "resolution": {
+            "kind": "save",
+            "saveAttribute": "dexterity",
+            "onSave": "half",
+            "damageType": "true",
+            "addAttributeToDamage": false,
+            "countsAsTechnique": false,
+            "ignoreBudget": true
+          }
+        }
+      ]
     },
     "flags": {
       "oprpg-native": {
@@ -966,7 +995,7 @@ export const KARATE_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-carateca-1",
       "source": "OP RPG — Jogador 2.1, p.64",
-      "description": "<p>Concentração, 1 minuto: ataques comuns desarmados dobram dano em estruturas; alvos têm desvantagem nas salvaguardas de técnicas do estilo; dano recebido reduzido em 5.</p>",
+      "description": "<p>Por um curto período, você amplifica sua capacidade de vibrar as moléculas de água que emanam pelo seu corpo. Enquanto esta Técnica durar, você recebe as seguintes características: Suas jogadas de ataque (comum) corpo a corpo desarmado causam o dobro de dano em estruturas; Criaturas recebem desvantagem em Salvaguardas contra as Técnicas deste Estilo de Combate; Todo o dano causado a você recebe uma redução de 5 pontos.</p><p>Técnica Auxiliar · 9 Pontos de Poder · Duração Até 1 minuto, Concentração · Alcance Pessoal · Requisito Ação Bônus.</p>",
       "tags": [
         "style:carateca-homem-peixe"
       ],
@@ -978,19 +1007,15 @@ export const KARATE_CATALOG = [
         "powerCost": 9,
         "damageFormula": "",
         "range": "Pessoal",
-        "requirements": "Concentração, 1 minuto: ataques comuns desarmados dobram dano em estruturas; alvos têm desvantagem nas salvaguardas de técnicas do estilo; dano recebido reduzido em 5.",
+        "requirements": "Ação Bônus",
         "duration": "1 minuto",
         "concentration": true
       },
       "rulesReviewed": true,
-      "grade": 1,
       "resolution": {
         "kind": "utility",
-        "addAttributeToAttack": true,
         "addAttributeToDamage": false,
-        "damageType": "bludgeoning",
-        "countsAsTechnique": true,
-        "criticalThreshold": 20
+        "countsAsTechnique": true
       },
       "variants": []
     },
@@ -1010,7 +1035,7 @@ export const KARATE_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-carateca-1",
       "source": "OP RPG — Jogador 2.1, p.64",
-      "description": "<p>Grande ou menor. Após acertar: Força; sucesso evita dano e agarrão. Falha: Agarrado, dano ao fim dos turnos do alvo e vantagem para o usuário contra ele; repete Força ao fim do turno.</p>",
+      "description": "<p>Você executa uma jogada de ataque (Técnicas) corpo a corpo contra uma criatura de categoria Grande ou menor. Se o ataque for bem-sucedido, a criatura deve realizar uma Salvaguarda de Força. Em caso de falha, ela sofre o dano da Técnica e a condição “Agarrado”. Enquanto a criatura estiver agarrada, ela sofre o dano da Técnica ao final de cada um dos seus turnos, e você terá vantagem em suas jogadas de ataque (comum ou Técnicas) contra ela. O alvo agarrado pode repetir a Salvaguarda ao final de cada um dos turnos dele, encerrando a condição em caso de sucesso.</p><p>4º Grau · 8 Pontos de Poder · Duração Até 1 minuto · Alcance Toque · Requisito Ação Poderosa · Dano 3d6 de dano Contundente · Ataque Combinado Impossível.</p>",
       "grade": 4,
       "tags": [
         "style:carateca-homem-peixe"
@@ -1023,7 +1048,7 @@ export const KARATE_CATALOG = [
         "powerCost": 8,
         "damageFormula": "3d6",
         "range": "Toque",
-        "requirements": "Grande ou menor. Após acertar: Força; sucesso evita dano e agarrão. Falha: Agarrado, dano ao fim dos turnos do alvo e vantagem para o usuário contra ele; repete Força ao fim do turno.",
+        "requirements": "Ação Poderosa",
         "duration": "Até 1 minuto",
         "concentration": false
       },
@@ -1054,7 +1079,7 @@ export const KARATE_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-carateca-1",
       "source": "OP RPG — Jogador 2.1, p.64",
-      "description": "<p>Exige 3.000 litros de água a até 1,5 m; crítico 18–20; dano dobrado contra estruturas.</p>",
+      "description": "<p>Você manipula a água próxima e cria uma corrente poderosa ao seu redor, liberando-a com grande velocidade e pressão em uma jogada de ataque (Técnicas) à distância. Esta onda se transforma em uma lâmina afiada que corta tudo em sua trajetória. O dano causado por essa Técnica é dobrado contra estruturas e possui uma margem de acerto crítico de 18-20. Esta Técnica só pode ser usada estando a 1,5 metro de grandes fontes de água.</p><p>5º Grau · 10 Pontos de Poder · Duração Instantâneo · Alcance Até 33 metros, Linha · Requisito 3.000 litros de água, Ação Poderosa · Dano 10d10 de dano Cortante · Ataque Combinado Possível.</p>",
       "grade": 5,
       "tags": [
         "style:carateca-homem-peixe"
@@ -1067,9 +1092,12 @@ export const KARATE_CATALOG = [
         "powerCost": 10,
         "damageFormula": "10d10",
         "range": "33 m em linha",
-        "requirements": "Exige 3.000 litros de água a até 1,5 m; crítico 18–20; dano dobrado contra estruturas.",
+        "requirements": "3.000 litros de água, Ação Poderosa",
         "duration": "Instantânea",
-        "concentration": false
+        "concentration": false,
+        "area": {
+          "shape": "none"
+        }
       },
       "rulesReviewed": true,
       "resolution": {
@@ -1097,8 +1125,8 @@ export const KARATE_CATALOG = [
       "identifier": "dai-uzu",
       "origin": "official",
       "contentVersion": "2.1-carateca-1",
-      "source": "OP RPG — Jogador 2.1, p.64",
-      "description": "<p>Concentração, 10 minutos, alto-mar ou grande corpo fluvial. Usuário Incapacitado sem perder esta concentração, imóvel, vulnerável a áreas, +6 CR e vantagem em salvaguardas; pode encerrar sem ação. Navios enfrentam desastre natural CD 16; criaturas fazem Força ao início dos turnos para escapar.</p>",
+      "source": "OP RPG — Jogador 2.1, p.65",
+      "description": "<p>Você começa a nadar em alta velocidade em círculos, aumentando gradativamente sua própria velocidade a cada volta e criando um redemoinho na superfície da água que cobre uma área de até 30 metros de raio. Durante a Técnica, você ficará “Incapacitado” (não impede a concentração dessa Técnica) e não poderá se mover livremente até que ela termine ou seja desfeita (nenhuma ação necessária). Navios na área do redemoinho devem fazer um Teste de Desastre Natural CD 16 para não ficarem presos até o término da Técnica. Criaturas na área devem fazer uma Salvaguarda de Força, repetindo o teste no início de cada turno para evitar ficarem presas novamente caso sejam bem-sucedidas no teste inicial. Enquanto a Técnica durar, você fica vulnerável a ataques direcionados à área do redemoinho. No entanto, sua Classe de Resistência aumenta em +6, e você recebe vantagem em todas as Salvaguardas.</p><p>Técnica Auxiliar · 8 Pontos de Poder · Duração Até 10 minutos, Concentração · Alcance Até 30 metros de raio e 30 metros de altura, Cilindro · Requisito Estar em alto-mar ou uma grande área fluvial, Ação Bônus.</p>",
       "tags": [
         "style:carateca-homem-peixe"
       ],
@@ -1110,19 +1138,15 @@ export const KARATE_CATALOG = [
         "powerCost": 8,
         "damageFormula": "",
         "range": "Cilindro: raio e altura 30 m",
-        "requirements": "Concentração, 10 minutos, alto-mar ou grande corpo fluvial. Usuário Incapacitado sem perder esta concentração, imóvel, vulnerável a áreas, +6 CR e vantagem em salvaguardas; pode encerrar sem ação. Navios enfrentam desastre natural CD 16; criaturas fazem Força ao início dos turnos para escapar.",
+        "requirements": "Estar em alto-mar ou uma grande área fluvial, Ação Bônus",
         "duration": "10 minutos",
         "concentration": true
       },
       "rulesReviewed": true,
-      "grade": 1,
       "resolution": {
         "kind": "utility",
-        "addAttributeToAttack": true,
         "addAttributeToDamage": false,
-        "damageType": "bludgeoning",
-        "countsAsTechnique": true,
-        "criticalThreshold": 20
+        "countsAsTechnique": true
       },
       "variants": []
     },
@@ -1142,7 +1166,7 @@ export const KARATE_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-carateca-1",
       "source": "OP RPG — Jogador 2.1, p.64",
-      "description": "<p>Constituição: Letárgico por 1 minuto, repete no fim dos turnos.</p>",
+      "description": "<p>Concentrando a água da atmosfera em seu punho, você realiza uma jogada de ataque (Técnicas) corpo a corpo brutal que faz com que a água atravesse o corpo do oponente, estremecendo-o internamente. A criatura atingida deve ser bem-sucedida em uma Salvaguarda de Constituição ou receberá a condição “Letárgico”, por até 1 minuto. O alvo letárgico pode repetir a Salvaguarda ao fim de cada um de seus turnos, terminando a condição em si mesmo com um sucesso.</p><p>6º Grau · 12 Pontos de Poder · Duração Instantâneo · Alcance Toque · Requisito Ação Poderosa · Dano 9d10 de dano Contundente · Ataque Combinado Impossível.</p>",
       "grade": 6,
       "tags": [
         "style:carateca-homem-peixe"
@@ -1155,7 +1179,7 @@ export const KARATE_CATALOG = [
         "powerCost": 12,
         "damageFormula": "9d10",
         "range": "Toque",
-        "requirements": "Constituição: Letárgico por 1 minuto, repete no fim dos turnos.",
+        "requirements": "Ação Poderosa",
         "duration": "Instantânea",
         "concentration": false
       },
@@ -1186,7 +1210,7 @@ export const KARATE_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-carateca-1",
       "source": "OP RPG — Jogador 2.1, p.64",
-      "description": "<p>Crítico 18–20. Alternativa: 8d10; se o alvo escolhido tiver 100 PV ou menos, morte instantânea em vez de dano.</p>",
+      "description": "<p>Uma Técnica secreta do Caratê Homem-Peixe que traz à tona uma única jogada de ataque (Técnicas) corpo a corpo, carregada de puro poder bruto e intenção assassina. Essa jogada de ataque possui uma margem de acerto crítico de 18-20.</p><p><strong>Alternativamente:</strong> Você pode escolher causar 8d10 de dano com esta Técnica. Se o alvo escolhido tiver 100 Pontos de Vida ou menos, ele morre instantaneamente, em vez de receber o dano.</p><p>7º Grau · 14 Pontos de Poder · Duração Instantâneo · Alcance Toque · Requisito Ação Poderosa · Dano 14d10 de dano Verdadeiro · Ataque Combinado Impossível.</p>",
       "grade": 7,
       "tags": [
         "style:carateca-homem-peixe"
@@ -1199,7 +1223,7 @@ export const KARATE_CATALOG = [
         "powerCost": 14,
         "damageFormula": "14d10",
         "range": "Toque",
-        "requirements": "Crítico 18–20. Alternativa: 8d10; se o alvo escolhido tiver 100 PV ou menos, morte instantânea em vez de dano.",
+        "requirements": "Ação Poderosa",
         "duration": "Instantânea",
         "concentration": false
       },
@@ -1223,7 +1247,7 @@ export const KARATE_CATALOG = [
             "powerCost": 14,
             "damageFormula": "8d10",
             "range": "Toque",
-            "requirements": "Crítico 18–20. Alternativa: 8d10; se o alvo escolhido tiver 100 PV ou menos, morte instantânea em vez de dano.",
+            "requirements": "Ação Poderosa · alvo com 100 PV ou menos morre instantaneamente",
             "duration": "Instantânea",
             "concentration": false
           },

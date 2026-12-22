@@ -5,6 +5,8 @@ import {resolveAgainstTargets,savingThrow} from './target-resolution.mjs';
 import {damageActor} from './services.mjs';
 import {ATTRIBUTES} from './rules.mjs';
 import {guerrilheiroEffect} from './guerrilheiro-rules.mjs';
+import {swordsmanEffect} from './swordsman-rules.mjs';
+import {blacklegEffect} from './blackleg-rules.mjs';
 import {issueSheetRollToken} from './chat-auth.mjs';
 const authority=message=>{const requester=game.users.get(message?.flags?.['oprpg-native']?.area?.action?.requester),driver=requester?.isGM&&requester.active?requester:game.users.activeGM;return game.user.isGM&&(!driver||driver.id===game.user.id);};
 const queues=new Map();
@@ -88,7 +90,18 @@ export async function requestAreaAction(message,kind='saves',multiplier=1){
  if(!actor?.isOwner||!message.isOwner)throw new Error('O dono da atividade ou o mestre pode solicitar esta aplicação.');
  if(!game.users.activeGM&&!game.user.isGM)throw new Error('Um mestre precisa estar conectado.');
  if(!['saves','rollDamage','damage'].includes(kind)||![1,.5,.25].includes(multiplier))throw new Error('Operação de área inválida.');
- const action={id:foundry.utils.randomID(),kind,multiplier,requester:game.user.id,tokens:[...game.user.targets].map(token=>token.document.uuid)};
+ let psychicDamage=null;
+ if(kind==='damage'&&message.flags?.['oprpg-native']?.operation?.resolution?.swordsmanPsychic==='partial'){
+  const picked=await foundry.applications.api.DialogV2.prompt({
+   classes:['oprpg-native','op-dialog','op-flow'],
+   window:{title:'Aura do Leão · dano Psíquico'},
+   content:'<label>Parcela de dano a converter para Psíquico<input required type="number" name="psychicDamage" min="0" step="1" value="0"></label>',
+   ok:{label:'Aplicar',callback:(_e,_b,app)=>Number(app.element.querySelector('form').elements.psychicDamage.value)}
+  });
+  if(picked===null||picked===undefined||!Number.isInteger(picked)||picked<0)return [];
+  psychicDamage=picked;
+ }
+ const action={id:foundry.utils.randomID(),kind,multiplier,requester:game.user.id,tokens:[...game.user.targets].map(token=>token.document.uuid),...(psychicDamage!==null?{psychicDamage}:{})};
  await message.update({'flags.oprpg-native.area.action':action});
  if(authority(message))await queueAreaAction(message,game.user.id);
  return [{name:'Área',pending:true}];
@@ -160,7 +173,11 @@ async function processAreaAction(message,userId){
    let result={total:0,prevented:true},techniqueConditions;
    if(affected(target,actor.uuid)){
     const source=operation.resolution;
-    const hasConditions=source.techniqueTarget||techniqueRules(target).some(r=>r.key==='rolling-aesthe')||source.status||source.statusOnSuccess||source.secondarySaveAttribute||source.secondaryStatus||source.targetConditions?.length;
+    const shield=swordsmanEffect(target,'shield');
+    const swordDefenseUUID=shield&&['manual',operation.requestId].includes(shield.flags?.['oprpg-native']?.swordsman?.against)?target.uuid:null;
+    const psychicDamage=Number.isInteger(action.psychicDamage)?action.psychicDamage:null;
+    const hasParry=Boolean(blacklegEffect(target,'parry')&&['strength','dexterity'].includes(source.saveAttribute)&&['manual',operation.requestId].includes(blacklegEffect(target,'parry').flags?.['oprpg-native']?.blackleg?.against));
+    const hasConditions=source.techniqueTarget||Boolean(swordDefenseUUID)||hasParry||source.swordsmanPsychic==='partial'||source.whirlpool||techniqueRules(target).some(r=>r.key==='rolling-aesthe')||source.status||source.statusOnSuccess||source.secondarySaveAttribute||source.secondaryStatus||source.targetConditions?.length;
     const areaDamage=(defender,success,appliedFactor)=>{
      if(!damage?.length)return [];
      const factor=appliedFactor??saveDamageFactor(defender,source.saveAttribute,source.onSave,success,{ignoreEvasion:source.masteryNoEvasion||source.guerrilheiroIgnoreEvasion});
@@ -169,7 +186,7 @@ async function processAreaAction(message,userId){
     if(hasConditions&&target.type!=='ship'){
      // Reuse the recorded primary save. The resolver handles secondary saves and timed effects.
      const extraDamage=(operation.extraDamageComponents??[]).map(()=>0);
-     const [resolved]=await resolveAgainstTargets(item,operation,{targets:[target],damage:0,extraDamage,area:true,savedSaves:[save],areaDamage});
+     const [resolved]=await resolveAgainstTargets(item,operation,{targets:[target],damage:0,extraDamage,area:true,savedSaves:[save],areaDamage,swordDefenseUUID,psychicDamage});
      result=resolved.result??{duplicate:resolved.duplicate,total:0};techniqueConditions=resolved.techniqueConditions;
     }else{
      const components=areaDamage(target,save.success);

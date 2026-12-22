@@ -14,7 +14,7 @@ import {professionBenefit,professionBenefitParameter,clearProfessionRestInside,r
 import {hasIndividuality,individualityRestProfile,individualityState,individualityEffect,individualityDamage} from './individuality-rules.mjs';
 import {spendItemUse,showRecoveryRoll,recoverRestResources} from './use-recovery.mjs';
 import {featureUseStatus} from './feature-uses.mjs';
-import {isTekkai,rokushikiActivity,rokushikiLevel,rokushikiEffect,rokushikiLearned,rokushikiFreeCore} from './rokushiki-rules.mjs';
+import {isTekkai,isKamie,rokushikiActivity,rokushikiLevel,rokushikiEffect,rokushikiLearned,rokushikiFreeCore} from './rokushiki-rules.mjs';
 import {classParameter,classEffectRules} from './class-effects.mjs';
 import {rokushikiPlan,rokushikiActivityEffect,rokushikiDamageInside,clearRokushikiRestInside} from './rokushiki-services.mjs';
 import {cyborgActivity,cyborgLevel,cyborgEffect,cyborgState,cyborgModification} from './cyborg-rules.mjs';
@@ -81,11 +81,21 @@ export function activityFor(item,variantId=null,swordsman={}) {
   let activity=source?.proficiencyMode==='style'?{...source,proficient:weaponProficient(item.actor,item)}:source;
   const {secondarySaveAttribute,...storedResolution}=variant?.resolution??item.system.resolution??{};
   let resolution={...storedResolution,...bookTechniqueResolution(item,variantId),...profile.resolution};
-  if(variantId==='refletir'&&resolution.martial==='kiri-shigure'){
+  if(variantId==='refletir'&&(resolution.martial==='kiri-shigure'||resolution.swordsmanReflect)){
     const reflection=item.actor?.getFlag('oprpg-native','swordsman')?.reflection;
-    if(reflection?.deflect){
-      activity={...activity,range:reflection.range??'Atacante visível a até 9 metros',area:{shape:'none'}};
-      resolution.manualRegion=true;
+    if(reflection&&!reflection.used){
+      if(resolution.swordsmanReflect){
+        const [first]=reflection.components??[{type:reflection.type,amount:reflection.damage}];
+        activity={...activity,damageFormula:String(first?.amount??0),range:reflection.range??activity.range};
+        resolution={...resolution,damageType:first?.type??'slashing',excludeCritical:true};
+      }
+      if(reflection.deflect){
+        activity={...activity,range:reflection.range??'Atacante visível a até 9 metros',area:{shape:'none'}};
+        resolution.manualRegion=true;
+        resolution.masteryMaximumTargets=1;
+        resolution.reflectedAttacker=reflection.sourceUUID;
+        resolution.techniqueTarget=true;
+      }
     }
   }
   if(item.system.origin==='official'&&item.system.identifier==='trueno-bastardo'){
@@ -151,6 +161,7 @@ export async function damageInside(actor,options) {
     if(!actor.isOwner)throw new Error("Sem permissão.");
     if(masteryEffect(actor,'seja-como-a-agua')&&options.components.some(c=>c.amount>0)){if(options.requestId&&(actor.getFlag('oprpg-native','damageOperations')??[]).includes(options.requestId))return {duplicate:true,total:0,vitality:vitalityFor(actor)};await actor.update({'system.power.value':Math.min(actor.system.power.max,actor.system.power.value+masteryParameter(actor,'seja-como-a-agua','power',2)),...(options.requestId?{'flags.oprpg-native.damageOperations':[...(actor.getFlag('oprpg-native','damageOperations')??[]),options.requestId].slice(-128)}:{})});return {total:0,prevented:true,vitality:vitalityFor(actor)};}
     if(blacklegEffect(actor,'enfer'))return {total:0,prevented:true,vitality:vitalityFor(actor)};
+    if(guerrilheiroEffect(actor,'crater')&&options.sourceUUID&&options.sourceUUID!==actor.uuid)return {total:0,prevented:true,vitality:vitalityFor(actor)};
     if(actor.type==="ship") throw new RuleDecisionRequired("Dano de navio exige o pipeline marítimo; não aplicar regras de PV negativos de personagem.");
     if(options.requestId&&(actor.getFlag('oprpg-native','damageOperations')??[]).includes(options.requestId))return {duplicate:true,total:0,vitality:vitalityFor(actor)};
     if(fruitIntangible(actor,options)){if(options.requestId)await actor.update({'flags.oprpg-native.damageOperations':[...(actor.getFlag('oprpg-native','damageOperations')??[]),options.requestId].slice(-128)});return {total:0,prevented:true,vitality:vitalityFor(actor)};}
@@ -492,7 +503,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     else if(item.type==='weapon'&&weaponProperties(item).twoHands&&activity.activation==='action'&&!twoHands&&!masteryTrait(actor,'devorador-de-montanhas'))throw new Error('Confirme a empunhadura com duas mãos.');
     if(item.type==='technique'&&!variantId&&actor.getFlag?.('oprpg-native','tecnicaAsId')===item.id){if(resolution.kind==='attack')advantage=true;resolution={...resolution,tecnicaAs:true};}
     if(!resolution.masteryNativeOnly)({activity,resolution}=hakiActivity(masteryCommonSource(item),activity,resolution));
-    const sword=swordActivityPlan(item,activity,resolution,{context,options:{...swordsman,throwing,targetActorUUID},resources,releasePrepared});({activity,resolution,resources}=sword);advantage||=sword.advantage;
+    const sword=swordActivityPlan(item,activity,resolution,{context,options:{...swordsman,throwing,targetActorUUID},resources,releasePrepared,extraDamageComponents});({activity,resolution,resources}=sword);advantage||=sword.advantage;
     if(blackleg.mode==='parry-counter'&&!targetActorUUID&&game.user?.targets?.size===1)targetActorUUID=[...game.user.targets][0].actor?.uuid??null;
     const leg=blacklegActivityPlan(item,activity,resolution,{context,options:{...blackleg,targetActorUUID},prepare});({activity,resolution}=leg);advantage||=resolution.blacklegAdvantage;
     blacklegCreditPlan(actor,leg,blackleg);
@@ -526,7 +537,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if(item.type==='weapon'&&[...(actor.effects??[])].some(effect=>effect.flags?.['oprpg-native']?.swordsman?.kind==='provoked'&&swordsmanEffect(actor,'provoked')&&effect.flags['oprpg-native'].swordsman.sourceUUID!==targetActorUUID))disadvantage=true;
     const blacklegDisadvantage=resolution.kind==='attack'?blacklegEffect(actor,'next-disadvantage'):null;if(blacklegDisadvantage)disadvantage=true;
     const counterDisadvantage=item.type==='weapon'?karateEffect(actor,'counter-disadvantage'):null;const shizurase=resolution.kind==='attack'?karateEffect(actor,'shizurase'):null;if(counterDisadvantage||shizurase)disadvantage=true;
-    if(shizurase){if(item.type==='technique')activity={...activity,damageFormula:removeKarateDice(activity.damageFormula,2)};else resolution={...resolution,flatDamageReduction:10};}
+    if(shizurase){if(item.type==='technique')activity={...activity,damageFormula:removeKarateDice(activity.damageFormula,2)};else resolution={...resolution,flatDamageReduction:(resolution.flatDamageReduction??0)+10};}
 
     if(targetActor&&masteryTrait(targetActor,'jigoku-dohyo')&&masteryMelee(item,activity)){const distance=targetDistance??masteryDistance(actor,targetActor);if(distance!==null&&distance<=masteryParameter(targetActor,'jigoku-dohyo','range',3))disadvantage=true;}
     if(item.type==='weapon'&&guerrilheiroEffect(actor,'potential-outgoing'))disadvantage=true;
@@ -724,7 +735,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if(pilot&&cyborgHealth.virtual.value===0){const {endVirtualInside}=await import('./cyborg-services.mjs');await endVirtualInside(actor);}
     if((cyborgLevel(actor.system)||actor.getFlag('oprpg-native','cyborgProtoOwner'))&&!prepare){try{await cyborgActivityEffect(item,operation);}catch(error){return {operation,cost,roll,committed:true,deliveryError:'Atividade paga; falha ao criar efeito: '+error.message};}}
     if(guerrilheiroLevel(actor.system)&&!prepare){try{await guerrilheiroActivityEffect(item,operation);}catch(error){return {operation,cost,roll,committed:true,deliveryError:'Atividade paga; falha ao criar efeito: '+error.message};}}
-    if(!prepare&&(rokushikiLevel(actor.system)||isTekkai(item))){try{await rokushikiActivityEffect(item,operation);}catch(error){return {operation,cost,roll,committed:true,deliveryError:'Atividade paga; falha ao criar efeito: '+error.message};}}
+    if(!prepare&&(rokushikiLevel(actor.system)||isTekkai(item)||isKamie(item))){try{await rokushikiActivityEffect(item,operation);}catch(error){return {operation,cost,roll,committed:true,deliveryError:'Atividade paga; falha ao criar efeito: '+error.message};}}
     if(blacklegLevel(actor.system)&&!prepare){try{await blacklegActivityEffect(item,operation);}catch(error){return {operation,cost,roll,committed:true,deliveryError:'Atividade paga; falha ao criar efeito: '+error.message};}}
     if(reviewedKarate(item)&&!prepare){try{await karateAuxiliaryEffect(item,operation);}catch(error){return {operation,cost,roll,committed:true,deliveryError:'A atividade foi paga, mas seu efeito não pôde ser criado: '+error.message};}}
     if(roll&&actor.statuses?.has('burned')&&lifecycle.burnedEpoch!==turnMark(actor)){

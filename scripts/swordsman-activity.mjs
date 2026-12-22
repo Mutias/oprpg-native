@@ -2,7 +2,7 @@ import {swordsmanLevel,swordsmanState,swordsmanWielded,swordsmanGrip,swordsmanLe
 import {swordReserve,swordEffectData} from './swordsman-services.mjs';
 import {weaponProperties} from './weapon-mechanics.mjs';
 import {timedBoundary} from './lifecycle.mjs';
-export function swordActivityPlan(item,activity,resolution,{context,options={},resources,releasePrepared=false}={}){
+export function swordActivityPlan(item,activity,resolution,{context,options={},resources,releasePrepared=false,extraDamageComponents=[]}={}){
  const actor=item.actor,level=swordsmanLevel(actor.system),state=swordsmanState(actor),wielded=swordsmanWielded(actor),common=item.type==='weapon'&&resolution.kind==='attack'&&wielded.some(entry=>entry.item.id===item.id),technique=swordTechnique(item,activity),own=context?.ownEpoch;
  let activation=activity.activation,extraCost=0,exhaustion=0,advantage=false,extraAttack=false,attacksPerAction=actor.system.combat.attacksPerAction;
  if(activity.swordsmanMinimumLevel&&level<activity.swordsmanMinimumLevel)throw new Error('Nível de Espadachim abaixo do requisito da técnica ou variante.');
@@ -11,6 +11,15 @@ export function swordActivityPlan(item,activity,resolution,{context,options={},r
   const required={stone:2,iron:4,steel:6,tempered:8}[options.objectMaterial];
   if(!required||level<required||(!common&&!technique))throw new Error('Material acima da capacidade atual ou atividade incompatível.');
   resolution={...resolution,swordsmanObjectDice:true,swordsmanObjectMaterial:options.objectMaterial};
+ }
+ if(resolution.swordsmanReflect){
+  const reflected=state.reflection;if(!reflected||reflected.used)throw new Error('Resolva Kiri Shigure para registrar o dano disponível para reflexão.');
+  if(reflected.deflect&&options.targetActorUUID&&options.targetActorUUID!==reflected.sourceUUID)throw new Error('A deflexão exige atingir apenas o atacante original.');
+  const components=reflected.components??[{type:reflected.type,amount:reflected.damage}];
+  activity={...activity,damageFormula:String(components[0]?.amount??0),range:reflected.range??(reflected.deflect?'Atacante visível a até 9 metros':'Cone de 6 metros à frente'),...(reflected.deflect?{area:{shape:'none'}}:{})};
+  resolution={...resolution,damageType:components[0]?.type??'slashing',excludeCritical:true,...(reflected.deflect?{reflectedAttacker:reflected.sourceUUID,masteryMaximumTargets:1,manualRegion:true,techniqueTarget:true}:{})};
+  for(const extra of components.slice(1))extraDamageComponents.push({formula:String(extra.amount),type:extra.type,label:'Reflexão · componente adicional'});
+  state.reflection={...reflected,used:true};
  }
  if(resolution.swordsmanShield){
   const points=options.shieldDice??0;if(!Number.isInteger(points)||points<0||points>8||resolution.swordsmanShield!=='kiri'&&points)throw new Error('Kiri Shigure permite até oito dados d8 adicionais.');
@@ -57,7 +66,7 @@ export async function swordActivityEffect(item,operation){
  }
  if(!profile.swordsmanSelfEffect)return;
  const kind=profile.swordsmanSelfEffect,context=game.combat;
- const boundary=['clear','kiai'].includes(kind)?timedBoundary(context,actor,{point:'end',next:context?.combatant?.actor?.uuid!==actor.uuid}):null;
+ const boundary=kind==='sonson'?timedBoundary(context,actor,{point:'end',next:false}):['clear','kiai'].includes(kind)?timedBoundary(context,actor,{point:'end',next:context?.combatant?.actor?.uuid!==actor.uuid}):null;
  const seconds=boundary?null:6;
- await actor.createEmbeddedDocuments('ActiveEffect',[swordEffectData(actor,kind,{name:item.name,boundary,seconds,...(kind==='sonson'?{meters:operation.activity.swordsmanGrade===5?6:3,boundary:timedBoundary(context,actor,{point:'end',next:false})}:{}),requestId:operation.requestId})]);
+ await actor.createEmbeddedDocuments('ActiveEffect',[swordEffectData(actor,kind,{name:item.name,boundary,seconds,...(kind==='sonson'?{meters:operation.activity.swordsmanGrade===5?6:3}:{}),requestId:operation.requestId})]);
 }

@@ -9,6 +9,21 @@ const variantLevels={
 
 export function bookVariantMinimum(item,variantId){
  if(!variantId||!item.actor||item.actor.type==='npc')return 0;
+ const styleChecks=[
+  ['espadachim-careca',item.flags?.['oprpg-native']?.swordsmanProfiles?.[variantId]?.activity?.swordsmanMinimumLevel],
+  ['black-leg',item.flags?.['oprpg-native']?.blacklegProfiles?.[variantId]?.activity?.blacklegMinimumLevel],
+  ['rokushiki',item.flags?.['oprpg-native']?.rokushikiProfiles?.[variantId]?.activity?.rokushikiMinimumLevel],
+  ['guerrilheiro',item.flags?.['oprpg-native']?.guerrilheiroProfiles?.[variantId]?.activity?.guerrilheiroMinimumLevel],
+  ['ciborgue',item.flags?.['oprpg-native']?.cyborgProfiles?.[variantId]?.activity?.cyborgMinimumLevel],
+  ['carateca-homem-peixe',item.flags?.['oprpg-native']?.karateReviewed&&item.system?.identifier==='uchimizu'&&variantId==='yabusame'?6:0],
+  ['atirador',item.system?.tags?.includes('style:atirador')&&item.system?.identifier==='death-blossom'&&variantId==='gun-powder-party'?6:0]
+ ];
+ for(const [styleId,required] of styleChecks){
+  if(required){
+   const styleLevel=(item.actor.system.progression?.styles??[]).find(style=>style.identifier===styleId)?.levels??0;
+   return styleLevel>=required?0:required;
+  }
+ }
  const book=item.flags?.['oprpg-native']?.bookTechnique;
  const required=book?.variantLevels?.[variantId];
  if(!required)return 0;
@@ -18,7 +33,7 @@ export function configureBookTechnique(item){
  const rule=TECHNIQUE_BOOK_DATA[item.id];if(!rule)return item;
  const extra=extraResolution(rule.resolution);
  const system={...item.system,description:rule.description,fullDescriptionHTML:rule.description,rulesReviewed:true,activity:{...item.system.activity,...rule.activity},resolution:{...item.system.resolution,...Object.fromEntries(Object.entries(rule.resolution).filter(([key])=>fields.has(key)))},...(rule.variants?{variants:rule.variants}:{})};
- if(item.id==='auxiliary-guerrilheiro-tekkai')system.activity.damageFormula='';
+ if(['auxiliary-guerrilheiro-tekkai','auxiliary-guerrilheiro-kamie'].includes(item.id))system.activity.damageFormula='';
  if(item.id==='technique-trueno-bastardo-espadachim'){
   system.variants=[{id:'cone',name:'Corte voador · cone',activity:{...system.activity,damageFormula:'4d6',range:'Até 15 metros, Cone'},resolution:{kind:'save',damageType:'slashing',saveAttribute:'dexterity',onSave:'half',saveDisadvantage:true}}];
  }
@@ -32,7 +47,7 @@ export function configureBookTechnique(item){
  if(item.id==='technique-hana-shuriken-ninja')Object.assign(extra,{techniqueTarget:true,hanaShuriken:true});
  const configured=martial(special(ranged({...item,system,flags:{...item.flags,'oprpg-native':{...item.flags?.['oprpg-native'],bookTechnique:{version:3,resolution:extra,variants,variantLevels:minimums}}}})));
  const book=configured.flags['oprpg-native'].bookTechnique;
- if(item.id==='auxiliary-guerrilheiro-tekkai'||book.resolution.martial||book.resolution.techniqueTarget||book.resolution.manualRegion||['acerto-debilitante','quick-draw'].includes(system.identifier))book.version=4;
+ if(['auxiliary-guerrilheiro-tekkai','auxiliary-guerrilheiro-kamie'].includes(item.id)||book.resolution.martial||book.resolution.techniqueTarget||book.resolution.manualRegion||['acerto-debilitante','quick-draw'].includes(system.identifier))book.version=4;
  return configured;
 }
 export function bookTechniqueResolution(item,variantId){

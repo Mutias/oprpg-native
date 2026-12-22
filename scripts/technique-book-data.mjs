@@ -178,9 +178,7 @@ const bookTechniques = {
       "concentration": false
     },
     "resolution": {
-      "kind": "save",
-      "saveAttribute": "constitution",
-      "onSave": "none",
+      "kind": "utility",
       "saveDisadvantage": true
     },
     "page": 46
@@ -330,8 +328,7 @@ const bookTechniques = {
       "ammunitionCost": 1
     },
     "resolution": {
-      "kind": "utility",
-      "saveAttribute": "constitution"
+      "kind": "utility"
     },
     "page": 47
   },
@@ -2058,9 +2055,7 @@ const bookTechniques = {
   "auxiliary-parry-shot-black-leg": {
     "description": "<div class=\"op-book-text\"><p>Ao receber uma jogada de ataque (comum ou Técnicas) ou tiver que fazer uma Salvaguarda de Força ou Destreza, você pode usar sua força e reflexo para proteger o seu corpo e reduzir 8d8 do dano. Caso esta Técnica reduza a 0 o dano que você sofreria, você pode realizar imediatamente uma jogada de ataque (comum) corpo a corpo desarmado contra a criatura responsável pelo ataque ou efeito, desde que ela esteja ao seu alcance. Você pode gastar 1 Ponto de Poder para adicionar 2d8 à redução de dano, até um total de 20d8.</p><p>3 Pontos de Poder Duração Instantâneo Alcance Pessoal Requisito Reação</p></div>",
     "activity": {},
-    "resolution": {
-      "saveAttribute": "strength"
-    },
+    "resolution": {},
     "page": 8
   },
   "auxiliary-strike-black-leg": {
@@ -2124,9 +2119,7 @@ const bookTechniques = {
   "technique-infinitum-explosion-guerrilheiro": {
     "description": "<div class=\"op-book-text\"><p>Uma jogada de ataque (Técnicas) corpo a corpo poderosa contra uma criatura, a pressão criada pelos golpes cria uma onda de ch oque que atinge uma esfera de 10,5 metros de raio. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo 5d6 de dano Contundente se falhar ou metade desse dano se obtiver sucesso.</p><p>12 Pontos de Poder Duração Instantâneo Alcance Toque Requisito Ação Poderosa Dano 9d10 de dano Contundente Ataque Combinado Impossível</p></div>",
     "activity": {},
-    "resolution": {
-      "saveAttribute": "dexterity"
-    },
+    "resolution": {},
     "page": 84
   },
   "technique-galaxy-impact-guerrilheiro": {
@@ -2176,9 +2169,7 @@ const bookTechniques = {
   "technique-soco-foguete-ciborgue": {
     "description": "<div class=\"op-book-text\"><p>Com um mecanismo instalado no seu braço, você realiza uma jogada de ataque (Técnicas) à distância que projeta seu punho em al ta velocidade na direção de uma criatura. O punho, conectado ao braço por uma corrente metálica com alcance máximo de 33 metros, pode prender o alvo atingido, impondo a condição “Agarrado”. Como uma ação bônus, você pode forçar uma criatura agarrada a realizar uma Salvaguarda de Força; caso ela falhe, será puxada para até 1,5 metro de você.</p><p>8 Pontos de Poder Duração Instantâneo Alcance Até 33 metros, Linha Requisito Ação Poderosa Dano 8d10 de dano Contundente Ataque Combinado Impossível</p></div>",
     "activity": {},
-    "resolution": {
-      "saveAttribute": "strength"
-    },
+    "resolution": {},
     "page": 71
   },
   "technique-rocket-launcher-ciborgue": {
@@ -2218,9 +2209,7 @@ const bookTechniques = {
   "auxiliary-kiri-shigure-espadachim-careca": {
     "description": "<div class=\"op-book-text\"><p>Ao realizar uma Salvaguarda de Força ou Destreza, você pode executar um corte que reduz 2d8 do dano causado a você e a todas as criaturas em um cone de até 12 metros atrás de você. Caso o ataque seja totalmente reduzido, ele é refletido em um cone de 6 metros na sua frente. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza, sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso. Você pode gastar 1 Ponto de Poder para adicionar 1d8 à redução de dano, até um total de 10d8. Alternativamente: Ao ser alvo de uma jogada de ataque (comum ou Técnicas) à distância, você pode reduzir o ataque conforme as regras estabelecidas, defletindo e causando danos apenas à criatura atacante, desde que você consiga vê -la e ela esteja a até 9 metros de você.</p><p>2 Pontos de Poder Duração Instantâneo Alcance Toque Requisito Reação, 1 Arma Cortante</p></div>",
     "activity": {},
-    "resolution": {
-      "saveAttribute": "strength"
-    },
+    "resolution": {},
     "page": 78
   },
   "technique-trueno-bastardo-espadachim-careca": {
@@ -2336,9 +2325,7 @@ const bookTechniques = {
   "technique-shugan-rokushiki": {
     "description": "<div class=\"op-book-text\"><p>Forma ofensiva definitiva do “Shigan”, na qual você atinge o corpo de uma criatura com uma jogada de ataque (Técnicas) corpo a corpo utilizando a mão inteira. Ao final de cada um dos turnos da criatura atingida, ela deve ser bem -sucedida em uma Salvaguarda de Constituição ou sofrerá 6d8 de dano Verdadeiro. Alternativamente, ela pode usar uma ação durante o próprio turno para conter o sangramento do ferimento e evitar esse dano ao final daquele turno. Esse efeito dura por 1 minuto ou até que a criatura seja devidamente tratada por um médico, que deve usar uma ação e ser bem-sucedido em um Teste de Atributo de Sabedoria CD 18.</p><p>12 Pontos de Poder Duração Instantâneo Alcance Toque Requisito Ação Poderosa Dano 4d10 de dano Perfurante Ataque Combinado Impossível</p></div>",
     "activity": {},
-    "resolution": {
-      "saveAttribute": "constitution"
-    },
+    "resolution": {},
     "page": 106
   },
   "technique-rokushiki-ogi-sai-dai-rin-rokuogan-rokushiki": {
@@ -2386,17 +2373,13 @@ const bookTechniques = {
   "auxiliary-geppo-rokushiki": {
     "description": "<div class=\"op-book-text\"><p>Essa Técnica permite que o usuário salte no próprio ar, ganhando deslocamento de voo igual ao seu deslocamento normal, até o início do seu próximo turno, podendo cruzar grandes distâncias sem nunca tocar o chão, ou fazer ataques rápidos e aéreos. Ao receber dano, o usuário deve fazer uma Salvaguarda de Constituição CD 17 subtraído pelo seu modificador de Constituição, para não cair.</p><p>2 Pontos de Poder Duração Até o início do seu próximo turno Alcance Pessoal Requisito Ação Bônus</p></div>",
     "activity": {},
-    "resolution": {
-      "saveAttribute": "constitution"
-    },
+    "resolution": {},
     "page": 102
   },
   "auxiliary-geppo-black-leg": {
     "description": "<div class=\"op-book-text\"><p>Essa Técnica permite que o usuário salte no próprio ar, ganhando deslocamento de voo igual ao seu deslocamento normal, até o início do seu próximo turno, podendo cruzar grandes distâncias sem nunca tocar o chão, ou fazer ataques rápidos e aéreos. Ao receber dano, o usuário deve fazer uma Salvaguarda de Constituição CD 17 subtraído pelo seu modificador de Constituição, para não cair.</p><p>2 Pontos de Poder Duração Até o início do seu próximo turno Alcance Pessoal Requisito Ação Bônus</p></div>",
     "activity": {},
-    "resolution": {
-      "saveAttribute": "constitution"
-    },
+    "resolution": {},
     "page": 102
   },
   "auxiliary-guerrilheiro-soru": {
@@ -2408,9 +2391,7 @@ const bookTechniques = {
   "auxiliary-guerrilheiro-geppo": {
     "description": "<div class=\"op-book-text\"><p>Essa Técnica permite que o usuário salte no próprio ar, ganhando deslocamento de voo igual ao seu deslocamento normal, até o início do seu próximo turno, podendo cruzar grandes distâncias sem nunca tocar o chão, ou fazer ataques rápidos e aéreos. Ao receber dano, o usuário deve fazer uma Salvaguarda de Constituição CD 17 subtraído pelo seu modificador de Constituição, para não cair.</p><p>2 Pontos de Poder Duração Até o início do seu próximo turno Alcance Pessoal Requisito Ação Bônus</p></div>",
     "activity": {},
-    "resolution": {
-      "saveAttribute": "constitution"
-    },
+    "resolution": {},
     "page": 102
   },
   "technique-guerrilheiro-shigan": {

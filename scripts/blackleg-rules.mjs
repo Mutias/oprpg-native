@@ -64,6 +64,7 @@ export function blacklegActivity(item,activity,resolution){
   activity={...activity,attribute:blacklegPrimary(actor.system)};resolution={...resolution};
   const profile=item.flags['oprpg-native'].blacklegProfiles?.[activity.blacklegVariant??'primary'];
   if(profile){activity={...activity,...profile.activity};resolution={...resolution,...profile.resolution};}
+  if(['kick-shot','concasse','extra-hachis','beef-burst','anti-manner-kick-course'].includes(item.system.identifier))resolution.techniqueTarget=true;
   resolution.saveDC??=8+(actor.system.proficiency?.bonus??0)+(actor.system.attributes?.[activity.attribute]?.modifier??0);
  }
  if(blacklegKick(item)){
@@ -77,7 +78,7 @@ export function blacklegActivity(item,activity,resolution){
   if(ifrit)components.push({formula:String(classParameter(actor,BLACKLEG,'ifrit-jambe','damage',5)),type:'fire',label:'Ifrit Jambe · dano fixo',excludeFromCritical:true,blackleg:true,ignoreResistance:true,ignoreImmunity:level>=19,blacklegHell:level>=19});
  }
  if(diable&&item.type==='technique'&&activity.damageFormula){
-  const faces=activity.damageFormula.match(/^\s*\d+d(\d+)(?=\s|[+-]|$)/i)?.[1];
+  const faces=activity.damageFormula.match(/^\s*\d+d(\d+)(?=\s|[+-]|$)/i)?.[1]??activity.damageFormula.match(/\d+d(\d+)/i)?.[1];
   if(!faces)throw new Error('Diable Jambe exige que o dado próprio esteja no início da fórmula da técnica, por exemplo 6d10.');
   const grade=activity.blacklegGrade??activity.swordsmanGrade??activity.karateGrade??activity.rokushikiGrade??activity.guerrilheiroGrade??activity.cyborgGrade??item.system.grade;
   const count=level>=19&&own?classParameter(actor,BLACKLEG,'hell-memories','technique',grade,{grau:grade}):classParameter(actor,BLACKLEG,'diable-jambe','technique',Math.max(1,Math.floor(grade/2)),{grau:grade,meioGrau:Math.max(1,Math.floor(grade/2))});

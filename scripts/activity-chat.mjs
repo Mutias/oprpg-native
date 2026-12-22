@@ -18,6 +18,10 @@ import {CATEGORIES,ACTIVATIONS,ATTRIBUTES} from './rules.mjs';
 import {DAMAGE_TYPES,HEALING_TYPES,attackResult} from './engine.mjs';
 import {fruitActivity} from './mastery-rules.mjs';
 import {saveDamageFactor} from './area-rules.mjs';
+import {swordsmanEffect} from './swordsman-rules.mjs';
+import {blacklegEffect} from './blackleg-rules.mjs';
+import {rokushikiEffect} from './rokushiki-rules.mjs';
+import {guerrilheiroEffect} from './guerrilheiro-rules.mjs';
 import {areaResultsHTML,syncAreaReceiptDamage} from './area-automation.mjs';
 import {
   extractRollSummary,
@@ -91,10 +95,34 @@ export function activityDamageOptions(operation,item,components,options={}){
   const source=operation.resolution;
   return {sourceUUID:item?.actor?.uuid,components,requestId:operation.requestId,area:Boolean(source.area||source.cyborgArea||operation.activity?.area?.shape&&operation.activity.area.shape!=='none'&&operation.activity.area.shape!=='auto'),attack:source.kind==='attack',flatReduction:source.flatDamageReduction??0,ignoreResistanceImmunity:source.ignoreResistanceImmunity,ignoreReductions:source.ignoreReductions,bypassTemporaryHP:source.bypassTemporaryHP,ignoreResistanceTypes:source.ignoreResistanceTypes,ignoreImmunityTypes:source.ignoreImmunityTypes,fruitTechnique:fruitActivity(item),hakiAttack:Boolean(operation.cyborg?.haki||source.hakiAttack||source.hakiRoyal||source.ignoreNonHakiResistance),blacklegHell:source.blacklegHell,cyborgPistol:item?.type==='weapon'&&['pistola','mosquete'].includes(item.system.identifier),cyborgHaki:operation.cyborg?.haki,...options};
 }
-function hasTechniqueDefense(operation,targets){
-  return targets.some(({actor})=>techniqueRules(actor).some(r=>
-    operation.resolution.kind==='attack'&&['ninpo-bunshin-no-jutsu','nebula-storm'].includes(r.key)||
-    operation.resolution.kind==='save'&&r.key==='rolling-aesthe'));
+function matchingSwordShieldActor(operation,targets){
+  if(!operation?.requestId)return null;
+  for(const entry of targets){
+    const actor=entry?.actor??entry;
+    const shield=swordsmanEffect(actor,'shield');
+    const against=shield?.flags?.['oprpg-native']?.swordsman?.against;
+    if(shield&&(against==='manual'||against===operation.requestId))return actor.uuid;
+  }
+  return null;
+}
+function matchingBlacklegParry(operation,actor){
+  const parry=blacklegEffect(actor,'parry'),data=parry?.flags?.['oprpg-native']?.blackleg;
+  if(!data||!['manual',operation?.requestId].includes(data.against))return false;
+  return operation?.resolution?.kind==='attack'||(operation?.resolution?.kind==='save'&&['strength','dexterity'].includes(operation.resolution.saveAttribute));
+}
+function isMeleeAttackOperation(operation){
+  return operation?.cyborg?.melee??operation?.swordsman?.melee??Boolean(operation?.unarmed||/toque|corpo a corpo/i.test(operation?.activity?.range??''));
+}
+function hasTechniqueDefense(operation,targets,{itemType=null,sourceUUID=null}={}){
+  return Boolean(matchingSwordShieldActor(operation,targets))
+    ||operation.resolution?.swordsmanPsychic==='partial'
+    ||targets.some(({actor})=>matchingBlacklegParry(operation,actor)
+      ||(operation.resolution?.kind==='attack'&&(itemType==='weapon'||operation.unarmed)&&Boolean(operation.attack?.natural)&&Boolean(rokushikiEffect(actor,'kamie')))
+      ||(operation.resolution?.kind==='attack'&&isMeleeAttackOperation(operation)&&Boolean(rokushikiEffect(actor,'utsugi')))
+      ||Boolean(sourceUUID&&actor.uuid!==sourceUUID&&guerrilheiroEffect(actor,'crater'))
+      ||techniqueRules(actor).some(r=>
+        operation.resolution.kind==='attack'&&['ninpo-bunshin-no-jutsu','nebula-storm'].includes(r.key)||
+        operation.resolution.kind==='save'&&r.key==='rolling-aesthe'));
 }
 export async function applyActivityDamage(message,multiplier=1,{healingType=null,temporaryChoice=null}={}){
   if(![1,.5,.25].includes(multiplier))throw new Error('Parcela de dano inválida.');
@@ -153,14 +181,27 @@ export async function applyActivityDamage(message,multiplier=1,{healingType=null
   for(const {actor}of targets){if(!actor.isOwner)throw new Error(`Sem permissão para alterar ${actor.name}. O mestre pode aplicar este dano.`);if(actor.type==='ship')throw new Error('Use o painel naval para aplicar dano a embarcações.');}
   const {damageActor}=await import('./services.mjs');
   const item=flags.itemUUID?await fromUuid(flags.itemUUID):null,results=[];
-  const defended=item&&hasTechniqueDefense(operation,targets);
+  const defended=item&&hasTechniqueDefense(operation,targets,{itemType:item.type??flags.card?.type,sourceUUID:item.actor?.uuid??flags.actorUUID});
   if((operation.resolution.techniqueTarget||defended)&&!techniqueConditions){
     if(!item)throw new Error('A técnica de origem está indisponível.');
     const {resolveAgainstTargets}=await import('./target-resolution.mjs');
-    const collision=operation.resolution.techniqueCollision&&await foundry.applications.api.DialogV2.confirm({
+    const collision=(operation.resolution.techniqueCollision||operation.resolution.swordsmanCollision||operation.resolution.blacklegCollision||operation.resolution.guerrilheiroCollision||operation.resolution.cyborgCollision||operation.resolution.karateCollision||item?.system?.identifier==='mawashigeri')&&await foundry.applications.api.DialogV2.confirm({
       window:{title:'Colisão'},content:'<p>O empurrão causou uma colisão?</p>'});
+    let psychicDamage=null;
+    if(operation.resolution.swordsmanPsychic==='partial'){
+      const picked=await foundry.applications.api.DialogV2.prompt({
+        classes:['oprpg-native','op-dialog','op-flow'],
+        window:{title:'Aura do Leão · dano Psíquico'},
+        content:'<label>Parcela de dano a converter para Psíquico<input required type="number" name="psychicDamage" min="0" step="1" value="0"></label>',
+        ok:{label:'Aplicar',callback:(_e,_b,app)=>Number(app.element.querySelector('form').elements.psychicDamage.value)}
+      });
+      if(picked===null||picked===undefined||!Number.isInteger(picked)||picked<0)return [];
+      psychicDamage=picked;
+    }
     const rows=await resolveAgainstTargets(item,operation,{
-      targets:targets.map(token=>token.actor),collision,damage:Math.floor((components[0]?.amount??0)*multiplier),
+      targets:targets.map(token=>token.actor),collision,psychicDamage,
+      swordDefenseUUID:matchingSwordShieldActor(operation,targets),
+      damage:Math.floor((components[0]?.amount??0)*multiplier),
       extraDamage:(operation.extraDamageComponents??[]).map((_,i)=>Math.floor((components[i+1]?.amount??0)*multiplier))
     });
     return rows.map((row,i)=>({name:targets[i].actor.name,total:row.result?.total??0,duplicate:row.duplicate,conditions:row.techniqueConditions}));
@@ -204,7 +245,7 @@ export function refreshActivityTargets(element=null){
     if(apply){
       const automated=flags.area&&flags.operation.resolution.kind==='save';
       const invalidTarget=automated&&[...game.user.targets].some(token=>!flags.area.saves?.some(save=>save.tokenUUID===token.document?.uuid&&save.actorUUID===token.actor?.uuid));
-      const needsGM=flags.operation.resolution.targetConditions?.length||flags.operation.resolution.techniqueTarget||hasTechniqueDefense(flags.operation,targets);
+      const needsGM=flags.operation.resolution.targetConditions?.length||flags.operation.resolution.techniqueTarget||hasTechniqueDefense(flags.operation,targets,{itemType:flags.card?.type,sourceUUID:flags.actorUUID});
       const permitted=automated
         ? (game.user.isGM||flags.actorUUID&&fromUuidSync(flags.actorUUID)?.isOwner)&&flags.area.saves&&!flags.area.processing&&!flags.area.action
         : (!needsGM||game.user.isGM)&&targets.every(token=>token.actor.isOwner&&token.actor.type!=='ship');
@@ -798,6 +839,9 @@ export async function createActivityCard(item,options={}){
       if(special.includes('otimizada')){
         selected.resolution={...selected.resolution,maximizeDamage:true};
       }
+    }
+    if(cleanOptions.blackleg?.strike&&item.type==='technique'&&selected.activity.damageFormula?.trim()){
+      selected.activity={...selected.activity,damageFormula:swordsmanAddDice(selected.activity.damageFormula,5)};
     }
   }
 

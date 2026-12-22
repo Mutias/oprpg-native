@@ -45,8 +45,43 @@ export function cyborgActivity(item,activity,resolution){
   activity={...activity,...profile?.activity,...(item.type!=='weapon'?{attribute:primary}:{})};
   resolution={...resolution,...profile?.resolution};
   resolution.saveDC??=8+actor.system.proficiency.bonus+actor.system.attributes[primary].modifier;
+  const variantId=activity.blacklegVariant??'primary';
+  const id=item.system.identifier;
+  if(id==='canhao-de-vento'){
+   if(variantId==='primary'){
+    resolution.techniqueTarget=true;
+    resolution.secondarySaveAttribute??='strength';
+    resolution.push??=12;
+    resolution.pushMaximumTargetSize??='large';
+    resolution.cyborgCollision??='4d8';
+   }else if(variantId==='distancia'){
+    resolution.techniqueTarget=true;
+    resolution.secondarySaveAttribute??='strength';
+    resolution.push??=12;
+    resolution.pushMaximumTargetSize??='large';
+   }
+  }
+  if(id==='soco-foguete'){
+   if(variantId==='primary'){
+    resolution.techniqueTarget=true;
+    resolution.status??='grappled';
+    resolution.cyborgGrab=true;
+    delete resolution.saveAttribute;
+   }else if(variantId==='puxar'){
+    activity.area={...activity.area,shape:'none'};
+    resolution.countsAsTechnique=false;
+    resolution.techniqueTarget=true;
+   }
+  }
+  if(id==='laser-beam'&&variantId==='explosao'){
+   activity.activation='other';
+   resolution.countsAsTechnique=false;
+   resolution.ignoreBudget=true;
+   resolution.cyborgFollowup=true;
+   resolution.cyborgArea=true;
+  }
   // Aqui, "Linha" descreve o alcance de alvos escolhidos no livro (pp. 70–71).
-  const singleLine=['buster-gun','soco-foguete','rocket-launcher','metralhadora-portatil'].includes(item.system.identifier);
+  const singleLine=['buster-gun','soco-foguete','rocket-launcher','metralhadora-portatil'].includes(id);
   if(singleLine&&resolution.kind==='attack'&&(!activity.area?.shape||activity.area.shape==='auto')){
    activity.area={...activity.area,shape:'none'};
   }

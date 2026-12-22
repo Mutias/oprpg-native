@@ -126,7 +126,7 @@ export const GUERRILHEIRO_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-guerrilheiro-1",
       "source": "OP RPG — Jogador 2.1, p.82",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"></dl><ul class=\"op-rule-highlights\"><li>A partir do 6º nível, durante um encontro, você pode optar por substituir o uso da sua Ação Poderosa para dar ordens a um aliado, que passará a ser denominado “ordenado”.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>A partir do 6º nível, durante um encontro, você pode optar por substituir o uso da sua Ação Poderosa para dar ordens a um aliado, que passará a ser denominado “ordenado”. Os comandos podem incluir ações como atacar uma criatura, deslocar-se até um ponto determinado, bloquear uma porta com escombros, entre outras. No próximo turno do ordenado, ele recebe vantagem em jogadas de ataque (comum), Testes de Atributo e Salvaguardas para cumprir a missão. Se ele for bem-sucedido na tarefa, você ganha 1 Ponto de Ordem, que concede um bônus de +1 nas jogadas de ataque (comum ) e de dano, além de aumentar em 1 o número de dados de dano das suas</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"></dl><ul class=\"op-rule-highlights\"><li>A partir do 6º nível, durante um encontro, você pode optar por substituir o uso da sua Ação Poderosa para dar ordens a um aliado, que passará a ser denominado “ordenado”.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>A partir do 6º nível, durante um encontro, você pode optar por substituir o uso da sua Ação Poderosa para dar ordens a um aliado, que passará a ser denominado “ordenado”. Os comandos podem incluir ações como atacar uma criatura, deslocar-se até um ponto determinado, bloquear uma porta com escombros, entre outras.</p><p>No próximo turno do ordenado, ele recebe vantagem em jogadas de ataque (comum), Testes de Atributo e Salvaguardas para cumprir a missão. Se ele for bem-sucedido na tarefa, você ganha 1 Ponto de Ordem, que concede um bônus de +1 nas jogadas de ataque (comum) e de dano, além de aumentar em 1 o número de dados de dano das suas Técnicas de Combate.</p><p>Alternativamente, você pode optar por não receber o Ponto de Ordem e, em vez disso, recuperar 2d10 Pontos de Poder ou 5d10 Pontos de Vida do ordenado, podendo usar essa forma alternativa até 5 vezes por encontro.</p><p>Você só pode manter, ao mesmo tempo, uma quantidade de Pontos de Ordem igual ao seu Bônus de Proficiência, os quais desaparecem ao final do encontro.</p></div></details>",
       "activity": {
         "activation": "other"
       },
@@ -1026,7 +1026,7 @@ export const GUERRILHEIRO_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-guerrilheiro-1",
       "source": "OP RPG — Jogador 2.1, p.83",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação poderosa</dd></div><div><dt>Custo</dt><dd>2 PP</dd></div><div><dt>Alcance</dt><dd>Até 15 metros, Linha</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>2d10</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você pode lançar, em uma jogada de ataque (Técnicas) à distância, objetos do tamanho de uma bola de canhão ou pedras em direção a uma criatura, fazendo -os viajar em alta velocidade e cobrir grandes distâncias.</li><li>2º Grau</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você pode lançar, em uma jogada de ataque (Técnicas) à distância, objetos do tamanho de uma bola de canhão ou pedras em direção a uma criatura, fazendo -os viajar em alta velocidade e cobrir grandes distâncias. Se o objeto tiver seu próprio valor de dano, o dano resultante prevalecerá sendo o maior entre o dano causado pelo ataque e o dano do objeto. &lt;Ryusei Ken&gt;  No 6º nível , você pode usar essa Técnica como uma Técnica de 3º Grau , seu dano aumenta para 6d10 de dano Contundente, o alcance se torna 27 metros em Linha e custa 5 PP. Pontos de Poder Duração Instantâneo Alcance Até 15 metros, Linha Requisito 1 Bola de canhão, pedra ou objeto similar, Ação Poderosa Dano 2d10 de dano Contundente Ataque Combinado Possível</p><p>2º Grau</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Grau</dt><dd>1º Grau</dd></div><div><dt>Ativação</dt><dd>Ação Poderosa</dd></div><div><dt>Custo</dt><dd>2 PP</dd></div><div><dt>Alcance</dt><dd>Até 15 metros, Linha</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>2d10 Contundente</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você pode lançar, em uma jogada de ataque (Técnicas) à distância, objetos do tamanho de uma bola de canhão ou pedras em direção a uma criatura, fazendo-os viajar em alta velocidade e cobrir grandes distâncias.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você pode lançar, em uma jogada de ataque (Técnicas) à distância, objetos do tamanho de uma bola de canhão ou pedras em direção a uma criatura, fazendo-os viajar em alta velocidade e cobrir grandes distâncias. Se o objeto tiver seu próprio valor de dano, o dano resultante prevalecerá sendo o maior entre o dano causado pelo ataque e o dano do objeto.</p><p><strong>&lt;Ryusei Ken&gt;</strong> No 6º nível, você pode usar essa Técnica como uma Técnica de 3º Grau, seu dano aumenta para 6d10 de dano Contundente, o alcance se torna 27 metros em Linha e custa 5 PP.</p><p>1º Grau · 2 Pontos de Poder · Duração Instantâneo · Alcance Até 15 metros, Linha · Requisito 1 Bola de canhão, pedra ou objeto similar, Ação Poderosa · Dano 2d10 de dano Contundente · Ataque Combinado Possível.</p></div></details>",
       "grade": 1,
       "tags": [
         "style:guerrilheiro"
@@ -1040,14 +1040,15 @@ export const GUERRILHEIRO_CATALOG = [
         "damageFormula": "2d10",
         "range": "Até 15 metros, Linha",
         "duration": "Instantâneo",
-        "requirements": "1 Bola de canhão, pedra ou objeto similar, Ação Poderosa"
+        "requirements": "1 Bola de canhão, pedra ou objeto similar, Ação Poderosa",
+        "area": {
+          "shape": "none"
+        }
       },
       "rulesReviewed": true,
       "resolution": {
         "kind": "attack",
-        "saveAttribute": "constitution",
         "damageType": "bludgeoning",
-        "onSave": "none",
         "addAttributeToAttack": true,
         "addAttributeToDamage": false
       },
@@ -1063,13 +1064,14 @@ export const GUERRILHEIRO_CATALOG = [
             "damageFormula": "6d10",
             "range": "27 m, Linha",
             "duration": "Instantâneo",
-            "requirements": "1 Bola de canhão, pedra ou objeto similar, Ação Poderosa"
+            "requirements": "1 Bola de canhão, pedra ou objeto similar, Ação Poderosa",
+            "area": {
+              "shape": "none"
+            }
           },
           "resolution": {
             "kind": "attack",
-            "saveAttribute": "constitution",
             "damageType": "bludgeoning",
-            "onSave": "none",
             "addAttributeToAttack": true,
             "addAttributeToDamage": false
           }
@@ -1100,7 +1102,7 @@ export const GUERRILHEIRO_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-guerrilheiro-1",
       "source": "OP RPG — Jogador 2.1, p.84",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>other</dd></div><div><dt>Custo</dt><dd>0 PP</dd></div></dl><ul class=\"op-rule-highlights\"><li>Utilizando seus conhecimentos aguçados de batalha, você pode rapidamente formular uma estratégia para si mesmo ou aconselhar uma criatura que esteja te ouvindo e dentro do alcance da Técnica.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Utilizando seus conhecimentos aguçados de batalha, você pode rapidamente formular uma estratégia para si mesmo ou aconselhar uma criatura que esteja te ouvindo e dentro do alcance da Técnica. A criatura afetada recebe 1d4, que pode ser utilizado para aumentar sua Classe de Resistência ou o valor de uma jogada de ataque (comum), conforme o resultado do dado. Ponto de Poder Duração Até o final do seu turno ou o final do próximo turno de outra criatura Alcance Até 21 metros de você Requisito Ação Bônus ou Reação</p><p>Técnica Auxiliar</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação Bônus ou Reação</dd></div><div><dt>Custo</dt><dd>2 PP</dd></div><div><dt>Alcance</dt><dd>Até 21 metros</dd></div><div><dt>Duração</dt><dd>Até o final do seu turno ou o final do próximo turno de outra criatura</dd></div></dl><ul class=\"op-rule-highlights\"><li>Utilizando seus conhecimentos aguçados de batalha, você pode rapidamente formular uma estratégia para si mesmo ou aconselhar uma criatura que esteja te ouvindo e dentro do alcance da Técnica.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Utilizando seus conhecimentos aguçados de batalha, você pode rapidamente formular uma estratégia para si mesmo ou aconselhar uma criatura que esteja te ouvindo e dentro do alcance da Técnica. A criatura afetada recebe 1d4, que pode ser utilizado para aumentar sua Classe de Resistência ou o valor de uma jogada de ataque (comum), conforme o resultado do dado.</p><p>Técnica Auxiliar · 2 Pontos de Poder · Duração Até o final do seu turno ou o final do próximo turno de outra criatura · Alcance Até 21 metros de você · Requisito Ação Bônus ou Reação.</p></div></details>",
       "tags": [
         "style:guerrilheiro"
       ],
@@ -1110,19 +1112,43 @@ export const GUERRILHEIRO_CATALOG = [
         "attribute": "strength",
         "proficient": true,
         "powerCost": 2,
-        "range": "21 m"
+        "range": "21 m",
+        "duration": "Até o final do seu turno ou o final do próximo turno de outra criatura",
+        "requirements": "Ação Bônus ou Reação"
       },
       "rulesReviewed": true,
       "resolution": {
-        "kind": "utility",
-        "guerrilheiroSupport": "conselho"
-      }
+        "kind": "utility"
+      },
+      "variants": [
+        {
+          "id": "reacao",
+          "name": "Reação · 2 PP",
+          "activity": {
+            "activation": "reaction",
+            "attribute": "strength",
+            "proficient": true,
+            "powerCost": 2,
+            "range": "21 m",
+            "duration": "Até o final do seu turno ou o final do próximo turno de outra criatura",
+            "requirements": "Reação"
+          },
+          "resolution": {
+            "kind": "utility"
+          }
+        }
+      ]
     },
     "flags": {
       "oprpg-native": {
         "guerrilheiroReviewed": 1,
         "guerrilheiroProfiles": {
           "primary": {
+            "resolution": {
+              "guerrilheiroSupport": "conselho"
+            }
+          },
+          "reacao": {
             "resolution": {
               "guerrilheiroSupport": "conselho"
             }
@@ -1141,7 +1167,7 @@ export const GUERRILHEIRO_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-guerrilheiro-1",
       "source": "OP RPG — Jogador 2.1, p.83",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação poderosa</dd></div><div><dt>Custo</dt><dd>4 PP</dd></div><div><dt>Alcance</dt><dd>Toque</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>3d10</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você executa um golpe certeiro com uma jogada de ataque (Técnicas) devastadora contra uma criatura.</li><li>3º Grau</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você executa um golpe certeiro com uma jogada de ataque (Técnicas) devastadora contra uma criatura. O impacto empurra a criat ura, com categoria de tamanho Grande ou menor, para um espaço desocupado a até 6 metros de distância dela, caso ela não passe em uma Salvaguarda de Força. Durante o empurrão, se a criatura bater em um objeto ou estrutura com mais de 1,5 metro de raio, ela receberá 2d8 de dano extra. Pontos de Poder Duração Instantâneo Alcance Toque Requisito Ação Poderosa Dano 3d10 de dano Contundente Ataque Combinado Possível</p><p>3º Grau</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Grau</dt><dd>2º Grau</dd></div><div><dt>Ativação</dt><dd>Ação Poderosa</dd></div><div><dt>Custo</dt><dd>4 PP</dd></div><div><dt>Alcance</dt><dd>Toque</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>3d10 Contundente</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você executa um golpe certeiro com uma jogada de ataque (Técnicas) devastadora contra uma criatura.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você executa um golpe certeiro com uma jogada de ataque (Técnicas) devastadora contra uma criatura. O impacto empurra a criatura, com categoria de tamanho Grande ou menor, para um espaço desocupado a até 6 metros de distância dela, caso ela não passe em uma Salvaguarda de Força. Durante o empurrão, se a criatura bater em um objeto ou estrutura com mais de 1,5 metro de raio, ela receberá 2d8 de dano extra.</p><p>2º Grau · 4 Pontos de Poder · Duração Instantâneo · Alcance Toque · Requisito Ação Poderosa · Dano 3d10 de dano Contundente · Ataque Combinado Possível.</p></div></details>",
       "grade": 2,
       "tags": [
         "style:guerrilheiro"
@@ -1160,15 +1186,10 @@ export const GUERRILHEIRO_CATALOG = [
       "rulesReviewed": true,
       "resolution": {
         "kind": "attack",
-        "saveAttribute": "strength",
         "damageType": "bludgeoning",
-        "onSave": "none",
         "addAttributeToAttack": true,
         "addAttributeToDamage": false,
-        "secondarySaveAttribute": "strength",
-        "push": 6,
-        "pushMaximumTargetSize": "large",
-        "guerrilheiroCollision": "2d8"
+        "secondarySaveAttribute": "strength"
       }
     },
     "flags": {
@@ -1177,7 +1198,11 @@ export const GUERRILHEIRO_CATALOG = [
         "guerrilheiroProfiles": {
           "primary": {
             "resolution": {
-              "guerrilheiroCollision": "2d8"
+              "push": 6,
+              "pushMaximumTargetSize": "large",
+              "guerrilheiroCollision": "2d8",
+              "techniqueTarget": true,
+              "secondarySaveAttribute": "strength"
             }
           }
         }
@@ -1194,7 +1219,7 @@ export const GUERRILHEIRO_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-guerrilheiro-1",
       "source": "OP RPG — Jogador 2.1, p.83",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação poderosa</dd></div><div><dt>Custo</dt><dd>0 PP</dd></div><div><dt>Alcance</dt><dd>Até 6 metros de raio, Esfera</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>1d6</dd></div></dl><ul class=\"op-rule-highlights\"><li>Um golpe no chão que gera uma onda de choque de grande impacto.</li><li>4º Grau</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Um golpe no chão que gera uma onda de choque de grande impacto. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso. A área afetada por esta Técnica se torna  um terreno difícil e o dano em estruturas é dobrado. Ao realizar esta Técnica, você pode gastar 1 Ponto de Poder para adicionar 1d6 de dano, até um dano máximo total de 6d6. Ponto de Poder Duração Instantâneo Alcance Até 6 metros de raio, Esfera Requisito Ação Poderosa Dano 1d6 de dano Contundente Ataque Combinado Impossível</p><p>4º Grau</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Grau</dt><dd>3º Grau</dd></div><div><dt>Ativação</dt><dd>Ação Poderosa</dd></div><div><dt>Custo</dt><dd>1 PP (até 6 PP)</dd></div><div><dt>Alcance</dt><dd>Até 6 metros de raio, Esfera</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>1d6 Contundente (até 6d6)</dd></div></dl><ul class=\"op-rule-highlights\"><li>Um golpe no chão que gera uma onda de choque de grande impacto.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Um golpe no chão que gera uma onda de choque de grande impacto. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso. A área afetada por esta Técnica se torna um terreno difícil e o dano em estruturas é dobrado. Ao realizar esta Técnica, você pode gastar 1 Ponto de Poder para adicionar 1d6 de dano, até um dano máximo total de 6d6.</p><p>3º Grau · 1 Ponto de Poder · Duração Instantâneo · Alcance Até 6 metros de raio, Esfera · Requisito Ação Poderosa · Dano 1d6 de dano Contundente · Ataque Combinado Impossível.</p></div></details>",
       "grade": 3,
       "tags": [
         "style:guerrilheiro"
@@ -1216,9 +1241,7 @@ export const GUERRILHEIRO_CATALOG = [
         "saveAttribute": "dexterity",
         "damageType": "bludgeoning",
         "onSave": "half",
-        "addAttributeToAttack": true,
-        "addAttributeToDamage": false,
-        "structureMultiplier": 2
+        "addAttributeToDamage": false
       },
       "variants": [
         {
@@ -1239,9 +1262,7 @@ export const GUERRILHEIRO_CATALOG = [
             "saveAttribute": "dexterity",
             "damageType": "bludgeoning",
             "onSave": "half",
-            "addAttributeToAttack": true,
-            "addAttributeToDamage": false,
-            "structureMultiplier": 2
+            "addAttributeToDamage": false
           }
         },
         {
@@ -1262,9 +1283,7 @@ export const GUERRILHEIRO_CATALOG = [
             "saveAttribute": "dexterity",
             "damageType": "bludgeoning",
             "onSave": "half",
-            "addAttributeToAttack": true,
-            "addAttributeToDamage": false,
-            "structureMultiplier": 2
+            "addAttributeToDamage": false
           }
         },
         {
@@ -1285,9 +1304,7 @@ export const GUERRILHEIRO_CATALOG = [
             "saveAttribute": "dexterity",
             "damageType": "bludgeoning",
             "onSave": "half",
-            "addAttributeToAttack": true,
-            "addAttributeToDamage": false,
-            "structureMultiplier": 2
+            "addAttributeToDamage": false
           }
         },
         {
@@ -1308,9 +1325,7 @@ export const GUERRILHEIRO_CATALOG = [
             "saveAttribute": "dexterity",
             "damageType": "bludgeoning",
             "onSave": "half",
-            "addAttributeToAttack": true,
-            "addAttributeToDamage": false,
-            "structureMultiplier": 2
+            "addAttributeToDamage": false
           }
         },
         {
@@ -1331,16 +1346,46 @@ export const GUERRILHEIRO_CATALOG = [
             "saveAttribute": "dexterity",
             "damageType": "bludgeoning",
             "onSave": "half",
-            "addAttributeToAttack": true,
-            "addAttributeToDamage": false,
-            "structureMultiplier": 2
+            "addAttributeToDamage": false
           }
         }
       ]
     },
     "flags": {
       "oprpg-native": {
-        "guerrilheiroReviewed": 1
+        "guerrilheiroReviewed": 1,
+        "guerrilheiroProfiles": {
+          "primary": {
+            "resolution": {
+              "structureMultiplier": 2
+            }
+          },
+          "dados-2": {
+            "resolution": {
+              "structureMultiplier": 2
+            }
+          },
+          "dados-3": {
+            "resolution": {
+              "structureMultiplier": 2
+            }
+          },
+          "dados-4": {
+            "resolution": {
+              "structureMultiplier": 2
+            }
+          },
+          "dados-5": {
+            "resolution": {
+              "structureMultiplier": 2
+            }
+          },
+          "dados-6": {
+            "resolution": {
+              "structureMultiplier": 2
+            }
+          }
+        }
       }
     }
   },
@@ -1354,7 +1399,7 @@ export const GUERRILHEIRO_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-guerrilheiro-1",
       "source": "OP RPG — Jogador 2.1, p.84",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>other</dd></div><div><dt>Custo</dt><dd>0 PP</dd></div></dl><ul class=\"op-rule-highlights\"><li>Usando sua mente treinada e atingindo grande calma e concentração, você consegue entrar em um estado de puro foco, recebendo as seguintes características, enquanto a Técnica durar: Vantagem em suas jogadas de ataque (comum); Vantagem em Testes de Atributo em que você seja proficiente.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Usando sua mente treinada e atingindo grande calma e concentração, você consegue entrar em um estado de puro foco, recebendo as seguintes características, enquanto a Técnica durar: Vantagem em suas jogadas de ataque (comum); Vantagem em Testes de Atributo em que você seja proficiente. Pontos de Poder Duração Até 1 minuto Alcance Pessoal Requisito Ação Bônus</p><p>Técnica Auxiliar</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação Bônus</dd></div><div><dt>Custo</dt><dd>4 PP</dd></div><div><dt>Alcance</dt><dd>Pessoal</dd></div><div><dt>Duração</dt><dd>Até 1 minuto</dd></div></dl><ul class=\"op-rule-highlights\"><li>Usando sua mente treinada e atingindo grande calma e concentração, você consegue entrar em um estado de puro foco, recebendo vantagem em suas jogadas de ataque (comum) e em Testes de Atributo em que você seja proficiente.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Usando sua mente treinada e atingindo grande calma e concentração, você consegue entrar em um estado de puro foco, recebendo as seguintes características, enquanto a Técnica durar: Vantagem em suas jogadas de ataque (comum); Vantagem em Testes de Atributo em que você seja proficiente.</p><p>Técnica Auxiliar · 4 Pontos de Poder · Duração Até 1 minuto · Alcance Pessoal · Requisito Ação Bônus.</p></div></details>",
       "tags": [
         "style:guerrilheiro"
       ],
@@ -1365,12 +1410,12 @@ export const GUERRILHEIRO_CATALOG = [
         "proficient": true,
         "powerCost": 4,
         "range": "Pessoal",
-        "duration": "1 minuto"
+        "duration": "1 minuto",
+        "requirements": "Ação Bônus"
       },
       "rulesReviewed": true,
       "resolution": {
-        "kind": "utility",
-        "guerrilheiroSelf": "seiretsu"
+        "kind": "utility"
       }
     },
     "flags": {
@@ -1396,7 +1441,7 @@ export const GUERRILHEIRO_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-guerrilheiro-1",
       "source": "OP RPG — Jogador 2.1, p.83",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação poderosa</dd></div><div><dt>Custo</dt><dd>7 PP</dd></div><div><dt>Alcance</dt><dd>Até 27 metros, Linha</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>8d10</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você consegue lançar, em uma jogada de ataque (Técnicas) à distância, objetos de tamanho médio, como uma pessoa, desde que a criatura esteja sob a condição “ Agarrado”, ou até mesmo arrancar um pedaço do chão e lançá- lo em direção a uma criatura, em alta velocidade e percorrendo grandes distâncias.</li><li>Alternativamente: Você pode arremessar uma criatura voluntária ou um objeto de tamanho Médio (ou menor) para um local que esteja a até 120 metros de distância e que você possa ver.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você consegue lançar, em uma jogada de ataque (Técnicas) à distância, objetos de tamanho médio, como uma pessoa, desde que a criatura esteja sob a condição “ Agarrado”, ou até mesmo arrancar um pedaço do chão e lançá- lo em direção a uma criatura, em alta velocidade e percorrendo grandes distâncias. Se o objeto tiver seu próprio valor de dano, o dano resultante prevalecerá sendo  o maior entre o dano causado pelo ataque e o dano do objeto.</p><p><strong>Alternativamente:</strong> Você pode arremessar uma criatura voluntária ou um objeto de tamanho Médio (ou menor) para um local que esteja a até 120 metros de distância e que você possa ver. O dano causado à criatura ou ao objeto, dependendo de onde e como cair ou se ninguém o apanhar, será determinado pelo Narrador. Pontos de Poder Duração Instantâneo Alcance Até 27 metros, Linha Requisito 1 criatura agarrada, pedra grande ou objeto similar, Ação Poderosa Dano 8d10 de dano Contundente Ataque Combinado Possível</p><p>5º Grau</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Grau</dt><dd>4º Grau</dd></div><div><dt>Ativação</dt><dd>Ação Poderosa</dd></div><div><dt>Custo</dt><dd>7 PP</dd></div><div><dt>Alcance</dt><dd>Até 27 metros, Linha</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>8d10 Contundente</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você consegue lançar, em uma jogada de ataque (Técnicas) à distância, objetos de tamanho médio, como uma pessoa, desde que a criatura esteja sob a condição “Agarrado”, ou até mesmo arrancar um pedaço do chão e lançá-lo em direção a uma criatura.</li><li>Alternativamente: Você pode arremessar uma criatura voluntária ou um objeto de tamanho Médio (ou menor) para um local que esteja a até 120 metros de distância e que você possa ver.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você consegue lançar, em uma jogada de ataque (Técnicas) à distância, objetos de tamanho médio, como uma pessoa, desde que a criatura esteja sob a condição “Agarrado”, ou até mesmo arrancar um pedaço do chão e lançá-lo em direção a uma criatura, em alta velocidade e percorrendo grandes distâncias. Se o objeto tiver seu próprio valor de dano, o dano resultante prevalecerá sendo o maior entre o dano causado pelo ataque e o dano do objeto.</p><p><strong>Alternativamente:</strong> Você pode arremessar uma criatura voluntária ou um objeto de tamanho Médio (ou menor) para um local que esteja a até 120 metros de distância e que você possa ver. O dano causado à criatura ou ao objeto, dependendo de onde e como cair ou se ninguém o apanhar, será determinado pelo Narrador.</p><p>4º Grau · 7 Pontos de Poder · Duração Instantâneo · Alcance Até 27 metros, Linha · Requisito 1 criatura agarrada, pedra grande ou objeto similar, Ação Poderosa · Dano 8d10 de dano Contundente · Ataque Combinado Possível.</p></div></details>",
       "grade": 4,
       "tags": [
         "style:guerrilheiro"
@@ -1410,14 +1455,15 @@ export const GUERRILHEIRO_CATALOG = [
         "damageFormula": "8d10",
         "range": "Até 27 metros, Linha",
         "duration": "Instantâneo",
-        "requirements": "1 criatura agarrada, pedra grande ou objeto similar, Ação Poderosa"
+        "requirements": "1 criatura agarrada, pedra grande ou objeto similar, Ação Poderosa",
+        "area": {
+          "shape": "none"
+        }
       },
       "rulesReviewed": true,
       "resolution": {
         "kind": "attack",
-        "saveAttribute": "constitution",
         "damageType": "bludgeoning",
-        "onSave": "none",
         "addAttributeToAttack": true,
         "addAttributeToDamage": false
       },
@@ -1433,14 +1479,13 @@ export const GUERRILHEIRO_CATALOG = [
             "damageFormula": "",
             "range": "120 m",
             "duration": "Instantâneo",
-            "requirements": "1 criatura agarrada, pedra grande ou objeto similar, Ação Poderosa"
+            "requirements": "1 criatura voluntária ou objeto de tamanho Médio (ou menor), Ação Poderosa",
+            "area": {
+              "shape": "none"
+            }
           },
           "resolution": {
             "kind": "utility",
-            "saveAttribute": "constitution",
-            "damageType": "bludgeoning",
-            "onSave": "none",
-            "addAttributeToAttack": true,
             "addAttributeToDamage": false
           }
         }
@@ -1462,7 +1507,7 @@ export const GUERRILHEIRO_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-guerrilheiro-1",
       "source": "OP RPG — Jogador 2.1, p.84",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação poderosa</dd></div><div><dt>Custo</dt><dd>10 PP</dd></div><div><dt>Alcance</dt><dd>Toque</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>10d10</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você pode agarrar uma criatura de tamanho Grande ou menor com uma jogada de ataque (Técnicas) corpo a corpo e lançá -la ao chão com força.</li><li>6º Grau</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você pode agarrar uma criatura de tamanho Grande ou menor com uma jogada de ataque (Técnicas) corpo a corpo e lançá -la ao chão com força. Caso ela atinja uma superfície sólida capaz de ser deformada pelo impacto, uma cratera de 3 metros de raio (quando houver) é gerada no local. A criatura atingida sofre o dano da Técnica e fica fora de combate (condição “ Paralisado”) até o final do 3º turno dela, permanecendo inalcançável por qualquer efeito de outras criaturas até emergir da cratera. Pontos de Poder Duração Instantâneo Alcance Toque Requisito Estar em terra firme, Ação Poderosa Dano 10d10 de dano Contundente Ataque Combinado Impossível</p><p>6º Grau</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Grau</dt><dd>5º Grau</dd></div><div><dt>Ativação</dt><dd>Ação Poderosa</dd></div><div><dt>Custo</dt><dd>10 PP</dd></div><div><dt>Alcance</dt><dd>Toque</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>10d10 Contundente</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você pode agarrar uma criatura de tamanho Grande ou menor com uma jogada de ataque (Técnicas) corpo a corpo e lançá-la ao chão com força.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você pode agarrar uma criatura de tamanho Grande ou menor com uma jogada de ataque (Técnicas) corpo a corpo e lançá-la ao chão com força. Caso ela atinja uma superfície sólida capaz de ser deformada pelo impacto, uma cratera de 3 metros de raio (quando houver) é gerada no local. A criatura atingida sofre o dano da Técnica e fica fora de combate (condição “Paralisado”) até o final do 3º turno dela, permanecendo inalcançável por qualquer efeito de outras criaturas até emergir da cratera.</p><p>5º Grau · 10 Pontos de Poder · Duração Instantâneo · Alcance Toque · Requisito Estar em terra firme, Ação Poderosa · Dano 10d10 de dano Contundente · Ataque Combinado Impossível.</p></div></details>",
       "grade": 5,
       "tags": [
         "style:guerrilheiro"
@@ -1481,14 +1526,9 @@ export const GUERRILHEIRO_CATALOG = [
       "rulesReviewed": true,
       "resolution": {
         "kind": "attack",
-        "saveAttribute": "constitution",
         "damageType": "bludgeoning",
-        "onSave": "none",
         "addAttributeToAttack": true,
-        "addAttributeToDamage": false,
-        "status": null,
-        "guerrilheiroCrater": true,
-        "maximumTargetSize": "large"
+        "addAttributeToDamage": false
       }
     },
     "flags": {
@@ -1497,7 +1537,9 @@ export const GUERRILHEIRO_CATALOG = [
         "guerrilheiroProfiles": {
           "primary": {
             "resolution": {
-              "guerrilheiroCrater": true
+              "guerrilheiroCrater": true,
+              "maximumTargetSize": "large",
+              "techniqueTarget": true
             }
           }
         }
@@ -1514,7 +1556,7 @@ export const GUERRILHEIRO_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-guerrilheiro-1",
       "source": "OP RPG — Jogador 2.1, p.84",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>other</dd></div><div><dt>Custo</dt><dd>0 PP</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você pode emitir um comando que auxilie um grupo de 2 a 5 criaturas (incluindo você ou não) que você possa ver, que estejam te ouvindo e que estejam dentro do alcance da Técnica, a realizar uma tarefa enquanto a Técnica durar ou até que a tarefa esteja completada.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você pode emitir um comando que auxilie um grupo de 2 a 5 criaturas (incluindo você ou não) que você possa ver, que estejam te ouvindo e que estejam dentro do alcance da Técnica, a realizar uma tarefa enquanto a Técnica durar ou até que a tarefa esteja completada. Enquanto a Técnica estiver ativa, cada criatura afetada recebe 6d6, que podem ser usados um de cada vez para as seguintes finalidades: Aumentar a CR da criatura afetada, conforme o resultado do dado, ao ser alvo de uma jogada de ataque (comum ou Técnicas); Aumentar o valor de um Teste de Atributo, conforme o resultado do dado, ao tentar realizar uma tarefa relacionada ao comando; Aumentar o valor de uma Salvaguarda, conforme o valor do resultado do dado. Pontos de Poder Duração Até 1 minuto Alcance Até 21 metros de você Requisito Ação Bônus</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação Bônus</dd></div><div><dt>Custo</dt><dd>10 PP</dd></div><div><dt>Alcance</dt><dd>Até 21 metros</dd></div><div><dt>Duração</dt><dd>Até 1 minuto</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você pode emitir um comando que auxilie um grupo de 2 a 5 criaturas (incluindo você ou não) que você possa ver, que estejam te ouvindo e que estejam dentro do alcance da Técnica, a realizar uma tarefa enquanto a Técnica durar ou até que a tarefa esteja completada.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você pode emitir um comando que auxilie um grupo de 2 a 5 criaturas (incluindo você ou não) que você possa ver, que estejam te ouvindo e que estejam dentro do alcance da Técnica, a realizar uma tarefa enquanto a Técnica durar ou até que a tarefa esteja completada. Enquanto a Técnica estiver ativa, cada criatura afetada recebe 6d6, que podem ser usados um de cada vez para as seguintes finalidades: Aumentar a CR da criatura afetada, conforme o resultado do dado, ao ser alvo de uma jogada de ataque (comum ou Técnicas); Aumentar o valor de um Teste de Atributo, conforme o resultado do dado, ao tentar realizar uma tarefa relacionada ao comando; Aumentar o valor de uma Salvaguarda, conforme o valor do resultado do dado.</p><p>Técnica Auxiliar · 10 Pontos de Poder · Duração Até 1 minuto · Alcance Até 21 metros de você · Requisito Ação Bônus.</p></div></details>",
       "tags": [
         "style:guerrilheiro"
       ],
@@ -1525,12 +1567,12 @@ export const GUERRILHEIRO_CATALOG = [
         "proficient": true,
         "powerCost": 10,
         "range": "21 m",
-        "duration": "1 minuto"
+        "duration": "1 minuto",
+        "requirements": "Ação Bônus"
       },
       "rulesReviewed": true,
       "resolution": {
-        "kind": "utility",
-        "guerrilheiroSupport": "comando"
+        "kind": "utility"
       }
     },
     "flags": {
@@ -1556,7 +1598,7 @@ export const GUERRILHEIRO_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-guerrilheiro-1",
       "source": "OP RPG — Jogador 2.1, p.84",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação poderosa</dd></div><div><dt>Custo</dt><dd>12 PP</dd></div><div><dt>Alcance</dt><dd>Toque</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>9d10</dd></div></dl><ul class=\"op-rule-highlights\"><li>Uma jogada de ataque (Técnicas) corpo a corpo poderosa contra uma criatura, a pressão criada pelos golpes cria uma onda de ch oque que atinge uma esfera de 10,5 metros de raio.</li><li>7º Grau</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Uma jogada de ataque (Técnicas) corpo a corpo poderosa contra uma criatura, a pressão criada pelos golpes cria uma onda de ch oque que atinge uma esfera de 10,5 metros de raio. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo 5d6 de dano Contundente se falhar ou metade desse dano se obtiver sucesso. Pontos de Poder Duração Instantâneo Alcance Toque Requisito Ação Poderosa Dano 9d10 de dano Contundente Ataque Combinado Impossível</p><p>7º Grau</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Grau</dt><dd>6º Grau</dd></div><div><dt>Ativação</dt><dd>Ação Poderosa</dd></div><div><dt>Custo</dt><dd>12 PP</dd></div><div><dt>Alcance</dt><dd>Toque</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>9d10 Contundente</dd></div></dl><ul class=\"op-rule-highlights\"><li>Uma jogada de ataque (Técnicas) corpo a corpo poderosa contra uma criatura; a pressão criada pelos golpes cria uma onda de choque que atinge uma esfera de 10,5 metros de raio.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Uma jogada de ataque (Técnicas) corpo a corpo poderosa contra uma criatura, a pressão criada pelos golpes cria uma onda de choque que atinge uma esfera de 10,5 metros de raio. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo 5d6 de dano Contundente se falhar ou metade desse dano se obtiver sucesso.</p><p>6º Grau · 12 Pontos de Poder · Duração Instantâneo · Alcance Toque · Requisito Ação Poderosa · Dano 9d10 de dano Contundente · Ataque Combinado Impossível.</p></div></details>",
       "grade": 6,
       "tags": [
         "style:guerrilheiro"
@@ -1575,9 +1617,7 @@ export const GUERRILHEIRO_CATALOG = [
       "rulesReviewed": true,
       "resolution": {
         "kind": "attack",
-        "saveAttribute": "dexterity",
         "damageType": "bludgeoning",
-        "onSave": "half",
         "addAttributeToAttack": true,
         "addAttributeToDamage": false
       },
@@ -1586,23 +1626,23 @@ export const GUERRILHEIRO_CATALOG = [
           "id": "onda",
           "name": "Onda de choque · esfera 10,5 m",
           "activity": {
-            "activation": "powerful",
+            "activation": "other",
             "attribute": "strength",
             "proficient": true,
             "powerCost": 0,
             "damageFormula": "5d6",
             "range": "Esfera de 10,5 m",
             "duration": "Instantâneo",
-            "requirements": "Ação Poderosa"
+            "requirements": "Ação Poderosa (onda automática de Infinitum Explosion)"
           },
           "resolution": {
             "kind": "save",
             "saveAttribute": "dexterity",
             "damageType": "bludgeoning",
             "onSave": "half",
-            "addAttributeToAttack": true,
             "addAttributeToDamage": false,
-            "guerrilheiroFollowup": true
+            "countsAsTechnique": false,
+            "ignoreBudget": true
           }
         }
       ]
@@ -1630,7 +1670,7 @@ export const GUERRILHEIRO_CATALOG = [
       "origin": "official",
       "contentVersion": "2.1-guerrilheiro-1",
       "source": "OP RPG — Jogador 2.1, p.84",
-      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Ativação</dt><dd>Ação poderosa</dd></div><div><dt>Custo</dt><dd>14 PP</dd></div><div><dt>Alcance</dt><dd>Até 30 metros, Cone</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>14d6</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você executa um único soco, com capacidade de distorcer o ar e causar uma explosão inigualável.</li><li>Alternativamente: Você pode focar o impacto em uma única criatura, fazendo uma jogada de ataque (Técnicas) corpo a corpo que causa 14d10 de dano Contundente.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você executa um único soco, com capacidade de distorcer o ar e causar uma explosão inigualável. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso. A área afetad a por essa Técnica se torna um terreno difícil e o dano em estruturas é dobrado.</p><p><strong>Alternativamente:</strong> Você pode focar o impacto em uma única criatura, fazendo uma jogada de ataque (Técnicas) corpo a corpo que causa 14d10 de dano Contundente. A criatura atingida recebe a condição “Estremecido”, até o final do próximo turno dela. Pontos de Poder Duração Instantâneo Alcance Até 30 metros, Cone Requisito Ação Poderosa Dano 14d6 de dano Contundente Ataque Combinado Possível</p></div></details>",
+      "description": "<section class=\"op-rule-summary\" aria-label=\"Características principais\"><dl class=\"op-rule-facts\"><div><dt>Grau</dt><dd>7º Grau</dd></div><div><dt>Ativação</dt><dd>Ação Poderosa</dd></div><div><dt>Custo</dt><dd>14 PP</dd></div><div><dt>Alcance</dt><dd>Até 30 metros, Cone</dd></div><div><dt>Duração</dt><dd>Instantâneo</dd></div><div><dt>Dano</dt><dd>14d6 Contundente</dd></div></dl><ul class=\"op-rule-highlights\"><li>Você executa um único soco, com capacidade de distorcer o ar e causar uma explosão inigualável.</li><li>Alternativamente: Você pode focar o impacto em uma única criatura, fazendo uma jogada de ataque (Técnicas) corpo a corpo que causa 14d10 de dano Contundente.</li></ul></section><details class=\"op-rule-full\"><summary>Regra completa</summary><div class=\"op-rule-body\"><p>Você executa um único soco, com capacidade de distorcer o ar e causar uma explosão inigualável. Toda criatura dentro da área da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso. A área afetada por essa Técnica se torna um terreno difícil e o dano em estruturas é dobrado.</p><p><strong>Alternativamente:</strong> Você pode focar o impacto em uma única criatura, fazendo uma jogada de ataque (Técnicas) corpo a corpo que causa 14d10 de dano Contundente. A criatura atingida recebe a condição “Estremecido”, até o final do próximo turno dela.</p><p>7º Grau · 14 Pontos de Poder · Duração Instantâneo · Alcance Até 30 metros, Cone · Requisito Ação Poderosa · Dano 14d6 de dano Contundente · Ataque Combinado Possível.</p></div></details>",
       "grade": 7,
       "tags": [
         "style:guerrilheiro"
@@ -1652,9 +1692,7 @@ export const GUERRILHEIRO_CATALOG = [
         "saveAttribute": "dexterity",
         "damageType": "bludgeoning",
         "onSave": "half",
-        "addAttributeToAttack": true,
-        "addAttributeToDamage": false,
-        "structureMultiplier": 2
+        "addAttributeToDamage": false
       },
       "variants": [
         {
@@ -1672,21 +1710,31 @@ export const GUERRILHEIRO_CATALOG = [
           },
           "resolution": {
             "kind": "attack",
-            "saveAttribute": "dexterity",
             "damageType": "bludgeoning",
-            "onSave": "half",
             "addAttributeToAttack": true,
-            "addAttributeToDamage": false,
-            "structureMultiplier": 1,
-            "status": "shaken",
-            "statusNextTurn": true
+            "addAttributeToDamage": false
           }
         }
       ]
     },
     "flags": {
       "oprpg-native": {
-        "guerrilheiroReviewed": 1
+        "guerrilheiroReviewed": 1,
+        "guerrilheiroProfiles": {
+          "primary": {
+            "resolution": {
+              "structureMultiplier": 2
+            }
+          },
+          "focado": {
+            "resolution": {
+              "structureMultiplier": 1,
+              "status": "shaken",
+              "statusNextTurn": true,
+              "techniqueTarget": true
+            }
+          }
+        }
       }
     }
   },
@@ -1890,7 +1938,7 @@ export const GUERRILHEIRO_CATALOG = [
       "activity": {
         "activation": "passive"
       },
-      "description": "<p>Ao executar uma</p><p>Configure a melhoria em Usar com opções ou no padrão da técnica.</p>"
+      "description": "<p>Ao executar uma Técnica que exija uma Salvaguarda, você pode proteger determinadas criaturas do efeito da Técnica. Escolha um número de criaturas igual ao seu modificador de Destreza (mínimo de uma); as escolhidas não serão afetadas. Além disso, quando nenhuma criatura, ambiente, estrutura ou objeto for afetada pela execução de uma Técnica sua, você não perderá os PP.</p><p>Configure a melhoria em Usar com opções ou no padrão da técnica.</p>"
     },
     "flags": {
       "oprpg-native": {
@@ -1916,7 +1964,7 @@ export const GUERRILHEIRO_CATALOG = [
       "activity": {
         "activation": "passive"
       },
-      "description": "<p>Técnicas executadas no primeiro turno de um encontro de combate, aquelas que resultem em acertos críticos ou que reduzam uma ou mais criaturas a 0 Pontos de Vida, causam dano adicional do tipo Psíquico em todas as criaturas inimigas (que possam ver a execução da Técnica) a até 12 metros de você, equivalente à metade do dano da</p><p>Configure a melhoria em Usar com opções ou no padrão da técnica.</p>"
+      "description": "<p>Técnicas executadas no primeiro turno de um encontro de combate, aquelas que resultem em acertos críticos ou que reduzam uma ou mais criaturas a 0 Pontos de Vida, causam dano adicional do tipo Psíquico em todas as criaturas inimigas (que possam ver a execução da Técnica) a até 12 metros de você, equivalente à metade do dano da Técnica (arredondado para cima).</p><p>Configure a melhoria em Usar com opções ou no padrão da técnica.</p>"
     },
     "flags": {
       "oprpg-native": {
@@ -1942,7 +1990,7 @@ export const GUERRILHEIRO_CATALOG = [
       "activity": {
         "activation": "passive"
       },
-      "description": "<p>Ao executar uma</p><p>Configure a melhoria em Usar com opções ou no padrão da técnica.</p>"
+      "description": "<p>Ao executar uma Técnica cujo alcance não seja “Toque” ou “Pessoal”, você pode dobrar seu alcance. Além disso, a origem da Técnica e sua posição não poderão ser identificadas por outras criaturas.</p><p>Configure a melhoria em Usar com opções ou no padrão da técnica.</p>"
     },
     "flags": {
       "oprpg-native": {
@@ -1968,7 +2016,7 @@ export const GUERRILHEIRO_CATALOG = [
       "activity": {
         "activation": "passive"
       },
-      "description": "<p>Técnicas que exijam uma jogada de ataque (Técnicas) são realizadas com vantagem. Se a</p><p>Configure a melhoria em Usar com opções ou no padrão da técnica.</p>"
+      "description": "<p>Técnicas que exijam uma jogada de ataque (Técnicas) são realizadas com vantagem. Se a Técnica abranger uma área, pelo menos metade do dano será causado em todas as criaturas afetadas, mesmo que alguma delas possua características que permitam evitar totalmente o dano ao passar na Salvaguarda.</p><p>Configure a melhoria em Usar com opções ou no padrão da técnica.</p>"
     },
     "flags": {
       "oprpg-native": {
@@ -1994,7 +2042,7 @@ export const GUERRILHEIRO_CATALOG = [
       "activity": {
         "activation": "passive"
       },
-      "description": "<p>Você pode optar por causar o dano máximo em uma</p><p>Configure a melhoria em Usar com opções ou no padrão da técnica.</p>"
+      "description": "<p>Você pode optar por causar o dano máximo em uma Técnica de Combate de 4º grau ou inferior. Esse efeito pode ser usado uma vez sem penalidade; contudo, para cada vez que você o utilizar novamente antes do término de um descanso longo, receberá 1 Nível de Exaustão.</p><p>Configure a melhoria em Usar com opções ou no padrão da técnica.</p>"
     },
     "flags": {
       "oprpg-native": {
@@ -2020,7 +2068,7 @@ export const GUERRILHEIRO_CATALOG = [
       "activity": {
         "activation": "passive"
       },
-      "description": "<p>Ao realizar uma</p><p>Configure a melhoria em Usar com opções ou no padrão da técnica.</p>"
+      "description": "<p>Ao realizar uma Técnica de Combate de 3º grau ou inferior que exija “Ação Poderosa”, você pode gastar uma quantidade de Pontos de Poder igual à metade do grau da Técnica (arredondado para baixo) para, no mesmo turno, executar uma nova Técnica de Combate, desde que ela seja de pelo menos 1 grau inferior à Técnica inicial, alterando seu requisito de “Ação Poderosa” para “Ação Bônus”.</p><p>Configure a melhoria em Usar com opções ou no padrão da técnica.</p>"
     },
     "flags": {
       "oprpg-native": {
@@ -2035,7 +2083,6 @@ export const GUERRILHEIRO_CATALOG = [
     "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
     "system": {
       "identifier": "guerrilheiro-soru",
-      "grade": 2,
       "levelRequirement": 7,
       "origin": "official",
       "rulesReviewed": true,
@@ -2051,13 +2098,13 @@ export const GUERRILHEIRO_CATALOG = [
         "proficient": false,
         "powerCost": 2,
         "damageFormula": "",
-        "range": "Pessoal"
+        "range": "Pessoal",
+        "duration": "Até o início do seu próximo turno",
+        "requirements": "Ação Bônus"
       },
       "resolution": {
         "kind": "utility",
-        "guerrilheiroSelf": "soru",
-        "damageType": "bludgeoning",
-        "addAttributeToAttack": false
+        "addAttributeToDamage": false
       },
       "description": "<p>O usuário aumenta explosivamente sua velocidade ao dar uma investida. Você adiciona 6 metros ao seu deslocamento normal, até o início do seu próximo turno. O deslocamento feito usando esta habilidade não sofre reações como a característica “Ataque de Oportunidade” e a próxima jogada de ataque (comum) que você fizer recebe vantagem. 2 Pontos de Poder Duração Até o início do seu próximo turno Alcance Pessoal Requisito Ação Bônus</p><p></p>"
     },
@@ -2081,7 +2128,6 @@ export const GUERRILHEIRO_CATALOG = [
     "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
     "system": {
       "identifier": "guerrilheiro-geppo",
-      "grade": 2,
       "levelRequirement": 7,
       "origin": "official",
       "rulesReviewed": true,
@@ -2097,13 +2143,13 @@ export const GUERRILHEIRO_CATALOG = [
         "proficient": false,
         "powerCost": 2,
         "damageFormula": "",
-        "range": "Pessoal"
+        "range": "Pessoal",
+        "duration": "Até o início do seu próximo turno",
+        "requirements": "Ação Bônus"
       },
       "resolution": {
         "kind": "utility",
-        "guerrilheiroSelf": "geppo",
-        "damageType": "bludgeoning",
-        "addAttributeToAttack": false
+        "addAttributeToDamage": false
       },
       "description": "<p>Essa Técnica permite que o usuário salte no próprio ar, ganhando deslocamento de voo igual ao seu deslocamento normal, até o início do seu próximo turno, podendo cruzar grandes distâncias sem nunca tocar o chão, ou fazer ataques rápidos e aéreos. Ao receber dano, o usuário deve fazer uma Salvaguarda de Constituição CD 17 subtraído pelo seu modificador de Constituição, para não cair. 2 Pontos de Poder Duração Até o início do seu próximo turno Alcance Pessoal Requisito Ação Bônus</p><p></p>"
     },
@@ -2143,20 +2189,31 @@ export const GUERRILHEIRO_CATALOG = [
         "proficient": true,
         "powerCost": 2,
         "damageFormula": "2d10",
-        "range": "Toque"
+        "range": "Toque",
+        "duration": "Instantâneo",
+        "requirements": "Ação Poderosa"
       },
       "resolution": {
         "kind": "attack",
-        "secondarySaveAttribute": "constitution",
-        "secondaryStatus": "bleeding",
         "damageType": "piercing",
-        "addAttributeToAttack": true
+        "addAttributeToAttack": true,
+        "addAttributeToDamage": false,
+        "secondarySaveAttribute": "constitution"
       },
       "description": "<p>O usuário aplica uma grande força em seu dedo em uma jogada de ataque (Técnicas) corpo a corpo, de modo que o seu impacto em alta velocidade contra o corpo de uma criatura cause um dano semelhante ao do tiro de uma pistola. A criatura atingida deve fazer uma Salvaguarda de Constituição, caso falhe ela recebe a condição “Sangramento”. 2 Pontos de Poder Duração Instantâneo Alcance Toque Requisito Ação Poderosa Dano 2d10 de dano Perfurante Ataque Combinado Impossível</p><p></p>"
     },
     "flags": {
       "oprpg-native": {
-        "guerrilheiroReviewed": 1
+        "guerrilheiroReviewed": 1,
+        "guerrilheiroProfiles": {
+          "primary": {
+            "resolution": {
+              "secondaryStatus": "bleeding",
+              "secondarySaveAttribute": "constitution",
+              "techniqueTarget": true
+            }
+          }
+        }
       }
     }
   },
@@ -2183,21 +2240,29 @@ export const GUERRILHEIRO_CATALOG = [
         "proficient": true,
         "powerCost": 4,
         "damageFormula": "3d6",
-        "range": "15 m, Cone"
+        "range": "15 m, Cone",
+        "duration": "Instantâneo",
+        "requirements": "Ação Poderosa"
       },
       "resolution": {
         "kind": "save",
         "saveAttribute": "dexterity",
         "onSave": "half",
-        "structureMultiplier": 2,
         "damageType": "slashing",
-        "addAttributeToAttack": true
+        "addAttributeToDamage": false
       },
-      "description": "<p>O usuário chuta o ar que forma uma lâmina de ar que corta tudo que atinge. Toda criatura dentro do alcance da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso. O dano causado por esta</p><p></p>"
+      "description": "<p>O usuário chuta o ar que forma uma lâmina de ar que corta tudo que atinge. Toda criatura dentro do alcance da Técnica deve fazer uma Salvaguarda de Destreza. Sofrendo todo o dano se falhar ou metade desse dano se obtiver sucesso. O dano causado por esta Técnica é dobrado em estruturas.</p><p>2º Grau · 4 Pontos de Poder · Duração Instantâneo · Alcance Até 15 metros, Cone · Requisito Ação Poderosa · Dano 3d6 de dano Cortante.</p>"
     },
     "flags": {
       "oprpg-native": {
-        "guerrilheiroReviewed": 1
+        "guerrilheiroReviewed": 1,
+        "guerrilheiroProfiles": {
+          "primary": {
+            "resolution": {
+              "structureMultiplier": 2
+            }
+          }
+        }
       }
     }
   },
@@ -2208,7 +2273,6 @@ export const GUERRILHEIRO_CATALOG = [
     "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
     "system": {
       "identifier": "guerrilheiro-tekkai",
-      "grade": 2,
       "levelRequirement": 7,
       "origin": "official",
       "rulesReviewed": true,
@@ -2224,13 +2288,13 @@ export const GUERRILHEIRO_CATALOG = [
         "proficient": false,
         "powerCost": 2,
         "damageFormula": "",
-        "range": "Pessoal"
+        "range": "Pessoal",
+        "duration": "Até o início do seu próximo turno",
+        "requirements": "Reação"
       },
       "resolution": {
         "kind": "utility",
-        "guerrilheiroManual": "PVT automáticos contra dano Contundente, Cortante e Perfurante.",
-        "damageType": "bludgeoning",
-        "addAttributeToAttack": false
+        "addAttributeToDamage": false
       },
       "description": "<p>O usuário enrijece os músculos do corpo por um curto período de tempo. Quando o “Tekkai” for usado, o usuário terá seu deslocamento reduzido a 0, até o final do seu próximo turno. Você consegue endurecer o seu corpo para se proteger de danos Contundentes, Cortantes ou Perfurantes com 6d10 Pontos de Vida Temporários, que são reduzidos a cada ataque. A proteção acaba quando os danos ultrapassarem o resultado dos dados ou no início do seu próximo turno. 2 Pontos de Poder Duração Até o início do seu próximo turno Alcance Pessoal Requisito Reação</p><p>PVT automáticos contra dano Contundente, Cortante e Perfurante.</p>"
     },
@@ -2254,7 +2318,6 @@ export const GUERRILHEIRO_CATALOG = [
     "img": "icons/skills/melee/weapons-crossed-swords-purple.webp",
     "system": {
       "identifier": "guerrilheiro-kamie",
-      "grade": 2,
       "levelRequirement": 7,
       "origin": "official",
       "rulesReviewed": true,
@@ -2269,25 +2332,23 @@ export const GUERRILHEIRO_CATALOG = [
         "attribute": "strength",
         "proficient": false,
         "powerCost": 4,
-        "damageFormula": "1d20 + @prof",
-        "range": "Pessoal"
+        "damageFormula": "",
+        "range": "Pessoal",
+        "duration": "Até o início do seu próximo turno",
+        "requirements": "Reação"
       },
       "resolution": {
         "kind": "utility",
-        "guerrilheiroManual": "Compare o resultado ao d20 recebido. Dano encerra Kamie; o Narrador resolve a esquiva.",
-        "damageType": "bludgeoning",
-        "addAttributeToAttack": false
+        "addAttributeToDamage": false
       },
-      "description": "<p>Esta Técnica consiste em relaxar completamente o corpo, tornando-o leve e flexível, o que permite ao usuário escapar com agilidade dos golpes inimigos. Usando uma reação, até o início do seu próximo turno, sempre que for alvo de uma jogada de ataque (comum), você pode rolar 1d20 e adicionar seu Bônus de Proficiência ao resultado. Se o valor final for maior do que o número rolado no dado do ataque contra você, o golpe é esquivado com sucesso, e você não sofre nenhum dano. Caso você sofra qualquer dano, a Técnica se encerra imediatamente. 4 Pontos de Poder Duração Até o início do seu próximo turno Alcance Pessoal Requisito Reação</p><p>Compare o resultado ao d20 recebido. Dano encerra Kamie; o Narrador resolve a esquiva.</p>"
+      "description": "<p>Esta Técnica consiste em relaxar completamente o corpo, tornando-o leve e flexível, o que permite ao usuário escapar com agilidade dos golpes inimigos. Usando uma reação, até o início do seu próximo turno, sempre que for alvo de uma jogada de ataque (comum), você pode rolar 1d20 e adicionar seu Bônus de Proficiência ao resultado. Se o valor final for maior do que o número rolado no dado do ataque contra você, o golpe é esquivado com sucesso, e você não sofre nenhum dano. Caso você sofra qualquer dano, a Técnica se encerra imediatamente.</p><p>4 Pontos de Poder · Duração Até o início do seu próximo turno · Alcance Pessoal · Requisito Reação · Esquiva automática integrada ao fluxo de ataque e encerramento automático ao sofrer dano.</p>"
     },
     "flags": {
       "oprpg-native": {
         "guerrilheiroReviewed": 1,
         "guerrilheiroProfiles": {
           "primary": {
-            "resolution": {
-              "guerrilheiroManual": "Compare o resultado ao d20 recebido. Dano encerra Kamie; o Narrador resolve a esquiva."
-            }
+            "resolution": {}
           }
         }
       }

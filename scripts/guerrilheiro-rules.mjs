@@ -57,14 +57,49 @@ export function guerrilheiroItemRules(system){
 }
 export function guerrilheiroActivity(item,activity,resolution){
  const actor=item.actor,level=guerrilheiroLevel(actor?.system),components=[];if(!level)return {activity,resolution,components};
- const own=item.flags?.['oprpg-native']?.guerrilheiroReviewed,profile=item.flags?.['oprpg-native']?.guerrilheiroProfiles?.[activity.blacklegVariant??'primary'];
+ const own=item.flags?.['oprpg-native']?.guerrilheiroReviewed,variant=activity.blacklegVariant??'primary',profile=item.flags?.['oprpg-native']?.guerrilheiroProfiles?.[variant];
  if(own){
   const attribute=guerrilheiroPrimary(actor.system);
   activity={...activity,...profile?.activity,attribute};
   resolution={...resolution,...profile?.resolution};
   resolution.saveDC??=8+actor.system.proficiency.bonus+actor.system.attributes[attribute].modifier;
+  const id=item.system.identifier;
+  if(id==='great-impact'){
+   resolution.techniqueTarget=true;
+   resolution.secondarySaveAttribute??='strength';
+   resolution.push??=6;
+   resolution.pushMaximumTargetSize??='large';
+   resolution.guerrilheiroCollision??='2d8';
+  }
+  if(id==='blue-hole'){
+   resolution.techniqueTarget=true;
+   resolution.guerrilheiroCrater=true;
+   resolution.maximumTargetSize??='large';
+  }
+  if(id==='galaxy-impact'){
+   if(variant==='focado'){
+    resolution.techniqueTarget=true;
+    resolution.status??='shaken';
+    resolution.statusNextTurn??=true;
+    resolution.structureMultiplier=1;
+   }else{
+    resolution.structureMultiplier??=2;
+   }
+  }
+  if(['galaxy-divide','guerrilheiro-rankyaku'].includes(id))resolution.structureMultiplier??=2;
+  if(id==='guerrilheiro-shigan'){
+   resolution.techniqueTarget=true;
+   resolution.secondarySaveAttribute??='constitution';
+   resolution.secondaryStatus??='bleeding';
+  }
+  if(id==='infinitum-explosion'&&variant==='onda'){
+   activity.activation='other';
+   resolution.countsAsTechnique=false;
+   resolution.ignoreBudget=true;
+   resolution.guerrilheiroFollowup=true;
+  }
   // Genkotsu Meteor, Ryusei Ken e Killer Bowling lançam contra uma criatura.
-  if(['genkotsu-meteor','killer-bowling'].includes(item.system.identifier)&&resolution.kind==='attack'&&(!activity.area?.shape||activity.area.shape==='auto')){
+  if(['genkotsu-meteor','killer-bowling'].includes(id)&&resolution.kind==='attack'&&(!activity.area?.shape||activity.area.shape==='auto')){
    activity.area={...activity.area,shape:'none'};
   }
  }

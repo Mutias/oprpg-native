@@ -1,7 +1,7 @@
 import {hasIndividuality} from './individuality-rules.mjs';
 import {classParameter} from './class-effects.mjs';
 import {actorCommand,healInside} from './services.mjs';
-import {isTekkai,rokushikiLevel,rokushikiItem,rokushikiLearned,rokushikiPrimary,rokushikiSpecializations,rokushikiFreeCore,rokushikiEffect,rokushikiDC} from './rokushiki-rules.mjs';
+import {isTekkai,isKamie,rokushikiLevel,rokushikiItem,rokushikiLearned,rokushikiPrimary,rokushikiSpecializations,rokushikiFreeCore,rokushikiEffect,rokushikiDC} from './rokushiki-rules.mjs';
 import {activationPlan,combatContext} from './combat-rules.mjs';
 import {timedBoundary} from './lifecycle.mjs';
 import {deliverActivityCard} from './activity-chat.mjs';
@@ -78,7 +78,7 @@ export async function rokushikiActivityEffect(item,operation){
  if(item.type==='weapon'){
   const soru=rokushikiEffect(actor,'soru');if(soru)await soru.update({'flags.oprpg-native.rokushiki.attackUsed':true});
  }
- if(!rokushikiItem(item)&&!isTekkai(item))return;
+ if(!rokushikiItem(item)&&!isTekkai(item)&&!isKamie(item))return;
  const variant=operation.activity.rokushikiVariant??'primary',start=timedBoundary(game.combat,actor,{point:'start'});
  if(id==='soru'||id==='kamisori'){
   const specialized=!operation.resolution.rokushikiNative&&rokushikiSpecializations(actor.system).includes('soru');
@@ -88,7 +88,7 @@ export async function rokushikiActivityEffect(item,operation){
   const moon=core==='geppo'&&!operation.resolution.rokushikiNative&&rokushikiSpecializations(actor.system).includes('geppo');
   await replaceEffectInside(actor,'geppo',rokushikiEffectData(actor,'geppo',{name:moon?'Geppo: Moon · voo':'Geppo · voo',seconds:moon?300:6,boundary:moon?null:start,moon}));
  }
- if(id==='kamie')await replaceEffectInside(actor,'kamie',rokushikiEffectData(actor,'kamie',{name:variant==='slime'?'Kamie: Slime':'Kamie',boundary:variant==='slime'?timedBoundary(game.combat,actor,{point:'end',next:false}):start}));
+ if(isKamie(item))await replaceEffectInside(actor,'kamie',rokushikiEffectData(actor,'kamie',{name:variant==='slime'?'Kamie: Slime':item.name,boundary:variant==='slime'?timedBoundary(game.combat,actor,{point:'end',next:false}):start}));
  if(isTekkai(item)){
   const existing=actor.system.vitality.temporary,keep=operation.resolution.rokushikiTemporaryChoice==='keep'&&existing>0;
   if(!keep){

@@ -82,7 +82,8 @@ export function swordsmanActivity(item,activity,resolution,{apogeeRange='double'
   }
   if(swordTechnique(item,activity)){
     const wielded=swordsmanWielded(actor),selected=wielded.find(entry=>entry.item.id===activity.swordsmanWeaponId)?.item??(wielded.length===1?wielded[0].item:null);
-    const gentle=selected&&swordsmanGrip(actor,selected,'gentle'),strong=selected&&swordsmanGrip(actor,selected,'strong');
+    const gentle=selected?swordsmanGrip(actor,selected,'gentle'):wielded.length>0&&wielded.every(entry=>swordsmanGrip(actor,entry.item,'gentle'));
+    const strong=selected?swordsmanGrip(actor,selected,'strong'):wielded.length>0&&wielded.every(entry=>swordsmanGrip(actor,entry.item,'strong'));
     if(resolution.swordsmanShield==='kiri'){const kokuto=Boolean(swordsmanKokuto(actor));resolution.swordsmanProtectionRange=swordsmanRange('Cone de 12 metros atrás do usuário',{strong,kokuto});resolution.swordsmanReflectionRange=resolution.swordsmanDeflect?'Somente atacante original, visível a até 9 m':swordsmanRange('Cone de 6 metros à frente',{strong,kokuto});}
     if(gentle)resolution.ignoreResistanceTypes=['slashing','piercing'];
     if(strong)activity.range=swordsmanRange(activity.range,{strong:true});
@@ -90,7 +91,7 @@ export function swordsmanActivity(item,activity,resolution,{apogeeRange='double'
     if(swordsmanAura(actor,'gaviao')&&item.type==='technique'&&resolution.kind==='attack'){const hawk=classParameter(actor,SWORDSMAN,'aura-gaviao','attack',3);resolution.swordsmanAttackBonus=(resolution.swordsmanAttackBonus??0)+hawk;resolution.swordsmanAttackSources=[...(resolution.swordsmanAttackSources??[]),...(hawk?[{label:'Aura do Gavião',value:hawk}]:[])];}
     if(swordsmanAura(actor,'gorila')&&item.type==='technique')resolution.swordsmanMinimumHalf=true;
     if(swordsmanKokuto(actor)){activity.range=swordsmanRange(activity.range,{kokuto:true});if(resolution.kind==='save'&&resolution.onSave==='half')resolution.saveDisadvantage=true;}
-    if(swordsmanEffect(actor,'demon')&&['slashing','piercing'].includes(resolution.damageType)){resolution.swordsmanAdvantage=true;resolution.swordsmanDemonSave=!resolution.saveDisadvantage;resolution.saveDisadvantage=true;}
+    if(['attack','save'].includes(resolution.kind)&&swordsmanEffect(actor,'demon')&&['slashing','piercing'].includes(resolution.damageType)){resolution.swordsmanAdvantage=true;resolution.swordsmanDemonSave=!resolution.saveDisadvantage;resolution.saveDisadvantage=true;}
     const boosted=stolenSwordTechnique(item)||(swordsmanState(actor).preparedTechniques??[]).includes(item.id);
     if(level>=10&&boosted&&activity.damageFormula){activity.damageFormula=swordsmanAddDice(activity.damageFormula,1);resolution.swordsmanBoostedSource=stolenSwordTechnique(item)?'Técnica Roubada (+1 dado)':'Técnica Preparada (+1 dado)';}
     activity.swordsmanBoosted=Boolean(level>=10&&boosted);

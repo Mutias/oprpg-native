@@ -24,7 +24,7 @@ export function swordTechniqueModFields(item,selected=null,options={}){
  const demonFormCovers=demonActive&&['slashing','piercing'].includes(resolution.damageType);
  const highlight=[];
  if(level>=14&&canDemonic){
-  highlight.push(check('demonic','Aura Demoníaca pontual (+2 PP) · vantagem no ataque e desvantagem na salvaguarda',Boolean(saved.demonic)));
+  highlight.push(check('demonic',demonFormCovers?'Aura Demoníaca pontual (+2 PP) · já concedida pela forma ativa':'Aura Demoníaca pontual (+2 PP) · vantagem no ataque e desvantagem na salvaguarda',!demonFormCovers&&Boolean(saved.demonic),demonFormCovers));
   if(demonActive)highlight.push(`<p class="op-tech-mod-note op-tech-mod-badge">${demonFormCovers?'Forma Aura Demoníaca ativa · vantagem no ataque e desvantagem na salvaguarda já concedidas sem custo extra.':'Forma Aura Demoníaca ativa (+1d10; em dano não Cortante/Perfurante, marque acima para aplicar vantagem/desvantagem por +2 PP).'}</p>`);
  }else if(demonActive){
   highlight.push('<p class="op-tech-mod-note op-tech-mod-badge">Forma Aura Demoníaca ativa.</p>');
@@ -85,7 +85,7 @@ export function swordActivityFields(item,selected,options={}){
  if(technique&&item.type==='technique'&&['attack','save'].includes(selected.resolution.kind)){
   if(level>=10&&!stolenSwordTechnique(item))fields+=check('extraDice',`Adicionar ${Math.floor(actor.system.proficiency.bonus/2)} dados próprios · 3 usos por descanso longo`);
   if(swordsmanAura(actor,'dragao')&&(selected.activity.swordsmanGrade??item.system.grade)<=4)fields+=check('dragon',`Dragão · dano máximo; ${(state.dragonUses??0)===0?1:2} nível(is) de exaustão`);
-  if(level>=14)fields+=check('demonic','Aura Demoníaca pontual · +2 PP, vantagem no ataque e desvantagem na salvaguarda');
+  if(level>=14){const demonFormCovers=Boolean(swordsmanEffect(actor,'demon'))&&['slashing','piercing'].includes(selected.resolution.damageType);fields+=check('demonic',demonFormCovers?'Aura Demoníaca pontual (+2 PP) · já concedida pela forma ativa':'Aura Demoníaca pontual · +2 PP, vantagem no ataque e desvantagem na salvaguarda',false,demonFormCovers);}
   if(stolenSwordTechnique(item)&&selected.activity.activation==='powerful')fields+=check('swift','Executar como ação bônus · 1 uso por descanso longo');
  }
  if((common||technique)&&swordsmanAura(actor,'leao')&&['attack','save'].includes(selected.resolution.kind))fields+=check('lion','Aura do Rei · converter dano para Psíquico; 3 usos por descanso longo.')+'<label>Conversão de Leão<select name="sword-lionMode"><option value="all">Todo o dano</option><option value="partial">Parte do dano · informar parcela ao aplicar</option></select></label>';

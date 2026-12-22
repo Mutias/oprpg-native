@@ -84,10 +84,10 @@ export async function performKarate(actor,action,options={}){
       const previous=actor.getFlag('oprpg-native','lastActivity');item=actor.items.find(item=>item.system.identifier==='samegawara-seiken'&&karateItem(item));
       if(!item||previous?.itemUUID!==item.uuid||previous.epoch!==epoch||!previous.attack||!Number.isInteger(options.damage)||options.damage<0)throw new Error('Execute Samegawara neste turno e informe o dano já rolado.');
       const target=[...(game.user?.targets??[])].find(token=>token.actor?.uuid===previous.targetActorUUID)?.actor;
-      if(!(previous.attack.hit===true||previous.attack.hit==null&&target&&previous.attack.natural!==1&&previous.attack.total>=target.system.defense.rating))throw new Error('Samegawara exige que o ataque original tenha acertado. Confira o alvo original.');
+      if(previous.attack.hit===false||(previous.attack.hit==null&&target&&!(previous.attack.natural!==1&&previous.attack.total>=target.system.defense.rating)))throw new Error('Samegawara exige que o ataque original tenha acertado. Confira o alvo original.');
       if(state.secondaryRequest===previous.requestId)throw new Error('A onda deste Samegawara já foi registrada.');
       state.secondaryRequest=previous.requestId;
-      operation={activity:{attribute:previous?.activity?.attribute??'strength',damageFormula:String(options.damage),range:'Outro inimigo em linha a até 9 m'},resolution:{kind:'save',damageType:previous?.resolution?.damageType??'bludgeoning',saveAttribute:'dexterity',saveDC:karateFeatureDC(actor),onSave:'half',saveDisadvantage:previous?.resolution?.saveDisadvantage},karate:{secondary:true,primaryTargetUUID:previous.targetActorUUID}};
+      operation={activity:{attribute:previous?.activity?.attribute??'strength',damageFormula:String(options.damage),range:'Outro inimigo em linha a até 9 m',area:{shape:'none'}},resolution:{kind:'save',damageType:previous?.resolution?.damageType??'bludgeoning',saveAttribute:'dexterity',saveDC:karateFeatureDC(actor),onSave:'half',saveDisadvantage:previous?.resolution?.saveDisadvantage,techniqueTarget:true},karate:{secondary:true,primaryTargetUUID:previous.targetActorUUID}};
     }else if(action==='wave'){
       item=featureItem(actor,'umidaiko',10);const previous=karateFollowupAttack(actor.getFlag('oprpg-native','lastUnarmedActivity'),epoch);
       if(!previous||!previous.targetActorUUID)throw new Error('Marque o alvo e acerte o ataque comum desarmado cujo resultado será reutilizado.');

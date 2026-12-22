@@ -394,8 +394,7 @@ export const BLACKLEG_CATALOG = [
         "damageType": "bludgeoning",
         "addAttributeToAttack": true,
         "addAttributeToDamage": false,
-        "saveAttribute": "dexterity",
-        "onSave": "half"
+        "saveAttribute": "constitution"
       },
       "variants": [
         {
@@ -416,8 +415,7 @@ export const BLACKLEG_CATALOG = [
             "damageType": "bludgeoning",
             "addAttributeToAttack": true,
             "addAttributeToDamage": false,
-            "saveAttribute": "dexterity",
-            "onSave": "half"
+            "saveAttribute": "constitution"
           }
         }
       ]
@@ -433,13 +431,15 @@ export const BLACKLEG_CATALOG = [
             },
             "resolution": {
               "secondarySaveAttribute": "constitution",
-              "blacklegNextDisadvantage": true
+              "blacklegNextDisadvantage": true,
+              "techniqueTarget": true
             }
           },
           "primary": {
             "resolution": {
               "secondarySaveAttribute": "constitution",
-              "blacklegNextDisadvantage": true
+              "blacklegNextDisadvantage": true,
+              "techniqueTarget": true
             }
           }
         }
@@ -476,7 +476,6 @@ export const BLACKLEG_CATALOG = [
       "resolution": {
         "kind": "save",
         "damageType": "bludgeoning",
-        "addAttributeToAttack": true,
         "addAttributeToDamage": false,
         "saveAttribute": "dexterity",
         "onSave": "half"
@@ -523,7 +522,6 @@ export const BLACKLEG_CATALOG = [
       "resolution": {
         "kind": "save",
         "damageType": "bludgeoning",
-        "addAttributeToAttack": true,
         "addAttributeToDamage": false,
         "saveAttribute": "dexterity",
         "onSave": "half"
@@ -571,9 +569,7 @@ export const BLACKLEG_CATALOG = [
         "kind": "attack",
         "damageType": "bludgeoning",
         "addAttributeToAttack": true,
-        "addAttributeToDamage": false,
-        "saveAttribute": "dexterity",
-        "onSave": "half"
+        "addAttributeToDamage": false
       }
     },
     "flags": {
@@ -584,7 +580,8 @@ export const BLACKLEG_CATALOG = [
             "resolution": {
               "secondarySaveAttribute": "constitution",
               "secondaryStatus": "stunned",
-              "statusNextTurn": true
+              "statusNextTurn": true,
+              "techniqueTarget": true
             }
           }
         }
@@ -621,7 +618,6 @@ export const BLACKLEG_CATALOG = [
       "resolution": {
         "kind": "save",
         "damageType": "bludgeoning",
-        "addAttributeToAttack": true,
         "addAttributeToDamage": false,
         "saveAttribute": "dexterity",
         "onSave": "half"
@@ -632,7 +628,9 @@ export const BLACKLEG_CATALOG = [
         "blacklegReviewed": 1,
         "blacklegProfiles": {
           "primary": {
-            "resolution": {}
+            "resolution": {
+              "techniqueTarget": true
+            }
           }
         }
       }
@@ -668,7 +666,6 @@ export const BLACKLEG_CATALOG = [
       "resolution": {
         "kind": "save",
         "damageType": "bludgeoning",
-        "addAttributeToAttack": true,
         "addAttributeToDamage": false,
         "saveAttribute": "dexterity",
         "onSave": "half"
@@ -716,9 +713,7 @@ export const BLACKLEG_CATALOG = [
         "kind": "attack",
         "damageType": "bludgeoning",
         "addAttributeToAttack": true,
-        "addAttributeToDamage": false,
-        "saveAttribute": "dexterity",
-        "onSave": "half"
+        "addAttributeToDamage": false
       }
     },
     "flags": {
@@ -726,7 +721,9 @@ export const BLACKLEG_CATALOG = [
         "blacklegReviewed": 1,
         "blacklegProfiles": {
           "primary": {
-            "resolution": {}
+            "resolution": {
+              "techniqueTarget": true
+            }
           }
         }
       }
@@ -772,7 +769,8 @@ export const BLACKLEG_CATALOG = [
               "push": 9,
               "pushMaximumTargetSize": "large",
               "blacklegCollision": "3d8",
-              "blacklegFollowup": true
+              "blacklegFollowup": true,
+              "techniqueTarget": true
             }
           }
         }
@@ -834,7 +832,7 @@ export const BLACKLEG_CATALOG = [
         "style:black-leg"
       ],
       "levelRequirement": 12,
-      "description": "<p>Você desaparece ao se mover em alta velocidade, executando golpes contra todos os inimigos à sua frente. Ao término da Técnica, escolha qualquer espaço desocupado dentro da área para permanecer. Todas as criaturas dentro da área da Técnica devem realizar uma Salvaguarda de Destreza. Em caso de falha, sofrem todo o dano da Técnica ou, em caso de sucesso, metade desse dano. 9 Pontos de Poder Duração Instantâneo Alcance Até 27 metros, Cone Requisito Ação Poderosa Dano 12d6 de dano Contundente Ataque Combinado Possível 7º Grau BEEF BURST Você executa uma jogada de ataque (Técnicas) corpo a corpo desarmado obliteradora contra uma criatura. Ao acertar o alvo, verifique seus Pontos de Vida antes de aplicar o dano desta Técnica. Se ele estiver com 150 Pontos de Vida ou menos nesse momento, tamb ém será arremessado por quilômetros ao céu, para uma distância fora da vista. 14 Pontos de Poder Duração Instantâneo Alcance Toque Requisito Ação Poderosa Dano 14d10 de dano Contundente Ataque Combinado Impossível TÉCNICAS AUXILIARES Técnica Auxiliar ANTI-MANNER KICK COURSE Ao executar uma jogada de ataque (comum ou Técnicas) corpo a corpo desarmado você aumenta seu impacto, empurrando a criatura, com categoria de tamanho Grande ou menor, para um espaço desocupado a até 9 metros de distância dela, caso ela não passe em uma Salvaguarda de Força. Durante o empurrão, se a criatura bater em um objeto ou estrutura com mais de 1,5 metro de raio, ela receberá 3d8 de dano Contundente. 2 Pontos de Poder Duração Instantâneo Alcance Toque Requisito Ação Bônus Técnica Auxiliar PARRY SHOT Ao receber uma jogada de ataque (comum ou Técnicas) ou tiver que fazer uma Salvaguarda de Força ou Destreza, você pode usar sua força e reflexo para proteger o seu corpo e reduzir 8d8 do dano. Caso esta Técnica reduza a 0 o dano que você sofreria, você pode realizar imediatamente uma jogada de ataque (comum) corpo a corpo desarmado contra a criatura responsável pelo ataque ou efeito, desde que ela esteja ao seu alcance. Você pode gastar 1 Ponto de Poder para adicionar 2d8 à redução de dano, até um total de 20d8. 3 Pontos de Poder Duração Instantâneo Alcance Pessoal Requisito Reação Técnica Auxiliar STRIKE Ao executar uma técnica que possua o tipo de dano ‘‘Contundente’’, você pode intensificar a força do golpe e aumentar seu poder em 5 dados de dano. 4 Pontos de Poder Duração Instantâneo Alcance Pessoal Requisito Ação Bônus</p>",
+      "description": "<p>Ao executar uma técnica que possua o tipo de dano “Contundente”, você pode intensificar a força do golpe e aumentar seu poder em 5 dados de dano. 4 Pontos de Poder · Duração Instantâneo · Alcance Pessoal · Requisito Ação Bônus</p>",
       "rulesReviewed": true,
       "activity": {
         "activation": "bonus",

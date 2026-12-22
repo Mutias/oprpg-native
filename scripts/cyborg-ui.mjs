@@ -47,3 +47,36 @@ export function cyborgActivityFields(item){
  if(item.type==='technique'&&cyborgState(actor).protocols?.includes('efficiency'))fields+='<label class="op-checkbox"><input type="checkbox" name="cyborgFreePower"> Eficiência · este uso não custa PP</label>';
  return fields?'<fieldset class="op-choice"><legend>Ciborgue</legend>'+fields+'</fieldset>':'';
 }
+const fieldOf=(fields,name)=>fields?.namedItem?.(name)??fields?.[name]??null;
+const hasAssimilatedWeapon=actor=>Boolean(actor?.items?.some?.(entry=>entry.flags?.['oprpg-native']?.cyborgAssimilated));
+export function hasCyborgTechniqueModifications(item,_selected=null){
+ const actor=item?.actor,level=cyborgLevel(actor?.system);
+ if(!actor||!level||item?.type!=='technique')return false;
+ const canAssimilate=level>=6&&hasAssimilatedWeapon(actor);
+ const canEfficiency=Boolean(cyborgState(actor).protocols?.includes('efficiency'));
+ return canAssimilate||canEfficiency;
+}
+export function cyborgTechniqueModFields(item,selected=null,options={}){
+ if(!hasCyborgTechniqueModifications(item,selected))return '';
+ const actor=item.actor,level=cyborgLevel(actor.system),saved=options?.cyborg??{};
+ const parts=[];
+ if(level>=6&&hasAssimilatedWeapon(actor)){
+  parts.push(`<label class="op-checkbox"><input type="checkbox" name="cyborgAssimilated"${saved.assimilated?' checked':''}> Executar com Arma Assimilada · +Proficiência ao acerto, sem munição</label>`);
+  parts.push(`<label class="op-checkbox"><input type="checkbox" name="cyborgWisdom"${saved.wisdom?' checked':''}> Arma Assimilada · usar Sabedoria no acerto (CD mantém o primário)</label>`);
+ }
+ if(cyborgState(actor).protocols?.includes('efficiency')){
+  parts.push(`<label class="op-checkbox"><input type="checkbox" name="cyborgFreePower"${saved.freePower?' checked':''}> Eficiência · este uso não custa PP</label>`);
+ }
+ return parts.length?`<fieldset class="op-choice op-tech-mod-group" data-op-tech-mod="cyborg"><legend>Ciborgue</legend>${parts.join('')}</fieldset>`:'';
+}
+export function readCyborgTechniqueMod(fields,fallback={}){
+ const a=fieldOf(fields,'cyborgAssimilated');
+ const w=fieldOf(fields,'cyborgWisdom');
+ const f=fieldOf(fields,'cyborgFreePower');
+ return {
+  ...fallback,
+  assimilated:a?Boolean(a.checked):Boolean(fallback?.assimilated),
+  wisdom:w?Boolean(w.checked):Boolean(fallback?.wisdom),
+  freePower:f?Boolean(f.checked):Boolean(fallback?.freePower)
+ };
+}

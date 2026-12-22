@@ -59,6 +59,7 @@ export function movementSpeeds(system,items=[],statuses=[]){
     speed+=applicable.filter(rule=>rule.kind==='movementBonus'&&(!rule.key&&mode==='distance'||rule.key===mode)).reduce((sum,rule)=>sum+rule.value,0);
     speed*=Math.max(1,...applicable.filter(rule=>rule.kind==='movementMultiplier'&&(!rule.key&&mode==='distance'||rule.key===mode)).map(rule=>rule.value));
     const expertise=system.parent?.getFlag?.('oprpg-native','expertise');if(expertise?.kind==='movement')speed+=6;
+    if(mode==='distance'&&swordsmanAura(system.parent,'cavalo'))speed=Math.max(speed,15);
     if(mode==='distance')speed+=swordsmanEffect(system.parent,'sonson')?.flags['oprpg-native'].swordsman.meters??0;
     result[mode]=movementFromConditions(Math.max(0,speed-1.5*(mode==='distance'&&swordsmanAura(system.parent,'cavalo')?0:swordsmanExhaustion(system))),conditionSet(masteryStatuses(system.parent,statuses),{...system.vitality,dead:system.vitalityState?.dead}));
     if(expertise?.kind==='slowHalf')result[mode]/=2;

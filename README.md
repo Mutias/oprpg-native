@@ -46,6 +46,7 @@ A importação usa o atributo principal configurado na ficha para a jogada de at
 - Correções em 22 técnicas e ampliação da automação em outras 37.
 - Tekkai do Rokushiki e do Treinamento Secreto do Guerrilheiro concedem PVT na ficha.
 - Auditoria de 164 técnicas e auxiliares em 268 atividades, com 536 execuções controladas no Foundry VTT V14.
+- **Hotfix 1.3.1:** auditoria e correção de técnicas, regras de combate, automações de área/alvo, ícones exclusivos do Foundry e compêndio `tecnicas-haki-e-frutas` para **Espadachim Revisado**, **Black Leg**, **Rokushiki**, **Guerrilheiro**, **Carateca Homem-Peixe**, **Ciborgue** e **Atirador**.
 
 ## Novidades da Versão 1.3.0
 

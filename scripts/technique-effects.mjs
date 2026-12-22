@@ -1,4 +1,6 @@
 import {atiradorEffectActive} from './atirador-rules.mjs';
+import {rokushikiEffect} from './rokushiki-rules.mjs';
+import {blacklegBlocked} from './blackleg-rules.mjs';
 
 export function techniqueEffects(actor){
  return [...(actor?.effects??[])].filter(effect=>{
@@ -18,10 +20,15 @@ export function comfortCredit(actor,context,action){
 }
 
 export function checkTechniqueAction(actor,context,activation,category){
+ const action=activation==='action',bonus=activation==='bonus',power=activation==='powerful',move=activation==='move';
+ if((action||power)&&blacklegBlocked(actor,'action')||bonus&&blacklegBlocked(actor,'bonus')||activation==='reaction'&&blacklegBlocked(actor,'reaction')||move&&blacklegBlocked(actor,'movement')){
+  throw new Error('Shoot impede esta opção até o início do próximo turno.');
+ }
  const state=actor.system.combat?.state??{};
  const current=context&&state.ownEpoch===context.ownEpoch;
- for(const rule of techniqueRules(actor)){
-  const action=activation==='action',bonus=activation==='bonus',power=activation==='powerful',move=activation==='move';
+ const rules=[...techniqueRules(actor)];
+ if(rokushikiEffect(actor,'oren'))rules.push({noReaction:true,actionChoice:true});
+ for(const rule of rules){
   if(activation==='reaction'&&(rule.noReaction||rule.blockReaction))throw new Error('Uma técnica impede reações.');
   if((rule.noAction||rule.blockAction)&&(action||power)||bonus&&(rule.noBonus||rule.blockBonus)||move&&(rule.noMove||rule.noMovement))throw new Error('Uma técnica impede esta ação ou movimento.');
   if(!current)continue;

@@ -1,5 +1,5 @@
 export const rangedKey=item=>item?.system?.origin==='official'&&item.system.tags?.includes('style:atirador')?item.system.identifier:null;
-export const rangedTargets=new Set(['stunning-shot','execucao','zona-do-atirador','covering','quick-fire','tiro-de-advertencia','saida-forcada','mira-cruel','headshot']);
+export const rangedTargets=new Set(['ultimo-recurso','stunning-shot','execucao','zona-do-atirador','covering','quick-fire','tiro-de-advertencia','saida-forcada','mira-cruel','headshot']);
 
 export function ranged(item){
  const id=rangedKey(item),book=item.flags?.['oprpg-native']?.bookTechnique;
@@ -15,6 +15,32 @@ export function ranged(item){
  if(id==='overwatch'){
   Object.assign(activity,{area:{shape:'circle',distance:3},ammunitionCost:0});
   book.resolution.manualRegion=true;
+ }
+ if(resolution.kind==='utility'){
+  delete resolution.saveAttribute;
+  delete resolution.onSave;
+  delete resolution.addAttributeToAttack;
+  delete resolution.damageType;
+ }else if(resolution.kind==='save'){
+  delete resolution.addAttributeToAttack;
+ }else if(resolution.kind==='attack'){
+  delete resolution.onSave;
+  if(['covering','execucao','tiro-certeiro','zona-do-atirador','headshot'].includes(id)){
+   delete resolution.saveAttribute;
+  }
+ }
+ for(const variant of item.system.variants??[]){
+  if(!variant?.resolution)continue;
+  if(variant.resolution.kind==='save'){
+   delete variant.resolution.addAttributeToAttack;
+   delete variant.resolution.saveDisadvantage;
+  }else if(variant.resolution.kind==='attack'){
+   delete variant.resolution.onSave;
+  }else if(variant.resolution.kind==='utility'){
+   delete variant.resolution.saveAttribute;
+   delete variant.resolution.onSave;
+   delete variant.resolution.addAttributeToAttack;
+  }
  }
  return item;
 }
