@@ -1,72 +1,55 @@
-<div class="op-refsheet-character op-entity-shell op-npc-layout op-npc-simplified {{#if system.vitalityState.dead}}is-dead{{/if}}">
+<div class="op-refsheet-character op-entity-shell op-npc-layout {{#if system.vitalityState.dead}}is-dead{{/if}}">
   {{> "systems/oprpg-native/templates/legacy/npc-header.hbs"}}
 
-  <nav class="op-npc-nav" aria-label="Seções da ficha de NPC">
+  <nav class="op-npc-nav" role="tablist" aria-label="Seções da ficha de NPC">
     {{#each tabs}}
-      <button type="button" data-action="selectTab" data-tab="{{id}}" aria-pressed="{{active}}" class="unbutton">{{label}}</button>
+      <button type="button" id="npc-tab-{{@root.sheetUid}}-{{id}}" role="tab" data-action="selectTab" data-tab="{{id}}" aria-selected="{{active}}" aria-controls="npc-panel-{{@root.sheetUid}}-{{id}}" tabindex="{{#if active}}0{{else}}-1{{/if}}" class="unbutton">{{label}}</button>
     {{/each}}
   </nav>
 
-  <div class="op-npc-body op-body">
-    <section data-op-tab="details" aria-label="Bloco simplificado de combate" {{#unless active.details}}hidden{{/unless}}>
+  <main class="op-npc-body op-body">
+    <section id="npc-panel-{{sheetUid}}-details" role="tabpanel" aria-labelledby="npc-tab-{{sheetUid}}-details" data-op-tab="details" {{#unless active.details}}hidden{{/unless}}>
+      {{#if active.details}}
       <div class="op-npc-vitals-band">
-        <div class="op-refsheet-attributes" aria-label="Atributos e salvaguardas">
-          {{#each attributes}}
-          <article class="op-refsheet-attribute">
-            <span class="op-refsheet-medallion" aria-hidden="true"><i class="fa-solid {{medallion}}"></i></span>
-            <button type="button" data-action="rollAttribute" data-attribute="{{id}}" aria-label="Teste de {{label}}" class="unbutton">
-              <span title="{{label}}">{{abbreviation}}</span>
-              <strong>{{base}}</strong>
-              <b>{{signedModifier}}</b>
-            </button>
-            {{#if @root.editable}}
-              <label><span class="sr-only">{{label}} base</span><input type="number" min="1" name="system.attributes.{{id}}.base" value="{{baseInput}}"></label>
-            {{/if}}
-            <button type="button" class="unbutton op-refsheet-save" data-action="rollAttribute" data-attribute="{{id}}" data-save="true" aria-label="Salvaguarda de {{label}}: {{signedSaveTotal}}">
-              <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Salv. {{signedSaveTotal}}
-            </button>
-            {{#if @root.editable}}
-            <label class="op-refsheet-save-proficiency">
-              {{#if grantedProficiency}}<input type="checkbox" checked disabled data-derived="true" title="Concedida por origem">{{else}}<input type="checkbox" name="system.attributes.{{id}}.saveProficient" {{#if manualProficient}}checked{{/if}}>{{/if}}
-              <span>Prof. salv.</span>
-            </label>
-            {{/if}}
-          </article>
-          {{/each}}
-        </div>
+        {{> "systems/oprpg-native/templates/grandline/imperial-attributes.hbs"}}
 
         <div class="op-refsheet-resources">
-          <div class="op-refsheet-pools">
-            <div class="op-refsheet-pool op-refsheet-health" role="group" aria-label="Pontos de Vida">
-              <span><svg class="op-refsheet-symbol" aria-hidden="true"><use href="systems/oprpg-native/ui/reference/symbols.svg#heart"/></svg> PV</span>
-              <div class="op-refsheet-pool-value">
-                <input type="number" name="system.vitality.value" min="0" max="{{system.vitality.max}}" value="{{system.vitality.value}}" aria-label="PV atuais" {{#unless canUse}}disabled{{/unless}}>
-                <span title="{{hpExplanation}}">/ {{system.vitality.max}}</span>
+          <div class="op-npc-pools-row">
+            <div class="op-refsheet-pools">
+              <div class="op-refsheet-pool op-refsheet-health" role="group" aria-label="Pontos de Vida">
+                <span><svg class="op-refsheet-symbol" aria-hidden="true"><use href="systems/oprpg-native/ui/reference/symbols.svg#heart"/></svg> PV</span>
+                <div class="op-refsheet-pool-value">
+                  <input type="number" name="system.vitality.value" min="0" max="{{system.vitality.max}}" value="{{system.vitality.value}}" aria-label="PV atuais" {{#unless canUse}}disabled{{/unless}}>
+                  <span data-tooltip="{{hpExplanation}}">/ {{system.vitality.max}}</span>
+                </div>
+                <div class="op-refsheet-health-sub">
+                  <label class="op-refsheet-temp-value"><small>PVT</small><input type="number" data-temporary-hp min="0" step="1" value="{{system.vitality.temporary}}" aria-label="PV temporários" {{#unless canUse}}disabled{{/unless}}></label>
+                  {{#if referenceHakiShield}}
+                    <label class="op-refsheet-shield-value" data-tooltip="Pontos de Escudo do Haki"><small>PE</small><input type="number" name="system.haki.shield" min="0" max="{{system.haki.shieldMax}}" step="1" value="{{system.haki.shield}}" aria-label="Pontos de Escudo" {{#unless canUse}}disabled{{/unless}}><span>/ {{system.haki.shieldMax}}</span></label>
+                  {{/if}}
+                </div>
+                <span class="op-refsheet-bar" aria-hidden="true">
+                  <span class="op-refsheet-health-fill" style="width:{{healthPercent}}%"></span>
+                  {{#if referenceHakiShield}}<span class="op-refsheet-shield-overlay" style="--shield-pct:{{referenceShieldPercent}}" data-tooltip="Pontos de Escudo: {{system.haki.shield}} / {{system.haki.shieldMax}}"></span>{{/if}}
+                </span>
               </div>
-              <div class="op-refsheet-health-sub">
-                <label class="op-refsheet-temp-value"><small>PVT</small><input type="number" data-temporary-hp min="0" step="1" value="{{system.vitality.temporary}}" aria-label="PV temporários" {{#unless canUse}}disabled{{/unless}}></label>
-                {{#if referenceHakiShield}}
-                  <label class="op-refsheet-shield-value" title="Pontos de Escudo do Haki"><small>PE</small><input type="number" name="system.haki.shield" min="0" max="{{system.haki.shieldMax}}" step="1" value="{{system.haki.shield}}" aria-label="Pontos de Escudo" {{#unless canUse}}disabled{{/unless}}><span>/ {{system.haki.shieldMax}}</span></label>
-                {{/if}}
-              </div>
-              <span class="op-refsheet-bar" aria-hidden="true">
-                <span class="op-refsheet-health-fill" style="width:{{healthPercent}}%"></span>
-                {{#if referenceHakiShield}}<span class="op-refsheet-shield-overlay" style="width:{{referenceShieldPercent}}%" title="Pontos de Escudo: {{system.haki.shield}} / {{system.haki.shieldMax}}"></span>{{/if}}
-              </span>
-            </div>
 
-            <label class="op-refsheet-pool op-refsheet-power">
-              <span><svg class="op-refsheet-symbol" aria-hidden="true"><use href="systems/oprpg-native/ui/reference/symbols.svg#crystal"/></svg> PP</span>
-              <span class="op-refsheet-pool-value">
-                <input type="number" name="system.power.value" min="0" max="{{system.power.max}}" value="{{system.power.value}}" aria-label="PP atuais" {{#unless canUse}}disabled{{/unless}}>
-                <span title="{{powerExplanation}}">/ {{system.power.max}}</span>
-              </span>
-              <span class="op-refsheet-bar" aria-hidden="true"><span style="width:{{powerPercent}}%"></span></span>
-            </label>
+              <div class="op-refsheet-pool op-refsheet-power" role="group" aria-label="Pontos de Poder">
+                <span><svg class="op-refsheet-symbol" aria-hidden="true"><use href="systems/oprpg-native/ui/reference/symbols.svg#crystal"/></svg> PP</span>
+                <span class="op-refsheet-pool-value">
+                  <input type="number" name="system.power.value" min="0" max="{{system.power.max}}" value="{{system.power.value}}" aria-label="PP atuais" {{#unless canUse}}disabled{{/unless}}>
+                  <span data-tooltip="{{powerExplanation}}">/ {{system.power.max}}</span>
+                </span>
+                <span class="op-refsheet-bar" aria-hidden="true"><span style="width:{{powerPercent}}%"></span></span>
+              </div>
+            </div>
+            {{#if editable}}
+            <button type="button" class="unbutton op-npc-pool-config" data-action="configureResources" aria-label="Configurar PV e PP máximos" data-tooltip="Configurar PV e PP máximos"><i class="fa-solid fa-sliders" aria-hidden="true"></i></button>
+            {{/if}}
           </div>
 
           <div class="op-refsheet-metrics">
-            <button type="button" data-action="configureDefense" class="unbutton" title="{{system.defense.breakdown.formula}}" {{#unless canUse}}disabled{{/unless}}>
+            <button type="button" data-action="configureDefense" class="unbutton" data-tooltip="{{system.defense.breakdown.formula}}" {{#unless canUse}}disabled{{/unless}}>
               <svg class="op-refsheet-symbol" aria-hidden="true"><use href="systems/oprpg-native/ui/reference/symbols.svg#shield"/></svg>
               <span>CR<strong>{{system.defense.rating}}</strong></span>
             </button>
@@ -74,7 +57,7 @@
               <svg class="op-refsheet-symbol" aria-hidden="true"><use href="systems/oprpg-native/ui/reference/symbols.svg#star"/></svg>
               <span>Proficiência<strong>+{{system.proficiency.bonus}}</strong></span>
             </div>
-            <button type="button" data-action="configureMovement" title="{{movementExplanation}}" class="unbutton" {{#unless canUse}}disabled{{/unless}}>
+            <button type="button" data-action="configureMovement" data-tooltip="{{movementExplanation}}" class="unbutton" {{#unless canUse}}disabled{{/unless}}>
               <svg class="op-refsheet-symbol" aria-hidden="true"><use href="systems/oprpg-native/ui/reference/symbols.svg#boot"/></svg>
               <span>Movimento<strong>{{npcSummary.movementPrimary}}</strong>{{#if npcSummary.movementExtras}}<small class="op-npc-move-extras">{{npcSummary.movementExtras}}</small>{{/if}}</span>
             </button>
@@ -130,9 +113,18 @@
             {{#each skillGroups}}
               {{#each skills}}
               <div class="op-npc-skill-item">
-                {{#if @root.editable}}<input type="checkbox" name="system.skills.{{id}}.proficient" {{#if manualProficient}}checked{{/if}} aria-label="Proficiência em {{label}}">{{/if}}
+                {{#if @root.editable}}
+                  {{#if grantedProficiency}}
+                    <input type="checkbox" checked disabled data-derived="true" aria-label="Proficiência em {{label}} concedida pela origem" data-tooltip="Concedida por origem">
+                  {{else}}
+                    <input type="checkbox" name="system.skills.{{id}}.proficient" {{#if manualProficient}}checked{{/if}} aria-label="Proficiência em {{label}}">
+                  {{/if}}
+                {{/if}}
                 <button type="button" data-action="rollSkill" data-skill="{{id}}" {{#unless @root.canUse}}disabled{{/unless}}>{{label}} ({{abbreviation}})</button>
-                <span class="op-skill-mod" title="Passivo {{passive}} · {{calculation}}">{{signedTotal}}</span>
+                <span class="op-skill-mod" tabindex="0" data-tooltip="Passivo {{passive}} · {{calculation}}">{{signedTotal}}</span>
+                {{#if @root.editable}}
+                  <button type="button" class="unbutton op-npc-skill-config" data-action="configureSkill" data-skill="{{id}}" aria-label="Configurar perícia {{label}}" data-tooltip="Configurar perícia {{label}}"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+                {{/if}}
               </div>
               {{/each}}
             {{/each}}
@@ -164,10 +156,10 @@
               <div class="op-npc-action-buttons">
                 {{#if isRollable}}
                   <button type="button" class="is-primary" data-action="useItem" data-item-id="{{id}}" {{#unless @root.canUse}}disabled{{/unless}}>Usar{{#if cost}} · {{cost}} PP{{/if}}</button>
+                  <button type="button" data-action="showItemDescription" data-item-id="{{id}}" aria-label="Enviar {{name}} ao chat"><i class="fa-solid fa-comment" aria-hidden="true"></i></button>
                 {{else}}
                   <button type="button" class="is-primary" data-action="showItemDescription" data-item-id="{{id}}">Anunciar</button>
                 {{/if}}
-                <button type="button" data-action="showItemDescription" data-item-id="{{id}}" aria-label="Enviar {{name}} ao chat"><i class="fa-solid fa-comment" aria-hidden="true"></i></button>
                 <button type="button" data-action="editItem" data-item-id="{{id}}" aria-label="Editar {{name}}"><i class="fa-solid fa-book-open" aria-hidden="true"></i></button>
               </div>
             </li>
@@ -227,10 +219,10 @@
               <div class="op-npc-action-buttons">
                 {{#if isRollable}}
                   <button type="button" class="is-primary" data-action="useItem" data-item-id="{{id}}" {{#unless @root.canUse}}disabled{{/unless}}>Usar{{#if cost}} · {{cost}} PP{{/if}}</button>
+                  <button type="button" data-action="showItemDescription" data-item-id="{{id}}" aria-label="Enviar {{name}} ao chat"><i class="fa-solid fa-comment" aria-hidden="true"></i></button>
                 {{else}}
                   <button type="button" class="is-primary" data-action="showItemDescription" data-item-id="{{id}}">Anunciar</button>
                 {{/if}}
-                <button type="button" data-action="showItemDescription" data-item-id="{{id}}" aria-label="Enviar {{name}} ao chat"><i class="fa-solid fa-comment" aria-hidden="true"></i></button>
                 <button type="button" data-action="editItem" data-item-id="{{id}}" aria-label="Editar {{name}}"><i class="fa-solid fa-book-open" aria-hidden="true"></i></button>
               </div>
             </li>
@@ -259,10 +251,10 @@
               <div class="op-npc-action-buttons">
                 {{#if isRollable}}
                   <button type="button" class="is-primary" data-action="useItem" data-item-id="{{id}}" {{#unless @root.canUse}}disabled{{/unless}}>Usar{{#if cost}} · {{cost}} PP{{/if}}</button>
+                  <button type="button" data-action="showItemDescription" data-item-id="{{id}}" aria-label="Enviar {{name}} ao chat"><i class="fa-solid fa-comment" aria-hidden="true"></i></button>
                 {{else}}
                   <button type="button" class="is-primary" data-action="showItemDescription" data-item-id="{{id}}">Anunciar</button>
                 {{/if}}
-                <button type="button" data-action="showItemDescription" data-item-id="{{id}}" aria-label="Enviar {{name}} ao chat"><i class="fa-solid fa-comment" aria-hidden="true"></i></button>
                 <button type="button" data-action="editItem" data-item-id="{{id}}" aria-label="Editar {{name}}"><i class="fa-solid fa-book-open" aria-hidden="true"></i></button>
               </div>
             </li>
@@ -309,7 +301,7 @@
           {{/if}}
         </section>
 
-        <section class="op-refsheet-paper op-npc-traits-card">
+        <section class="op-refsheet-paper op-npc-panel">
           <h2 class="op-npc-section-head"><i class="fa-solid fa-scroll" aria-hidden="true"></i> Aspectos e Traços</h2>
           <ul class="op-npc-aspect-list">
             {{#each npcSummary.aspectItems}}
@@ -398,10 +390,12 @@
           {{/if}}
         </section>
       </div>
+      {{/if}}
     </section>
 
-    <section data-op-tab="powers" aria-label="Haki do NPC (Guia do Narrador)" {{#unless active.powers}}hidden{{/unless}}>
-      <section class="op-refsheet-paper">
+    <section id="npc-panel-{{sheetUid}}-powers" role="tabpanel" aria-labelledby="npc-tab-{{sheetUid}}-powers" data-op-tab="powers" {{#unless active.powers}}hidden{{/unless}}>
+      {{#if active.powers}}
+      <section class="op-refsheet-paper op-npc-panel">
         <h2 class="op-npc-section-head"><i class="fa-solid fa-fire" aria-hidden="true"></i> Haki dos PdNs (Guia do Narrador, pp. 139–140)</h2>
         <div class="op-npc-haki-stages">
           <label class="op-npc-haki-stage-card">
@@ -467,11 +461,13 @@
           {{/each}}
         </div>
       </section>
+      {{/if}}
     </section>
 
-    <section data-op-tab="effects" aria-label="Itens, Akuma no Mi e Efeitos" {{#unless active.effects}}hidden{{/unless}}>
-      <article class="op-card">
-        <h2 class="op-npc-card-head">Efeitos ativos e condições</h2>
+    <section id="npc-panel-{{sheetUid}}-effects" role="tabpanel" aria-labelledby="npc-tab-{{sheetUid}}-effects" data-op-tab="effects" {{#unless active.effects}}hidden{{/unless}}>
+      {{#if active.effects}}
+      <section class="op-refsheet-paper op-npc-panel">
+        <h2 class="op-npc-section-head"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Efeitos ativos e condições</h2>
         <div class="op-pip-actions op-npc-bar-spacer">
           <button type="button" data-action="configureSituations">Situações da cena</button>
           <button type="button" data-action="browseInventory">Adicionar item do catálogo</button>
@@ -492,9 +488,9 @@
           <li class="op-hint">Nenhum efeito registrado.</li>
           {{/each}}
         </ul>
-      </article>
-      <article class="op-card op-npc-card-spaced">
-        <h2 class="op-npc-card-head">Akuma no Mi e Tesouro</h2>
+      </section>
+      <section class="op-refsheet-paper op-npc-panel op-npc-card-spaced">
+        <h2 class="op-npc-section-head"><i class="fa-solid fa-gem" aria-hidden="true"></i> Akuma no Mi e Tesouro</h2>
         <div class="op-compact-form-grid">
           <label>Fruto<input type="text" name="system.fruit.name" value="{{system.fruit.name}}" autocomplete="off"></label>
           <label>Estágio<input type="text" name="system.fruit.stage" value="{{system.fruit.stage}}" autocomplete="off"></label>
@@ -504,18 +500,21 @@
         <div class="op-pip-actions op-npc-actions-spaced">
           <button type="button" data-action="configureFruit">Configurar Fruto / Zoan</button>
         </div>
-      </article>
+      </section>
       {{> "systems/oprpg-native/templates/groups.hbs" groups=featureGroups}}
       {{> "systems/oprpg-native/templates/groups.hbs" groups=inventoryGroups}}
+      {{/if}}
     </section>
 
-    <section data-op-tab="personal" aria-label="Anotações" {{#unless active.personal}}hidden{{/unless}}>
-      <article class="op-card">
-        <h2 class="op-npc-card-head">Anotações e História</h2>
+    <section id="npc-panel-{{sheetUid}}-personal" role="tabpanel" aria-labelledby="npc-tab-{{sheetUid}}-personal" data-op-tab="personal" {{#unless active.personal}}hidden{{/unless}}>
+      {{#if active.personal}}
+      <section class="op-refsheet-paper op-npc-panel">
+        <h2 class="op-npc-section-head"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i> Anotações e História</h2>
         <label>Personalidade<textarea name="system.personal.personality">{{system.personal.personality}}</textarea></label>
         <label>Anotações<textarea name="system.personal.notes">{{system.personal.notes}}</textarea></label>
         <label>História<textarea name="system.identity.biography">{{system.identity.biography}}</textarea></label>
-      </article>
+      </section>
+      {{/if}}
     </section>
-  </div>
+  </main>
 </div>

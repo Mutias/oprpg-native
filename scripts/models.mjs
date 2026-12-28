@@ -1,7 +1,7 @@
 import {warriorUnarmedDamage,basicEffect} from './basic-rules.mjs';
 import {computeShipMaxSpeed} from './naval.mjs';
 import {hakiShieldMax,hakiParameter,hakiEffect} from './haki-rules.mjs';
-import {masteryPowerBonus} from './mastery-rules.mjs';
+import {masteryPowerBonus,masteryTrait,masteryParameter,masteryEffect} from './mastery-rules.mjs';
 import {cyborgState} from './cyborg-rules.mjs';
 import {individualityRestProfile,individualityImmunities} from './individuality-rules.mjs';
 import {blacklegLevel} from './blackleg-rules.mjs';
@@ -14,7 +14,7 @@ import {ninjaVitalityBonus} from './ninja-rules.mjs';
 import {samuraiVitalityBonus} from './samurai-rules.mjs';
 import {carryingLimits} from './species-rules.mjs';
 import {zoanProfile} from './fruit.mjs';
-import {fruitItem,fruitParameter,fruitBodyBoost,fruitUnarmed,fruitPointActive} from './fruit-rules.mjs';
+import {fruitItem,fruitParameter,fruitBodyBoost,fruitUnarmed,fruitPointActive,hasZoanFruit} from './fruit-rules.mjs';
 import {activeItemRules} from "./item-rules.mjs";
 import {hasLearnedTraining} from './training-catalog-rules.mjs';
 import {boundPreparedResources} from './resource-limits.mjs';
@@ -76,7 +76,7 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
       personal:schema({dream:string(),path:string(),background:string(),personality:string(),honor:string(),notes:string()}),
       currency:number(0,{min:0}),
       haki:schema({awakened:boolean(),kingAllowed:boolean(),affinity:string("armament",{choices:["armament","observation","king"]}),primary:string("armament",{choices:["armament","observation"]}),unspent:number(0,{min:0}),additionalGranted:number(0,{min:0}),additionalSpent:number(0,{min:0}),armament:number(0,{min:0}),observation:number(0,{min:0}),king:number(0,{min:0}),learned:list(),active:list(),shield:number(0,{min:0}),shieldReadyAt:nullableNumber(),kingBonusGranted:number(0,{min:0}),celestialObservationSpent:number(0,{min:0,max:15})}),
-      fruit:schema({name:string(),img:string(),category:string("none",{choices:["none","paramecia","logia","zoan"]}),heavyPoint:boolean(),stage:string(),notes:string(),form:string("normal",{choices:["normal","hybrid","animal"]}),subtype:string("common",{choices:["common","ancestral","mythical"]}),traits:list(),point:string(),mode:string('',{blank:true,choices:['','simple','advanced']}),rarity:string('',{blank:true,choices:['','S','A','B','C']}),predator:boolean(),awakened:boolean(),aspect:string(),awakeningType:string('',{blank:true,choices:['','enhancer','transmuter','holist']}),supremeAttribute:string(),variableEffect:string()}),
+      fruit:schema({name:string(),img:string(),category:string("none",{choices:["none","paramecia","logia","zoan"]}),heavyPoint:boolean(),stage:string(),notes:string(),form:string("normal",{choices:["normal","hybrid","animal"]}),subtype:string("common",{choices:["common","ancestral","mythical"]}),traits:list(),point:string(),mode:string('',{blank:true,choices:['','simple','advanced']}),rarity:string('',{blank:true,choices:['','S','A','B','C']}),predator:boolean(),awakened:boolean(),aspect:string(),awakeningType:string('',{blank:true,choices:['','enhancer','transmuter','holist']}),supremeAttribute:string(),variableEffect:string(),locked:boolean(),consumed:new f.ArrayField(schema({id:string(),name:string(),img:string(),category:string('none',{choices:['none','paramecia','logia','zoan']}),subtype:string('common',{choices:['common','ancestral','mythical']}),mode:string('',{blank:true,choices:['','simple','advanced']}),rarity:string('',{blank:true,choices:['','S','A','B','C']}),awakened:boolean(),awakeningType:string('',{blank:true,choices:['','enhancer','transmuter','holist']}),supremeAttribute:string(),variableEffect:string(),notes:string()}),{initial:[]})}),
       vitalityState:schema({dead:boolean(),deathPolicy:string("player",{choices:["player","npc"]})})
     };
   }
@@ -108,7 +108,7 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     const initialRules=activeItemRules(this,[...(this.parent?.items??[])]);
     this.vitality.max+=swordsmanBullHP(this.parent)+brutamontesVitalityBonus(this)+espadachimVitalityBonus(this)+ninjaVitalityBonus(this)+samuraiVitalityBonus(this);
     this.vitality.max+=initialRules.filter(r=>r.kind==="vitality").reduce((sum,r)=>sum+r.value,0);
-    if(this.fruit.category==='zoan'&&this.fruit.heavyPoint&&(this.parent?.items??[]).some(item=>item.system.identifier==='resistencia-dos-gigantes'&&item.system.training?.state==='learned'))this.vitality.max+=3*this.progression.level;
+    if(hasZoanFruit(this)&&this.fruit.heavyPoint&&(this.parent?.items??[]).some(item=>item.system.identifier==='resistencia-dos-gigantes'&&item.system.training?.state==='learned'))this.vitality.max+=3*this.progression.level;
     this.fruit.traits=this.fruit.traits.filter(id=>!this.parent?.items?.some(i=>i.flags?.['oprpg-native']?.fruit?.kind==='trait'&&i.flags['oprpg-native'].fruit.id===id)||fruitItem(this.parent,id,'trait'));
     const zoan=zoanProfile(this.fruit,this.movement,this.parent);
     this.vitality.max+=zoan.hpBonus;
@@ -122,12 +122,19 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     this.combat.attacksPerAction=Math.max(this._source?.combat?.attacksPerAction??1,...rules.filter(r=>r.kind==="attacks").map(r=>r.value));
     this.combat.unarmedDamage=fruitUnarmed(this.parent,warriorUnarmedDamage(this.parent)??this.combat.unarmedDamage);
     if(this.combat.unarmedDamage==='1'&&hasLearnedTraining(this.parent,'guerreiro-treinado'))this.combat.unarmedDamage='1d4';
-    this.combat.state.basicNoReactions=Boolean(basicEffect(this.parent,'no-reaction'));
-    this.combat.state.hakiNoReactions=Boolean(hakiEffect(this.parent,'no-reaction'));
+    if(masteryTrait(this.parent,'lanca-e-escudo')){
+      const ladder=['1','1d4','1d6','1d8','1d10','1d12'],targetDie=masteryParameter(this.parent,'lanca-e-escudo','damage','1d12');
+      const curIdx=ladder.indexOf(this.combat.unarmedDamage),tgtIdx=ladder.indexOf(targetDie);
+      if(curIdx>=0&&tgtIdx>curIdx)this.combat.unarmedDamage=targetDie;
+    }
+    const furiaActive=Boolean(masteryEffect(this.parent,'furia')&&!this.parent?.statuses?.has?.('weakened')&&!this.parent?.statuses?.has?.('unconscious'));
+    this.combat.state.basicNoReactions=furiaActive?false:Boolean(basicEffect(this.parent,'no-reaction'));
+    this.combat.state.hakiNoReactions=furiaActive?false:Boolean(hakiEffect(this.parent,'no-reaction'));
     const swordsman=swordsmanLevel(this);if(swordsman>=7)this.combat.attacksPerAction=Math.max(this.combat.attacksPerAction,swordsman>=19?4:swordsman>=11?3:2);
     if(blacklegLevel(this)>=7)this.combat.attacksPerAction=Math.max(this.combat.attacksPerAction,2);
     if(karateFeature(this.parent,'ataque-extra',7))this.combat.attacksPerAction=Math.max(this.combat.attacksPerAction,2);
     if((this.parent?.items??[]).some(item=>item.system.identifier==='escudo-de-ferro'&&item.system.equipment?.equipped))this.combat.attacksPerAction=Math.max(1,this.combat.attacksPerAction-1);
+    if(masteryEffect(this.parent,'corpo-forjado-labareda'))this.combat.attacksPerAction=Math.min(this.combat.attacksPerAction,Math.max(1,masteryParameter(this.parent,'corpo-forjado-labareda','attacks',1)));
     this.power.max = Math.max(0,(this.power.maxOverride ?? 4 * this.progression.level)+swordsmanStolenPP(this.parent)+espadachimStolenPP(this)+masteryPowerBonus(this.parent)+aventureiroPowerBonus(this)+(fruitBodyBoost(this.parent)?fruitParameter(this.parent,"awakening","pp",10):0)-individualityRestProfile(this.parent).powerPenalty);
     const defensive=[...(this.parent?.items??[])].find(item=>item.type==='hakiTalent'&&item.system.identifier==='endurecimento-defensivo'&&this.haki.learned.includes(item.uuid));
     this.haki.shieldMax=hakiShieldMax(this.parent);

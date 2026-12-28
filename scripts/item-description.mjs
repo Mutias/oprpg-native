@@ -3,10 +3,13 @@ import {CATEGORIES} from './rules.mjs';
 import {masteryDescriptionHTML} from './mastery-description.mjs';
 import {classDescriptionHTML} from './class-description.mjs';
 const readingSentences=new Intl.Segmenter('pt-BR',{granularity:'sentence'});
+const readableCache=new Map();
 const esc=value=>foundry.utils.escapeHTML(String(value??''));
 
 export function readableDescriptionHTML(html){
- const document=new DOMParser().parseFromString(String(html??''),'text/html');let changed=false;
+ const key=String(html??'');
+ if(readableCache.has(key))return readableCache.get(key);
+ const document=new DOMParser().parseFromString(key,'text/html');let changed=false;
  const candidates=[...document.querySelectorAll('p,.op-book-text')];
  if(!document.body.children.length)candidates.push(document.body);
  for(const node of candidates){
@@ -27,7 +30,10 @@ export function readableDescriptionHTML(html){
   if(label){const strong=document.createElement('strong');strong.textContent=label[1];node.replaceChildren(strong,document.createTextNode(node.textContent.slice(label[1].length)));changed=true;}
  }
  for(const node of document.querySelectorAll('li'))if(!node.textContent.trim()&&!node.children.length){node.remove();changed=true;}
- return changed?document.body.innerHTML:html;
+ const out=changed?document.body.innerHTML:html;
+ if(readableCache.size>=400)readableCache.clear();
+ readableCache.set(key,out);
+ return out;
 }
 export function itemDescription(item){return readableDescriptionHTML(rawItemDescription(item));}
 function rawItemDescription(item){

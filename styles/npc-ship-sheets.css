@@ -1857,6 +1857,397 @@
   }
 }
 
+/* ===== Aba Combate Naval (Sequência de Turno) ===== */
+.oprpg-native.op-reference.op-ship-sheet .op-ship-phase-rail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-phase-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 4px;
+  border: 1px solid #8a6436;
+  background: #1f1a15;
+  color: #e4d4ba;
+  text-align: left;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-phase-btn:hover {
+  background: #2d241c;
+  border-color: #c39354;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-phase-btn[aria-selected="true"] {
+  background: linear-gradient(120deg, #621e1c, #923125);
+  border-color: #e2b85e;
+  color: #fff5e3;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-phase-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(226, 184, 94, 0.55);
+  display: grid;
+  place-items: center;
+  font: 700 12px/1 Georgia, serif;
+  flex: none;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-phase-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-phase-text strong {
+  display: block;
+  font: 700 13px/1.2 Georgia, serif;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-phase-text small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.88;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-turn-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  border-radius: 4px;
+  border: 1px solid #d4943a;
+  background: #3d2a12;
+  color: #ffefcf;
+  font-size: 12px;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-combat-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  gap: 10px;
+  align-items: start;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-phase-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(138, 100, 54, 0.32);
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-phase-head h3 {
+  margin: 0;
+  font: 700 14px/1.2 Georgia, serif;
+  color: #5a2219;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-phase-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-action-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  border: 1px solid #b59262;
+  background: #fcf3e1;
+  color: #2b1e14;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-action-tile.op-span-all {
+  grid-column: 1 / -1;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-action-tile h4 {
+  margin: 0 0 4px;
+  font: 700 13.5px/1.2 Georgia, serif;
+  color: #5a2219;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-action-tile p {
+  margin: 0;
+  font-size: 12px;
+  color: #4f3926;
+  line-height: 1.4;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-btn-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-btn-row.is-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.oprpg-native.op-reference.op-ship-sheet [data-op-tab="combat"] :is(.op-ship-action-tile, .op-ship-phase-foot, .op-ship-firing-actions) button:not(.op-ship-pill-remove) {
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 1px solid #8a6436;
+  border-radius: 3px;
+  background: #2f261e;
+  color: #fff2dc;
+  font-size: 12px;
+  font-weight: 600;
+  justify-content: center;
+}
+
+.oprpg-native.op-reference.op-ship-sheet [data-op-tab="combat"] button.is-primary {
+  background: linear-gradient(#b74736, #752323);
+  border-color: #ce8c49;
+}
+
+.oprpg-native.op-reference.op-ship-sheet [data-op-tab="combat"] button.is-sea {
+  background: linear-gradient(#244f72, #16324a);
+  border-color: #65a3d8;
+  color: #e9f6ff;
+}
+
+.oprpg-native.op-reference.op-ship-sheet [data-op-tab="combat"] button.is-good {
+  background: linear-gradient(#285d3f, #1a3e29);
+  border-color: #5ca679;
+  color: #e9fff2;
+}
+
+.oprpg-native.op-reference.op-ship-sheet [data-op-tab="combat"] button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-phase-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(138, 100, 54, 0.28);
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-firing-bar {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.3fr) 82px minmax(130px, 1.1fr) 128px 82px;
+  gap: 6px;
+  padding: 7px 9px;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  background: #efe0c3;
+  border: 1px solid #c3a579;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-firing-bar label,
+.oprpg-native.op-reference.op-ship-sheet .op-ship-damage-controls label,
+.oprpg-native.op-reference.op-ship-sheet .op-ship-inline-select {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #4f3926;
+  min-width: 0;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-firing-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+  color: #4f3926;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-firing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-firing-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.2fr) 90px 110px 92px auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 9px;
+  border-radius: 4px;
+  border: 1px solid #bfa176;
+  background: #fcf3e1;
+  color: #2b1e14;
+  font-size: 12px;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-firing-row small {
+  display: block;
+  font-size: 11px;
+  color: #5c422a;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-firing-row.is-fired {
+  background: #efe3cb;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-firing-row.is-destroyed {
+  background: #f0dfda;
+  border-color: #b46a62;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-hit-mod {
+  color: #6b241d;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-firing-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-damage-controls {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) 124px auto auto auto;
+  gap: 6px;
+  align-items: end;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-mitigation-preview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: 3px;
+  background: #efe0c3;
+  border: 1px solid #c3a579;
+  font-size: 11px;
+  text-align: center;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-mitigation-preview strong {
+  display: block;
+  font: 700 14px/1.2 Georgia, serif;
+  color: #5a2219;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-mitigation-preview strong.is-loss {
+  color: #a42a22;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-protectors-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-pill-remove {
+  margin-left: 4px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-protect-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-combat-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-summary-box {
+  padding: 9px 10px;
+  border-radius: 4px;
+  border: 1px solid #8a6436;
+  background: #1b1713;
+  color: #f3e4cb;
+  font-size: 12px;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-summary-box h4 {
+  margin: 0 0 6px;
+  font: 700 12px/1.2 Georgia, serif;
+  color: #e6c687;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(185, 137, 72, 0.16);
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-kv:last-child {
+  border-bottom: 0;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-kv span {
+  color: #cbb89d;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-ship-kv strong {
+  color: #fff4df;
+  text-align: right;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-status-pill.is-paper {
+  background: #efe0c3;
+  border-color: #9e7a48;
+  color: #2b1e14;
+}
+
+.oprpg-native.op-reference.op-ship-sheet .op-status-pill.is-sea {
+  background: #163349;
+  border-color: #5da6cf;
+  color: #e5f4ff;
+}
+
+@container (max-width: 860px) {
+  .oprpg-native.op-reference.op-ship-sheet .op-ship-phase-rail,
+  .oprpg-native.op-reference.op-ship-sheet .op-ship-combat-layout,
+  .oprpg-native.op-reference.op-ship-sheet .op-ship-phase-grid,
+  .oprpg-native.op-reference.op-ship-sheet .op-ship-firing-bar,
+  .oprpg-native.op-reference.op-ship-sheet .op-ship-firing-row,
+  .oprpg-native.op-reference.op-ship-sheet .op-ship-damage-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .oprpg-native.op-reference.op-ship-sheet .op-ship-mitigation-preview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (hover: none) {
   .oprpg-native.op-reference .op-npc-portrait-mode {
     opacity: 1;
@@ -1875,6 +2266,7 @@
   .oprpg-native.op-reference .op-pip,
   .oprpg-native.op-reference.op-ship-sheet .op-crew-role-card,
   .oprpg-native.op-reference.op-ship-sheet .op-ship-body :is(input,select,textarea),
+  .oprpg-native.op-reference.op-ship-sheet .op-ship-phase-btn,
   .oprpg-native.op-reference.op-ship-sheet :is(.op-ship-top,.op-ship-vitals-band) :is(input,select,textarea) {
     transition: none;
   }

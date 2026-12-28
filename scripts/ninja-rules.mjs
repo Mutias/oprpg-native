@@ -101,7 +101,7 @@ export function ninjaActivity(item,activity,resolution){
       }
     }
     if(isTech&&level>=5&&nindos.includes('desastre')){
-      const dice=Math.max(1,Math.floor((Number(item.system?.grade)||1)/2));
+      const dice=Math.max(1,Math.floor((Number(resolution.variantGrade??item.system?.grade)||1)/2));
       const elType=state.element||'fire';
       components.push({formula:`${dice}d6`,type:elType,label:'Nindo Desastre · Arauto Elemental'});
       notes.push(`Arauto Elemental (+${dice}d6 ${elType})`);

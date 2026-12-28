@@ -683,7 +683,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-caranguejo-espadachim-careca",
     "name": "Aura Bestial · Caranguejo",
     "type": "feature",
-    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-caranguejo-espadachim-careca.png",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-caranguejo-espadachim-careca.webp",
     "system": {
       "identifier": "aura-caranguejo",
       "origin": "homebrew",
@@ -713,7 +713,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-cavalo-espadachim-careca",
     "name": "Aura Bestial · Cavalo",
     "type": "feature",
-    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-cavalo-espadachim-careca.png",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-cavalo-espadachim-careca.webp",
     "system": {
       "identifier": "aura-cavalo",
       "origin": "homebrew",
@@ -759,7 +759,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-corvo-espadachim-careca",
     "name": "Aura Bestial · Corvo",
     "type": "feature",
-    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-corvo-espadachim-careca.png",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-corvo-espadachim-careca.webp",
     "system": {
       "identifier": "aura-corvo",
       "origin": "homebrew",
@@ -789,7 +789,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-dragao-espadachim-careca",
     "name": "Aura Bestial · Dragão",
     "type": "feature",
-    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-dragao-espadachim-careca.png",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-dragao-espadachim-careca.webp",
     "system": {
       "identifier": "aura-dragao",
       "origin": "homebrew",
@@ -849,7 +849,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-gorila-espadachim-careca",
     "name": "Aura Bestial · Gorila",
     "type": "feature",
-    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-gorila-espadachim-careca.png",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-gorila-espadachim-careca.webp",
     "system": {
       "identifier": "aura-gorila",
       "origin": "homebrew",
@@ -879,7 +879,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-leao-espadachim-careca",
     "name": "Aura Bestial · Leão",
     "type": "feature",
-    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-leao-espadachim-careca.png",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-leao-espadachim-careca.webp",
     "system": {
       "identifier": "aura-leao",
       "origin": "homebrew",
@@ -939,7 +939,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-ogro-espadachim-careca",
     "name": "Aura Bestial · Ogro",
     "type": "feature",
-    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-ogro-espadachim-careca.png",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-ogro-espadachim-careca.webp",
     "system": {
       "identifier": "aura-ogro",
       "origin": "homebrew",
@@ -985,7 +985,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-rinoceronte-espadachim-careca",
     "name": "Aura Bestial · Rinoceronte",
     "type": "feature",
-    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-rinoceronte-espadachim-careca.png",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-rinoceronte-espadachim-careca.webp",
     "system": {
       "identifier": "aura-rinoceronte",
       "origin": "homebrew",
@@ -1015,7 +1015,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "feature-aura-tigre-espadachim-careca",
     "name": "Aura Bestial · Tigre",
     "type": "feature",
-    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-tigre-espadachim-careca.png",
+    "img": "systems/oprpg-native/ui/supplied-icons/feature-aura-tigre-espadachim-careca.webp",
     "system": {
       "identifier": "aura-tigre",
       "origin": "homebrew",
@@ -1075,7 +1075,7 @@ export const SWORDSMAN_CATALOG = [
     "id": "style-espadachim-careca",
     "name": "Espadachim Revisado",
     "type": "style",
-    "img": "systems/oprpg-native/ui/class-banners/espadachim-careca-retrato.png",
+    "img": "systems/oprpg-native/ui/class-banners/espadachim-careca-retrato.webp",
     "system": {
       "identifier": "espadachim-careca",
       "origin": "homebrew",

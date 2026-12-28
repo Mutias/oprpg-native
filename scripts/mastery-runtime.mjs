@@ -6,6 +6,8 @@ import {actorCommand,damageInside} from './services.mjs';
 import {savingThrowInside} from './target-resolution.mjs';
 import {timedBoundary,timerExpired,lifecycleOf} from './lifecycle.mjs';
 import {individualityImmunities} from './individuality-rules.mjs';
+import {royalSusceptible} from './haki-targets.mjs';
+import {hakiEffectData} from './haki-use.mjs';
 
 const authority=()=>game.user?.isGM&&(!game.users.activeGM||game.users.activeGM.id===game.user.id);
 export async function applyMasteryTargetInside(item,target,operation,{amount=0,damage=0}={}){
@@ -21,7 +23,6 @@ export async function applyMasteryTargetInside(item,target,operation,{amount=0,d
  }
 }
 export async function masteryTickInside(actor,{start=false,encounterEnded=null}={}){
- await expandedMasteryTickInside(actor,{start,encounterEnded});
  const remove=[];
  for(const effect of actor.effects){
   const meta=effect.flags?.['oprpg-native']?.mastery;if(!meta)continue;
@@ -36,6 +37,7 @@ export async function masteryTickInside(actor,{start=false,encounterEnded=null}=
   }
  }
  if(remove.length)await actor.deleteEmbeddedDocuments('ActiveEffect',remove);
+ await expandedMasteryTickInside(actor,{start,encounterEnded});
 }
 function inAura(source,target,radius){
  if(!canvas?.grid?.measurePath)return false;
@@ -62,10 +64,11 @@ export function synchronizeMasteryAuras(){
      if(meta.kind==='royal-aura'&&!locks.some(lock=>lock.flags['oprpg-native'].mastery.aura===effect.uuid)){await target.createEmbeddedDocuments('ActiveEffect',[masteryEffectData(item,'fruit-lock',{seconds:Math.max(0,meta.until-game.time.worldTime),aura:effect.uuid})]);await suppressFruitInside(target);}
      if(source.uuid===target.uuid||meta.seen?.includes(target.uuid))continue;
      await effect.update({'flags.oprpg-native.mastery.seen':[...new Set([...(meta.seen??[]),target.uuid])]});
-     const deific=Boolean(masteryTrait(source,'emissao-deifica')),will=target.system.attributes.will.base;
-     if(target.system.haki.kingAllowed||target.system.legendaryActions?.max>0||!deific&&(individualityImmunities(target).includes('frightened')||will>=source.system.attributes.will.base||meta.outcome==='unconscious'&&will>=18))continue;
+     const deific=Boolean(masteryTrait(source,'emissao-deifica'));
+     if(!royalSusceptible(source,target,{fear:meta.outcome==='frightened',deific}))continue;
      const dc=8+source.system.proficiency.bonus+source.system.attributes.will.modifier+masteryParameter(source,'emissao-deifica','sovereigntyDC'),save=await savingThrowInside(target,'will',dc,{disadvantage:true});
      if(!save.success)await target.createEmbeddedDocuments('ActiveEffect',[masteryEffectData(item,'royal-presence',{seconds:meta.outcome==='unconscious'?300:180,statuses:[meta.outcome],wakeOnDamage:meta.outcome==='unconscious',sovereignFear:deific})]);
+     else if(royalSusceptible(source,target,{deific}))await target.createEmbeddedDocuments('ActiveEffect',[hakiEffectData(item,'royal-pressure',{seconds:Math.max(0,meta.until-game.time.worldTime),auraUUID:effect.uuid,radius:meta.radius})]);
     }
    });
   }
@@ -79,10 +82,10 @@ export function registerMasteryRuntime(){
  Hooks.on('preUpdateActor',(actor,changes)=>{const form=changes.system?.fruit?.form??changes['system.fruit.form'];if(form&&form!=='normal'&&masteryEffect(actor,'fruit-lock')){ui.notifications.warn('Liberação Magnífica está suprimindo as transformações de Akuma no Mi.');return false;}});
  const sync=actor=>{if(!authority()||actor?.type==='ship'||!actor?.isOwner||!actor.items.some(item=>masteryMetadata(item)?.kind==='trait'))return;void actorCommand(actor,()=>synchronizeMasteryInside(actor)).catch(error=>console.error('OP RPG · Maestrias',error));};
  Hooks.once('ready',()=>{for(const actor of game.actors)sync(actor);});
- Hooks.on('updateActor',(actor,changes)=>{if(changes.system?.progression||changes.system?.haki||changes.system?.fruit)sync(actor);if(changes.system?.vitality||changes.effects)for(const target of game.actors)if(target.effects.some(effect=>effect.flags?.['oprpg-native']?.mastery?.kind==='legendary-psychic'))void actorCommand(target,()=>masteryTickInside(target)).catch(console.error);});
- for(const name of ['createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect'])Hooks.on(name,document=>{const actor=document.parent?.documentName==='Actor'?document.parent:document.parent?.actor;if(masteryMetadata(document)||document.flags?.['oprpg-native']?.classAutomation?.style==='mastery')sync(actor);if(document.flags?.['oprpg-native']?.mastery?.kind&&['royal-aura','aura-abissal'].includes(document.flags['oprpg-native'].mastery.kind))void synchronizeMasteryAuras().catch(console.error);});
+ Hooks.on('updateActor',(actor,changes)=>{if(changes.system?.progression||changes.system?.haki||changes.system?.fruit||changes.system?.attributes)sync(actor);if(changes.system?.vitality||changes.effects)for(const target of game.actors)if(target.effects.some(effect=>effect.flags?.['oprpg-native']?.mastery?.kind==='legendary-psychic'))void actorCommand(target,()=>masteryTickInside(target)).catch(console.error);});
+ for(const name of ['createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect'])Hooks.on(name,document=>{const actor=document.parent?.documentName==='Actor'?document.parent:document.parent?.actor;if(masteryMetadata(document)||document.flags?.['oprpg-native']?.classAutomation?.style==='mastery')sync(actor);if(document.flags?.['oprpg-native']?.mastery?.kind&&['royal-aura','aura-abissal'].includes(document.flags['oprpg-native'].mastery.kind))void synchronizeMasteryAuras().catch(console.error);if(name==='createActiveEffect'&&document.parent?.documentName==='Actor'&&document.statuses?.has?.('unconscious'))for(const target of game.actors)if(target.effects.some(effect=>effect.flags?.['oprpg-native']?.mastery?.kind==='legendary-psychic'&&effect.flags['oprpg-native'].mastery.sourceUUID===document.parent.uuid))void actorCommand(target,()=>masteryTickInside(target)).catch(console.error);});
  Hooks.on('updateCombat',combat=>{if(!authority())return;for(const actor of new Set(combat.turns.map(turn=>turn.actor).filter(Boolean)))void actorCommand(actor,()=>masteryTickInside(actor,{start:combat.combatant?.actor?.uuid===actor.uuid})).catch(console.error);});
- Hooks.on('deleteCombat',combat=>{if(!authority())return;for(const actor of game.actors)if(actor.effects.some(effect=>effect.flags?.['oprpg-native']?.mastery))void actorCommand(actor,()=>masteryTickInside(actor,{encounterEnded:combat.id})).catch(console.error);});
+ Hooks.on('deleteCombat',combat=>{if(!authority())return;for(const actor of new Set([...game.actors,...(combat.turns??[]).map(turn=>turn.actor).filter(Boolean)]))if(actor.effects.some(effect=>effect.flags?.['oprpg-native']?.mastery))void actorCommand(actor,()=>masteryTickInside(actor,{encounterEnded:combat.id})).catch(console.error);});
  Hooks.on('updateWorldTime',()=>{if(!authority())return;for(const actor of game.actors)if(actor.effects.some(effect=>effect.flags?.['oprpg-native']?.mastery))void actorCommand(actor,()=>masteryTickInside(actor)).catch(console.error);void synchronizeMasteryAuras().catch(console.error);});
  Hooks.on('updateToken',()=>{void synchronizeMasteryAuras().catch(console.error);});Hooks.on('canvasReady',()=>{void synchronizeMasteryAuras().catch(console.error);});
 }

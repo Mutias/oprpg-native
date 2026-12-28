@@ -10,6 +10,7 @@ import {ATTRIBUTES} from './rules.mjs';
 import {SKILLS} from './engine.mjs';
 import {extractRollSummary,renderNauticalRollCardHTML} from './nautical-chat-card.mjs';
 import {buildChatRollMeta,consumeSheetRollToken,createAuthorizedChatMessage} from './chat-auth.mjs';
+import {BONDED_ANIMALS,ANIMAL_TRAININGS,computeCompanionStats,buildCompanionNpcData,rollLostTreasure,GEOMANCER_COMPOUNDS,resinBubbleMaxHP,SCIENTIST_LASER_TECHNIQUE,ENGINEER_ROBOT_DATA,SPY_GADGET_FUNCTIONS,SPECIAL_DRUGS,FORGE_POINT_UPGRADES,forgeRankBonus,INVENTOR_GADGETS,buildCraftedItemData,MUSIC_SONGS,resolveLullabyTargets,shipRoomProfessionBonus,stepWeaponDamageFormula} from './profession-automation.mjs';
 
 const clone=value=>JSON.parse(JSON.stringify(value));
 export const professionState=actor=>clone(actor.getFlag('oprpg-native','professions')??{});
@@ -59,7 +60,12 @@ export async function synchronizeProfessionsInside(actor){
   }
   for(const existing of actor.items.filter(item=>item.flags?.['oprpg-native']?.profession?.kind==='feature'&&item.flags['oprpg-native'].profession.profession===parent.system.identifier)){
    const template=PROFESSION_FEATURE_CATALOG.find(row=>row.system.identifier===existing.system.identifier);
-   if(template?.system?.uses?.max>0&&!(existing.system.uses?.max>0)){await existing.update({'system.uses':template.system.uses,'system.resolution.kind':'utility'});changed=true;}
+   if(!template)continue;
+   const patch={};
+   if(template.system?.uses?.max>0&&!(existing.system.uses?.max>0)){patch['system.uses']=template.system.uses;patch['system.resolution.kind']='utility';}
+   const nextMeta=template.flags?.['oprpg-native']?.profession;
+   if(nextMeta&&JSON.stringify(existing.flags?.['oprpg-native']?.profession)!==JSON.stringify(nextMeta))patch['flags.oprpg-native.profession']=clone(nextMeta);
+   if(Object.keys(patch).length){await existing.update(patch);changed=true;}
   }
   const rows=professionGrantedData(source,receipt).filter(row=>!actor.items.some(item=>item.system.identifier===row.system.identifier));
   if(!rows.length)continue;
@@ -78,6 +84,15 @@ export function setProfessionRank(item,rank){return actorCommand(item.actor,asyn
  if(!['professional','specialist','master','grandMaster'].includes(rank)||item.type!=='profession')throw new Error('Graduação inválida.');
  if(hasIndividuality(item.actor,'ignorante')&&rank!=='professional')throw new Error('Ignorante não permite aumentar a graduação.');
  await item.update({'system.profession.rank':rank});
+ if(item.system.identifier==='ferreiro'){
+  const state=professionState(item.actor),rankOrder={professional:0,specialist:1,master:2,grandMaster:3};
+  const prevIdx=rankOrder[state.forgeRankAwarded??'professional']??0,nextIdx=rankOrder[rank]??0;
+  if(nextIdx>prevIdx){
+   state.forgePoints=(Number(state.forgePoints??0))+(forgeRankBonus(rank)-forgeRankBonus(state.forgeRankAwarded??'professional'));
+   state.forgeRankAwarded=rank;
+   await item.actor.update({'flags.oprpg-native.professions':state});
+  }
+ }
 });}
 export function professionReserveView(item){
  const meta=professionMeta(item),max=Math.max(0,Math.floor(professionParameter(item,'reserve',professionParameter(item,'uses',meta?.uses??0))));
@@ -140,21 +155,25 @@ export async function operateProfessionFeature(item,options={}){
  if(!actor?.isOwner||!parent||meta?.kind!=='feature')throw new Error('Selecione uma característica profissional da sua ficha.');
  const variant=Number(options.variant??settings.variant??0),preset=meta.presets?.[variant];
  if(meta.presets&&(!Number.isInteger(variant)||!preset))throw new Error('Escolha uma aplicação válida.');
- const config={...meta,...preset},action=config.action,needsTarget=['treat','meal','perfect','caloric','paramedic','condition'].includes(action)||config.patientCD;
- const target=options.target??(needsTarget?actor:null);
- if(needsTarget&&(!target||target.type==='ship'||!target.isOwner&&!target.testUserPermission(game.user,'OBSERVER')))throw new Error('Selecione um alvo visível.');
- if(['treat','paramedic'].includes(action)&&target.statuses?.has('suffocated'))throw new Error('O alvo sufocado não pode recuperar PV.');
- const recipients=action==='meal'?(options.targets??[target]):[target];
- if(action==='meal'&&(!recipients.length||new Set(recipients.map(actor=>actor.uuid)).size!==recipients.length||recipients.some(actor=>actor.type==='ship'||!actor.isOwner&&!actor.testUserPermission(game.user,'OBSERVER'))))throw new Error('Escolha beneficiados distintos e visíveis.');
+ const config={...meta,...preset},action=config.action;
+ const multiTargetAction=['meal','caloric','inspection','personalityCare'].includes(action)||(action==='song'&&Boolean(config.multiTarget));
+ const needsTarget=['treat','meal','perfect','caloric','paramedic','condition','vivreCard','resinCoating','markTarget','genetic','cyborgize','inspection','personalityCare','mentalPoints'].includes(action)||(action==='song'&&config.songId==='musica-do-heroi')||Boolean(config.patientCD)||Boolean(config.allyHelp)||config.targetEffect==='demotivate';
+ const target=options.target??(needsTarget&&!config.shipTarget&&!['markTarget','vivreCard'].includes(action)?actor:null);
+ if(needsTarget&&!config.shipTarget&&!['markTarget','vivreCard'].includes(action)&&(!target||(target.type==='ship'&&action!=='resinCoating')||(!target.isOwner&&!target.testUserPermission?.(game.user,'OBSERVER'))))throw new Error('Selecione um alvo visível.');
+ if(['treat','paramedic'].includes(action)&&target?.statuses?.has('suffocated'))throw new Error('O alvo sufocado não pode recuperar PV.');
+ const recipients=multiTargetAction?(options.targets??(target?[target]:[])):(target?[target]:[]);
+ if(multiTargetAction&&(!recipients.length||new Set(recipients.map(row=>row.uuid)).size!==recipients.length||recipients.some(row=>row.type==='ship'||(!row.isOwner&&!row.testUserPermission?.(game.user,'OBSERVER')))))throw new Error('Escolha beneficiados distintos e visíveis.');
  const count=action==='meal'?recipients.length:Number(options.count??1);if(!Number.isInteger(count)||count<1||count>1000)throw new Error('Quantidade inválida.');
  if(!Number.isInteger(Number(options.untreatedDays??0))||Number(options.untreatedDays??0)<0)throw new Error('Dias sem tratamento inválidos.');
  const requestedCost=meta.variableCost||meta.dynamicCD?settings.cost:undefined;
  let difficulty=meta.dynamicCD?Number(options.difficulty??settings.difficulty??0):undefined;
  if(meta.challengeCD){const challenge=Number(options.challenge??0);if(!Number.isInteger(challenge)||challenge<0)throw new Error('Informe um ND válido.');difficulty=professionParameter(item,'difficulty',10)+challenge;}
  const combat=Boolean(options.inCombat??(game.combat?.started&&game.combat.combatants.some(combatant=>combatant.actor?.uuid===actor.uuid)));
+ const costMultiplier=config.allowNewTech&&options.newTech?100:1;
+ const canCreateActor=Boolean(game.user?.isGM||game.user?.can?.('ACTOR_CREATE'));
  const result=await actorCommand(actor,async()=>{
-  const quote=professionQuote(item,{variant,cost:requestedCost,difficulty,restoration:action==='treat'||action==='caloric'});
-  if(config.patientCD)quote.difficulty=Math.max(0,quote.difficulty-target.system.attributes.constitution.modifier+Number(options.untreatedDays??0));
+  const quote=professionQuote(item,{variant,cost:requestedCost,difficulty,restoration:action==='treat'||action==='caloric',costMultiplier});
+  if(config.patientCD&&target)quote.difficulty=Math.max(0,quote.difficulty-target.system.attributes.constitution.modifier+Number(options.untreatedDays??0));
   if(!Number.isFinite(quote.difficulty)||!Number.isInteger(quote.difficulty))throw new Error('CD inválida.');
   if(!actor.items.get(item.id)||professionParent(item)?.id!==parent.id)throw new Error('A característica foi removida.');
   const effect=[...item.effects].find(effect=>effect.flags?.['oprpg-native']?.classAutomation);if(effect&&(effect.disabled||effect.transfer===false||effect.isSuppressed))throw new Error('O efeito desta característica está desativado.');
@@ -164,17 +183,30 @@ export async function operateProfessionFeature(item,options={}){
   const cost=quote.cost*(action==='meal'?count:1);if(actor.system.currency<cost)throw new Error('Bellys insuficientes.');
   const consumeUse=action!=='uses'||options.consumeUse!==false;
   if(['treat','maneuver','caloric'].includes(action)||(action==='uses'&&consumeUse))spendReserve(item,resources,['treat','maneuver','caloric'].includes(action)?count:1);
-  const rolls=[],messages=[],cardNotes=[];let success=true,amount=0,checkDetail=null;
+  const rolls=[],messages=[],cardNotes=[],createdNotes=[];let success=true,amount=0,checkDetail=null;
+  const state=professionState(actor);
+  let stateDirty=false;
   if(action==='uses'){const useNote=consumeUse?'1 uso registrado.':'Executado sem consumir uso.';messages.push(useNote);cardNotes.push(useNote);}
   if(materialRoll){rolls.push(materialRoll);const matNote=`${materialRoll.total} ${config.kit.replaceAll('-',' ')} consumido(s); preço unitário do inventário preservado.`;messages.push(matNote);cardNotes.push(matNote);}
+  const roomBonusInfo=options.ship&&options.roomBonus?shipRoomProfessionBonus(options.ship,meta.profession,settings.attribute??config.attribute??'wisdom'):{bonus:0,rooms:[]};
+  const roomBonus=Number(roomBonusInfo.bonus??0);
+  let helperBonus=0;
+  if((quote.difficulty||meta.dynamicCD||action==='paramedic')&&Number(state.perfectHelperBonus??0)>0){
+   helperBonus=Number(state.perfectHelperBonus);
+   delete state.perfectHelperBonus;
+   stateDirty=true;
+   const hNote=`Ajudante Perfeito consumido (+${helperBonus}).`;messages.push(hNote);cardNotes.push(hNote);
+  }
   if(quote.difficulty||meta.dynamicCD||action==='paramedic'){
+   if(options.forceSuccess&&config.noAutoSuccess)throw new Error('Esta característica não permite sucesso automático.');
    if(options.advantage&&quote.rank==='professional'||options.forceSuccess&&quote.rank!=='grandMaster')throw new Error('Graduação insuficiente para o benefício escolhido.');
-   const attribute=settings.attribute??config.attribute??'wisdom',numbers=actorNumbers(actor.system,actor.type),bonus=Number(options.bonus??0);
+   const attribute=settings.attribute??config.attribute??'wisdom',numbers=actorNumbers(actor.system,actor.type),bonus=Number(options.bonus??0)+helperBonus+roomBonus;
    if(!numbers.attributes[attribute]||!Number.isFinite(bonus))throw new Error('Atributo ou bônus inválido.');
    const skill=config.skill?actor.system.skills[config.skill]:null;
    const modifier=skill?skill.total+(skill.proficient?0:actor.system.proficiency.bonus):numbers.attributes[attribute].modifier+actor.system.proficiency.bonus-2*swordsmanExhaustion(actor.system);
    if(options.advantage)professionReserve(resources,parent,'advantage');
-   const situAdv=options.rollMode==='advantage',situDis=options.rollMode==='disadvantage'||Boolean(options.disadvantage);
+   const situAdv=options.rollMode==='advantage'||Boolean(config.autoAdvantage)||Boolean(config.searchCrew&&Number(options.weeks??0)>2);
+   const situDis=options.rollMode==='disadvantage'||Boolean(options.disadvantage);
    const finalAdv=Boolean(options.advantage||situAdv),finalDis=Boolean(situDis);
    const dieTerm=finalAdv===finalDis?'1d20':finalAdv?'2d20kh':'2d20kl';
    const modeTag=finalAdv===finalDis?'':finalAdv?' · Com Vantagem':' · Com Desvantagem';
@@ -185,6 +217,17 @@ export async function operateProfessionFeature(item,options={}){
    const checkRollIndex=rolls.length;
    checkDetail={attribute,skillKey:config.skill||null,modifier,bonus,natural,rawTotal:roll.total,adjustedTotal:amount,difficulty:quote.difficulty,success,forcedSuccess,advantage:finalAdv,disadvantage:finalDis,checkRollIndex};
    rolls.push(roll);messages.push(`Teste ${amount} (bônus ${modifier+bonus>=0?'+':''}${modifier+bonus}${amount!==roll.total?'; mínimo 10 no d20':''}) · ${quote.difficulty?'CD '+quote.difficulty+' · '+(success?'Sucesso':'Falha'):'resultado para o Narrador'}${modeTag}`);
+   if(roomBonus){const rNote=`Cômodo ativo (${roomBonusInfo.rooms.join(', ')}): +${roomBonus}.`;messages.push(rNote);cardNotes.push(rNote);}
+   if(quote.retryReduction){const rrNote=`Redução por tentativa anterior: −${quote.retryReduction} na CD.`;messages.push(rrNote);cardNotes.push(rrNote);}
+   if(natural===20&&config.nat20Note){messages.push(config.nat20Note);cardNotes.push(config.nat20Note);}
+   if(natural===1&&config.nat1Breaks&&config.modKind!=='repair'){const bNote='1 NATURAL: o equipamento quebrou automaticamente e não pode ser reparado!';messages.push(bNote);cardNotes.push(bNote);}
+   if(meta.retryReduction){
+    state.retries??={};
+    const rKey=item.id+':'+variant;
+    if(success)delete state.retries[rKey];
+    else state.retries[rKey]=Math.min(10,Number(state.retries[rKey]??0)+1);
+    stateDirty=true;
+   }
   }
   if(['treat','maneuver','caloric'].includes(action)){
    if(![4,6,8,10,12,20].includes(quote.die))throw new Error('Faces de dado inválidas nos efeitos.');
@@ -195,21 +238,228 @@ export async function operateProfessionFeature(item,options={}){
   if(config.roll){const roll=await new Roll(professionParameter(item,'roll',config.roll,{dice:true})).evaluate();rolls.push(roll);const rollNote=`${config.rollLabel??'Rolagem'}: ${roll.total}`;messages.push(rollNote);cardNotes.push(rollNote);}
   if(action==='repair'&&success){const roll=await new Roll(professionParameter(item,'pool',config.pool,{dice:true})).evaluate();rolls.push(roll);amount=roll.total;const repNote=`PV paralelos: ${roll.total}; substituem a reserva anterior.`;messages.push(repNote);cardNotes.push(repNote);}
   if(config.time&&success){const roll=await new Roll(config.time).evaluate();rolls.push(roll);const timeNote=`Prazo: ${roll.total} dia(s).`;messages.push(timeNote);cardNotes.push(timeNote);}
+  if(config.rollTreasure&&success){
+   const treasure=rollLostTreasure(actor.system.progression?.level??1);
+   const tNote=`Tesouro Perdido (d8=${treasure.mainRoll}): ${treasure.label} → ${treasure.items.join(' / ')}${treasure.testandoASorte?' (Testando a Sorte: escolha 1)':''}.`;
+   messages.push(tNote);cardNotes.push(tNote);
+  }
+  if(config.bountyCalc&&success){
+   const bounty=Math.max(0,Math.trunc(Number(options.bounty??0)));
+   if(bounty>0){const bNote=`Contrato Clandestino: recompensa ${bounty.toLocaleString('pt-BR')} ฿.`;messages.push(bNote);cardNotes.push(bNote);}
+  }
+  if(config.bargain){const bgNote='Barganha ativa: −40% no preço de qualquer compra intermediada pelo Informante.';messages.push(bgNote);cardNotes.push(bgNote);}
+  if(config.grantNote){messages.push(config.grantNote);cardNotes.push(config.grantNote);}
+  if(action==='companion'){
+   const arch=options.archetype??state.companion?.archetype??'cachorro-cobra-gato-raposa';
+   if(!BONDED_ANIMALS[arch])throw new Error('Arquétipo de animal inválido.');
+   state.companion={...(state.companion??{}),archetype:arch,name:String(options.companionName||state.companion?.name||BONDED_ANIMALS[arch].name),primaryAttribute:options.primaryAttribute??state.companion?.primaryAttribute??'wisdom',trainings:state.companion?.trainings??[]};
+   stateDirty=true;
+   const stats=computeCompanionStats(actor,state.companion);
+   const cNote=`Animal Vinculado: ${stats.name} (${stats.sizeLabel} · PV ${stats.hpMax} · CR ${stats.cr} · Ataque +${stats.attackBonus}, ${stats.damageFormula}).`;
+   messages.push(cNote);cardNotes.push(cNote);
+   if(canCreateActor&&typeof game.actors?.documentClass?.create==='function'&&options.createNpc){
+    const npc=await game.actors.documentClass.create(buildCompanionNpcData(actor,state.companion));
+    state.companion.actorUuid=npc.uuid;
+    createdNotes.push(`PdN criado: ${npc.name}.`);
+   }else if(options.createNpc&&!canCreateActor)createdNotes.push('Peça ao Narrador para criar a ficha do Animal Vinculado.');
+  }
+  if(action==='companionTrain'){
+   if(!state.companion)throw new Error('Defina primeiro um Animal Vinculado.');
+   const trainingId=options.trainingId??'poder-bruto';
+   if(!ANIMAL_TRAININGS.some(t=>t.id===trainingId))throw new Error('Treinamento inválido.');
+   const current=Array.isArray(state.companion.trainings)?state.companion.trainings:[];
+   const maxAllowed=Math.min(6,Math.floor((actor.system.progression?.level??1)/2)*2);
+   if(current.length>=maxAllowed)throw new Error(`Limite de treinamentos atingido (${current.length}/${maxAllowed} para o nível atual).`);
+   state.companion.trainings=[...current,{id:trainingId,mode:options.trainingMode??null}];
+   stateDirty=true;
+   const stats=computeCompanionStats(actor,state.companion);
+   const tNote=`Treinamento aplicado (${current.length+1}/${maxAllowed}): ${ANIMAL_TRAININGS.find(t=>t.id===trainingId).name} · Dano ${stats.damageFormula} · Desl. ${stats.speed} m.`;
+   messages.push(tNote);cardNotes.push(tNote);
+  }
+  if(action==='popGreen'){
+   const delta=Math.max(1,Math.trunc(Number(options.popGreenDelta??1)));
+   state.popGreenCount=Number(state.popGreenCount??0)+delta;
+   stateDirty=true;
+   const chosen=state.popGreenCount>=10?' · Você pode escolher qual tipo germinará amanhã!':'';
+   if(state.popGreenCount>=10&&options.resetPopGreen)state.popGreenCount%=10;
+   const pNote=`Pop Green cultivadas: ${state.popGreenCount}/10${chosen}`;
+   messages.push(pNote);cardNotes.push(pNote);
+  }
+  if(action==='vivreCard'){
+   const itemData=buildCraftedItemData('vivre-card',{targetName:options.label||target?.name||''});
+   await actor.createEmbeddedDocuments('Item',[itemData]);
+   const vNote=`Vivre Card criada: ${itemData.name}.`;messages.push(vNote);cardNotes.push(vNote);
+  }
+  if(action==='markTarget'){
+   const markName=String(options.label||target?.name||'').trim();
+   if(!markName)throw new Error('Selecione ou informe o alvo.');
+   state.markedTargets=Array.isArray(state.markedTargets)?state.markedTargets:[];
+   if(options.removeMark){state.markedTargets=state.markedTargets.filter(m=>m.name!==markName);}
+   else{
+    if(state.markedTargets.length>=3&&!state.markedTargets.some(m=>m.name===markName))throw new Error('Máximo de 3 Alvos Marcados simultâneos.');
+    if(!state.markedTargets.some(m=>m.name===markName))state.markedTargets.push({name:markName,uuid:target?.uuid??''});
+   }
+   stateDirty=true;
+   const mNote=`Alvos Marcados (${state.markedTargets.length}/3): ${state.markedTargets.map(m=>m.name).join(', ')||'nenhum'}.`;
+   messages.push(mNote);cardNotes.push(mNote);
+  }
+  if(action==='analyzeLineage'){
+   const aNote=`Fator de Linhagem analisado: ${String(options.label||'Amostra registrada')}. Habilita Green Blood / Akuma no Mi Artificial / Clonagem.`;
+   messages.push(aNote);cardNotes.push(aNote);
+  }
+  if(action==='smuggle'){
+   const basePrice=Math.max(0,Number(options.basePrice??0)),mult=Number(config.multiplier??2);
+   const totalPrice=Math.floor(basePrice*mult);
+   const sNote=`Aquisição Sombria (${config.name}): ${totalPrice.toLocaleString('pt-BR')} ฿ (×${mult} do preço base).`;
+   messages.push(sNote);cardNotes.push(sNote);
+  }
+  if(action==='coyote'){
+   const cNote='Coiote: passagem clandestina organizada para a tripulação ou carga através de fronteiras/bloqueios.';
+   messages.push(cNote);cardNotes.push(cNote);
+  }
+  if(action==='buildRobot'){
+   if(config.robotMode==='build'){
+    if(canCreateActor&&typeof game.actors?.documentClass?.create==='function'){
+     const npcData=clone(ENGINEER_ROBOT_DATA);delete npcData.items;
+     const robot=await game.actors.documentClass.create(npcData);
+     if(ENGINEER_ROBOT_DATA.items?.length)await robot.createEmbeddedDocuments('Item',clone(ENGINEER_ROBOT_DATA.items));
+     state.robotUuid=robot.uuid;stateDirty=true;
+     const rNote=`Robô construído e criado: ${robot.name} (PV 651 · CR 18 · ND 10).`;messages.push(rNote);cardNotes.push(rNote);
+    }else{const rNote='Robô construído (ND 10 · PV 651 · CR 18). Peça ao Narrador para criar a ficha do Robô.';messages.push(rNote);cardNotes.push(rNote);}
+   }else{
+    const oNote=`Robô · ${config.name} registrada.`;messages.push(oNote);cardNotes.push(oNote);
+   }
+  }
+  if(action==='spyGadget'){
+   const selectedFuncs=Array.isArray(options.gadgetFunctions)?options.gadgetFunctions.filter(id=>SPY_GADGET_FUNCTIONS.some(f=>f.id===id)).slice(0,3):(state.spyGadgetFunctions??[]);
+   state.spyGadgetFunctions=selectedFuncs;stateDirty=true;
+   const labels=selectedFuncs.map(id=>SPY_GADGET_FUNCTIONS.find(f=>f.id===id)?.name??id);
+   const gNote=`Dispositivo de Espião (${labels.length}/3): ${labels.join(', ')||'nenhuma função selecionada'}.`;
+   messages.push(gNote);cardNotes.push(gNote);
+  }
+  if(action==='craftDrug'){
+   const drug=SPECIAL_DRUGS.find(d=>d.id===config.drugId);
+   if(!drug)throw new Error('Droga inválida.');
+   const itemData=buildCraftedItemData('drug',{drugId:drug.id,drugName:drug.name,summary:drug.summary,quantity:drug.quantity,price:drug.cost});
+   await actor.createEmbeddedDocuments('Item',[itemData]);
+   const dNote=`Droga criada: ${drug.quantity}× ${drug.name} (${drug.timeLabel??`${drug.days} dia(s)`}).`;messages.push(dNote);cardNotes.push(dNote);
+  }
+  if(action==='forgeBlade'){
+   const upId=config.upgradeId??'common';
+   if(upId==='common'){
+    state.bladesForged=Number(state.bladesForged??0)+1;
+    let extra='';
+    if(state.bladesForged%10===0){state.forgePoints=Number(state.forgePoints??0)+1;extra=' → +1 Ponto de Forja conquistado!';}
+    stateDirty=true;
+    const fNote=`Lâmina comum registrada (${state.bladesForged} forjadas · PF disponíveis: ${state.forgePoints??0})${extra}`;
+    messages.push(fNote);cardNotes.push(fNote);
+   }else{
+    const upgrade=FORGE_POINT_UPGRADES.find(u=>u.id===upId);
+    if(!upgrade)throw new Error('Aprimoramento de forja inválido.');
+    const pf=Number(state.forgePoints??0);
+    if(pf<upgrade.pf)throw new Error(`Pontos de Forja insuficientes (${pf}/${upgrade.pf} PF).`);
+    state.forgePoints=pf-upgrade.pf;stateDirty=true;
+    let weaponNote='';
+    if(options.weaponId){
+     const weapon=actor.items.get(options.weaponId);
+     if(weapon&&weapon.type==='weapon'){
+      const patch={'flags.oprpg-native.forgeUpgrades':[...(weapon.getFlag?.('oprpg-native','forgeUpgrades')??[]),upId]};
+      if(upId==='fio'){const nextDmg=stepWeaponDamageFormula(weapon.system.weapon?.damageFormula??weapon.system.activity?.damageFormula??'1d6',1);patch['system.weapon.damageFormula']=nextDmg;patch['system.activity.damageFormula']=nextDmg;}
+      await weapon.update(patch);
+      weaponNote=` aplicada em ${weapon.name}`;
+     }
+    }
+    const fNote=`${upgrade.name} (−${upgrade.pf} PF · restam ${state.forgePoints} PF)${weaponNote}.`;
+    messages.push(fNote);cardNotes.push(fNote);
+   }
+  }
+  if(action==='endSong'){
+   delete state.activeSong;stateDirty=true;
+   const eNote='Canção atual encerrada.';messages.push(eNote);cardNotes.push(eNote);
+  }
+  if(action==='song'){
+   const song=MUSIC_SONGS[config.songId];
+   state.activeSong=config.songId;stateDirty=true;
+   if(config.songId==='musica-de-ninar'&&recipients.length){
+    const poolRoll=rolls.find(r=>r.formula?.includes('30d10'));
+    const res=resolveLullabyTargets(recipients,poolRoll?.total??0);
+    const lNote=`Música de Ninar (${poolRoll?.total??0} PV): afetados = ${res.affected.map(e=>e.actor.name).join(', ')||'nenhum'} · reserva restante ${res.remaining}.`;
+    messages.push(lNote);cardNotes.push(lNote);
+   }else if(song){const sNote=`Canção ativa: ${song.name} (${song.duration}) — ${song.effect}`;messages.push(sNote);cardNotes.push(sNote);}
+  }
+  if(success&&config.craftKind&&action!=='vivreCard'){
+   if(config.craftKind==='geomancer'){
+    const comp=GEOMANCER_COMPOUNDS.find(c=>c.id===config.compoundId)??GEOMANCER_COMPOUNDS[0];
+    const itemData=buildCraftedItemData('geomancer',{compoundId:comp.id,compoundName:comp.name,summary:comp.summary,quantity:1});
+    await actor.createEmbeddedDocuments('Item',[itemData]);
+    createdNotes.push(`Item criado: ${comp.name}.`);
+   }else if(config.craftKind==='inventor-gadget'){
+    const gad=INVENTOR_GADGETS.find(g=>g.id===config.gadgetId);
+    const itemData=buildCraftedItemData('inventor-gadget',{gadgetId:gad?.id??'dial',name:gad?.name??config.name,summary:`${gad?.dials??''} · Tempo: ${gad?.time??'—'}`,price:cost});
+    await actor.createEmbeddedDocuments('Item',[itemData]);
+    createdNotes.push(`Engenhoca criada: ${itemData.name}.`);
+   }else{
+    const itemData=buildCraftedItemData(config.craftKind,{name:config.name,quantity:config.quantity??1,summary:config.mass?'Cura em massa (esfera de 9 m).':undefined,price:cost});
+    await actor.createEmbeddedDocuments('Item',[itemData]);
+    createdNotes.push(`Item criado: ${itemData.name} (×${config.quantity??1}).`);
+   }
+  }
+  if(success&&config.modKind==='ammo-1d12'){
+   const itemData=buildCraftedItemData('ammo-1d12',{quantity:20});
+   await actor.createEmbeddedDocuments('Item',[itemData]);
+   createdNotes.push('20× Munição 1d12 criada.');
+  }
+  for(const n of createdNotes){messages.push(n);cardNotes.push(n);}
   const beforeMaterials=materials.map(row=>({_id:row._id,'system.equipment.quantity':actor.items.get(row._id).system.equipment.quantity}));
   if(materials.length)await actor.updateEmbeddedDocuments('Item',materials);
-  const projects=professionState(actor);
-  if(meta.materials){projects.projects??={};if(success)delete projects.projects[item.id+':'+variant];else projects.projects[item.id+':'+variant]=true;const projNote=success?'Projeto concluído.':'Projeto em andamento: próximas tentativas desta aplicação cobram somente 10% em materiais adicionais. Para abandonar o projeto, use Configurar.';messages.push(projNote);cardNotes.push(projNote);}
-  try{await actor.update({'system.resources':resources,'system.currency':actor.system.currency-cost,...(meta.materials?{'flags.oprpg-native.professions':projects}:{})});}
+  if(meta.materials){state.projects??={};if(success)delete state.projects[item.id+':'+variant];else state.projects[item.id+':'+variant]=true;stateDirty=true;const projNote=success?'Projeto concluído.':'Projeto em andamento: próximas tentativas desta aplicação cobram somente 10% em materiais adicionais. Para abandonar o projeto, use Configurar.';messages.push(projNote);cardNotes.push(projNote);}
+  try{await actor.update({'system.resources':resources,'system.currency':actor.system.currency-cost,...(stateDirty?{'flags.oprpg-native.professions':state}:{})});}
   catch(error){if(beforeMaterials.length)await actor.updateEmbeddedDocuments('Item',beforeMaterials);throw error;}
-  if(cost){const costNote=`${cost.toLocaleString('pt-BR')} Bellys gastos${quote.discount?' · redução de '+quote.discount+'% na característica':''}.`;messages.push(costNote);cardNotes.push(costNote);}
+  if(cost){const costNote=`${cost.toLocaleString('pt-BR')} Bellys gastos${quote.discount?' · redução de '+quote.discount+'% na característica':''}${costMultiplier===100?' · tecnologia nova (×100)':''}.`;messages.push(costNote);cardNotes.push(costNote);}
   return {rolls,messages,cardNotes,amount,success,cost,checkDetail};
  });
  try{
-  if(action==='repair'&&result.success&&options.ship?.type==='ship'){
-   if(options.ship.isOwner){await actorCommand(options.ship,()=>options.ship.update({'system.naval.parallelHP':result.amount}));const msg=`${options.ship.name}: ${result.amount} PV paralelos aplicados à estrutura.`;result.messages.push(msg);result.cardNotes.push(msg);}
-   else{const msg=`${options.ship.name}: o Narrador aplica os ${result.amount} PV paralelos na embarcação.`;result.messages.push(msg);result.cardNotes.push(msg);}
+  if(['repair','shipRepair','shipControl','shipDisaster','resinCoating','motherFlame','installCannon','shipService'].includes(action)&&options.ship?.type==='ship'){
+   const naval=await import('./naval.mjs');
+   if(action==='repair'&&result.success){
+    if(options.ship.isOwner){await actorCommand(options.ship,()=>options.ship.update({'system.naval.parallelHP':result.amount}));const msg=`${options.ship.name}: ${result.amount} PV paralelos aplicados à estrutura.`;result.messages.push(msg);result.cardNotes.push(msg);}
+    else{const msg=`${options.ship.name}: o Narrador aplica os ${result.amount} PV paralelos na embarcação.`;result.messages.push(msg);result.cardNotes.push(msg);}
+   }else if(action==='shipRepair'){
+    const rep=await naval.navalStructuralRepair(options.ship,{specialist:actor,points:Number(options.repairPoints??1),advanced:Boolean(config.advanced)});
+    const msg=`${options.ship.name}: +${rep.healed} PV reparados (${rep.totalCost.toLocaleString('pt-BR')} ฿).`;result.messages.push(msg);result.cardNotes.push(msg);
+   }else if(action==='resinCoating'){
+    const bubble=await naval.applyShipResinCoating(options.ship,{botanist:actor});
+    const msg=`${options.ship.name}: Bolha de Resina ativa (${bubble.hp}/${bubble.max} PV).`;result.messages.push(msg);result.cardNotes.push(msg);
+   }else if(action==='motherFlame'){
+    const rooms=clone(options.ship.system.structure?.roomList??[]);
+    if(!rooms.some(r=>r.identifier==='centelha-de-mother-flame')){
+     rooms.push({id:foundry.utils.randomID(),identifier:'centelha-de-mother-flame',name:'Centelha de Mother Flame',official:false,category:'Propulsão e Tecnologia',slots:5,countsTowardLimit:true,cost:50000000000,buildDays:30,weeklyUpkeep:0,upkeepPaid:true,quantity:1,description:'Reator lendário construído pelo Cientista.',benefit:'Comporta e recarrega 10 baterias grandes após 1 dia de viagem.',notes:''});
+     await actorCommand(options.ship,()=>options.ship.update({'system.structure.roomList':rooms}));
+    }
+    const msg=`${options.ship.name}: Centelha de Mother Flame instalada (5 espaços · recarrega 10 baterias/dia).`;result.messages.push(msg);result.cardNotes.push(msg);
+   }else if(action==='installCannon'&&config.cannonModel){
+    const cannons=[...(options.ship.system.naval?.cannons??[]),{model:config.cannonModel,destroyed:false}];
+    await actorCommand(options.ship,()=>options.ship.update({'system.naval.cannons':cannons}));
+    const msg=`${options.ship.name}: canhão (${config.name}) instalado.`;result.messages.push(msg);result.cardNotes.push(msg);
+   }else if(action==='shipControl'){
+    if(config.controlAction==='rideCurrent')await naval.navalManoeuvre(options.ship,{action:'rideCurrent',steersmanConfirmed:true,helmsman:actor});
+    else if(config.controlAction==='impulse')await naval.navalManoeuvre(options.ship,{action:'impulse',steersmanConfirmed:true,helmsman:actor});
+    else if(config.controlAction==='surf')await naval.navalManoeuvre(options.ship,{action:'surf',steersmanConfirmed:true,helmsman:actor});
+    const msg=`${options.ship.name}: ${config.name} executado.`;result.messages.push(msg);result.cardNotes.push(msg);
+   }else if(action==='shipDisaster'){
+    if(config.disasterAction==='instinctive')await naval.shipVoyageAction(options.ship,'instinctiveReaction');
+    else if(config.disasterAction==='pressure')await naval.shipVoyageAction(options.ship,'pressureControl');
+    else await naval.navalNavigationCheck(options.ship,{disaster:true,difficulty:Number(options.difficulty??15)});
+    const msg=`${options.ship.name}: ${config.name} executado.`;result.messages.push(msg);result.cardNotes.push(msg);
+   }else if(action==='shipService'){
+    const msg=`${options.ship.name}: serviço naval (${item.name}) registrado.`;result.messages.push(msg);result.cardNotes.push(msg);
+   }
+  }else if(action==='resinCoating'&&target&&target.type!=='ship'&&target.isOwner){
+   const hp=resinBubbleMaxHP(target);
+   await target.createEmbeddedDocuments('ActiveEffect',[{name:'Bolha de Resina',img:item.img,system:{changes:[]},flags:{'oprpg-native':{resinCoating:{hp,max:hp,source:item.uuid}}}}]);
+   const msg=`${target.name}: Bolha de Resina aplicada (${hp}/${hp} PV).`;result.messages.push(msg);result.cardNotes.push(msg);
   }
-  if(needsTarget)for(const target of recipients){if(!target.isOwner){const msg=`${target.name}: o dono da ficha ou o Narrador aplica o resultado; você não possui permissão para alterar esta ficha.`;result.messages.push(msg);result.cardNotes.push(msg);continue;}await actorCommand(target,async()=>{
+  if(needsTarget&&!config.shipTarget)for(const target of recipients){if(!target||target.type==='ship')continue;if(!target.isOwner){const msg=`${target.name}: o dono da ficha ou o Narrador aplica o resultado; você não possui permissão para alterar esta ficha.`;result.messages.push(msg);result.cardNotes.push(msg);continue;}await actorCommand(target,async()=>{
    const state=professionState(target),level=target.system.progression?.level??1;
    if(action==='treat'||action==='caloric'){
     const key=action==='treat'?'medicalHealing':'nutritionalPower',cap=Math.max(0,professionParameter(item,'cap',action==='treat'?20:2)*level),available=Math.max(0,cap-(state[key]??0)),amount=Math.min(available,result.amount);
@@ -236,6 +486,47 @@ export async function operateProfessionFeature(item,options={}){
    }
    if(action==='condition'){
     if(!['frightened','empowered','charmed','enraged'].includes(options.choice))throw new Error('Escolha uma condição válida.');await target.toggleStatusEffect(options.choice,{active:false});
+   }
+   if(config.allyHelp){
+    state.perfectHelperBonus=professionParameter(item,'bonus',5);
+    await target.update({'flags.oprpg-native.professions':state});
+    const hMsg=`${target.name}: receberá +${state.perfectHelperBonus} no próximo teste de profissão.`;result.messages.push(hMsg);result.cardNotes.push(hMsg);
+   }
+   if(action==='mentalPoints'){
+    const maxPts=Math.max(1,Number(target.system.attributes?.wisdom?.modifier??0));
+    state.mentalPoints=maxPts;
+    await target.update({'flags.oprpg-native.professions':state});
+    const mpMsg=`${target.name}: ${maxPts} Ponto(s) Mental(is) concedidos até o próximo descanso longo.`;result.messages.push(mpMsg);result.cardNotes.push(mpMsg);
+   }
+   if(action==='genetic'){
+    if(state.geneticTreatment)throw new Error(`${target.name} já recebeu Melhoria Genética.`);
+    state.geneticTreatment=true;
+    await target.update({'flags.oprpg-native.professions':state});
+    await target.createEmbeddedDocuments('ActiveEffect',[{name:'Melhoria Genética',img:item.img,system:{changes:[]},flags:{'oprpg-native':{professionBenefit:{kind:'genetic',source:item.uuid}}}}]);
+    const gMsg=`${target.name}: Melhoria Genética registrada.`;result.messages.push(gMsg);result.cardNotes.push(gMsg);
+   }
+   if(action==='cyborgize'){
+    if(![...target.items].some(i=>i.system?.identifier==='cientista-raio-laser'))await target.createEmbeddedDocuments('Item',[clone(SCIENTIST_LASER_TECHNIQUE)]);
+    const cMsg=`${target.name}: Ciborguização aplicada — técnica Raio Laser adicionada.`;result.messages.push(cMsg);result.cardNotes.push(cMsg);
+   }
+   if(action==='inspection'){
+    if(!professionBenefit(target,'medical-inspection'))await target.createEmbeddedDocuments('ActiveEffect',[{name:'Inspeção Médica',img:item.img,system:{changes:[]},flags:{'oprpg-native':{professionBenefit:{kind:'medical-inspection',source:item.uuid}}}}]);
+    const iMsg=`${target.name}: Inspeção Médica ativa (vantagem contra Envenenado, Letárgico, Queimado, Sangramento e doenças).`;result.messages.push(iMsg);result.cardNotes.push(iMsg);
+   }
+   if(action==='personalityCare'){
+    if(!professionBenefit(target,'personality-care'))await target.createEmbeddedDocuments('ActiveEffect',[{name:'Aprimorar Personalidade',img:item.img,system:{changes:[]},flags:{'oprpg-native':{professionBenefit:{kind:'personality-care',source:item.uuid}}}}]);
+    const pcMsg=`${target.name}: Aprimorar Personalidade ativo (+1 Singularidade Suave e Defeitos anulados).`;result.messages.push(pcMsg);result.cardNotes.push(pcMsg);
+   }
+   if(config.targetEffect==='demotivate'&&result.success){
+    if((state.demotivateCooldownUntil??0)>game.time.worldTime)throw new Error(`${target.name} já foi afetado nas últimas 24 horas.`);
+    state.demotivateCooldownUntil=game.time.worldTime+86400;
+    await target.update({'flags.oprpg-native.professions':state});
+    await target.createEmbeddedDocuments('ActiveEffect',[{name:'Discurso Desmotivacional',img:item.img,duration:{value:5,units:'minutes'},system:{changes:[]},flags:{'oprpg-native':{professionBenefit:{kind:'demotivate',source:item.uuid}}}}]);
+    const dmMsg=`${target.name}: desvantagem em Testes de Atributo por 5 min (−1 cumulativo por falha).`;result.messages.push(dmMsg);result.cardNotes.push(dmMsg);
+   }
+   if(config.songId==='musica-do-heroi'){
+    await target.createEmbeddedDocuments('ActiveEffect',[{name:'Música do Herói',img:item.img,duration:{value:1,units:'minutes'},system:{changes:[]},flags:{'oprpg-native':{professionBenefit:{kind:'hero-song',source:item.uuid}}}}]);
+    const hsMsg=`${target.name}: imune a Amedrontado por 1 minuto.`;result.messages.push(hsMsg);result.cardNotes.push(hsMsg);
    }
   });}
  }catch(error){const errMsg='Aplicação no alvo pendente: '+error.message+' Os recursos já foram consumidos; não repita o uso para aplicar novamente.';result.messages.push(errMsg);result.cardNotes.push(errMsg);ui.notifications.warn(errMsg);}
@@ -345,5 +636,10 @@ export async function professionTimeInside(actor){
 }
 export async function clearProfessionRestInside(actor){
  const effects=actor.effects.filter(effect=>effect.flags?.['oprpg-native']?.professionBenefit?.kind==='chef-meal');if(effects.length)await actor.deleteEmbeddedDocuments('ActiveEffect',effects.map(effect=>effect.id));
- const state=professionState(actor);await actor.update({'flags.oprpg-native.professions':{...(state.chefNutritionReadyAt?{chefNutritionReadyAt:state.chefNutritionReadyAt}:{}),...(state.projects?{projects:state.projects}:{})}});
+ const state=professionState(actor),keep={};
+ for(const key of ['chefNutritionReadyAt','projects','retries','companion','forgePoints','bladesForged','forgeRankAwarded','markedTargets','geneticTreatment','popGreenCount','solucionadorProgress','spyGadgetFunctions','robotUuid','demotivateCooldownUntil'])if(state[key]!==undefined)keep[key]=state[key];
+ await actor.update({'flags.oprpg-native.professions':keep});
+ if(state.companion?.actorUuid&&typeof fromUuid==='function'){
+  try{const pet=await fromUuid(state.companion.actorUuid);if(pet?.isOwner&&pet.system?.vitality?.max>0)await pet.update({'system.vitality.value':pet.system.vitality.max});}catch{}
+ }
 }

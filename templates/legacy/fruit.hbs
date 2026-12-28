@@ -1,26 +1,41 @@
 <div class="op-fruit op-fruit-register">
   <section class="op-refsheet-paper op-fruit-hero">
-    <h3>
+    <h2>
       <span><i class="fa-solid fa-apple-whole" aria-hidden="true"></i> Akuma no Mi</span>
       <span class="op-fruit-head-actions">
+        {{#if fruitSheet.nightChild}}<span class="op-fruit-status-pill is-nightchild">Filho da Noite</span>{{/if}}
+        {{#if fruitSheet.locked}}<span class="op-fruit-status-pill is-locked"><i class="fa-solid fa-lock" aria-hidden="true"></i> Escolha permanente</span>{{/if}}
         {{#if fruitSheet.rarity}}<span class="op-fruit-status-pill">Categoria {{fruitSheet.rarity}}</span>{{/if}}
         {{#if fruitSheet.awake}}<span class="op-fruit-status-pill is-awake">Estágio Desperto ativo</span>{{else}}{{#if fruitSheet.awakened}}<span class="op-fruit-status-pill">Despertar adquirido</span>{{/if}}{{/if}}
+        {{#if fruitSheet.showLockButton}}<button type="button" class="op-fruit-lock-btn" data-action="lockFruit" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-lock" aria-hidden="true"></i> Consumir / Travar Akuma no Mi</button>{{/if}}
+        {{#if fruitSheet.canConsumeExtra}}<button type="button" class="op-fruit-lock-btn" data-action="consumeExtraFruit" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-plus" aria-hidden="true"></i> Consumir nova Akuma no Mi</button>{{/if}}
+        {{#if fruitSheet.canGMUnlock}}<button type="button" class="op-fruit-gm-unlock" data-action="unlockFruit"><i class="fa-solid fa-key" aria-hidden="true"></i> Mestre</button>{{/if}}
         <button type="button" data-action="configureFruit" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-gear" aria-hidden="true"></i> Configurar perfil</button>
       </span>
-    </h3>
+    </h2>
     <header class="op-fruit-identity">
       <div class="op-fruit-portrait">
         <button type="button" class="op-fruit-portrait-btn" data-action="editFruitImage" {{#unless canUse}}disabled{{/unless}} title="Trocar imagem da Akuma no Mi" aria-label="Alterar imagem da Akuma no Mi">
-          <img src="{{fruitSheet.image}}" alt="{{fruitSheet.name}}">
+          <img src="{{fruitSheet.image}}" alt="{{fruitSheet.name}}" width="96" height="96" loading="lazy" decoding="async">
           {{#if canUse}}<span class="op-fruit-portrait-edit"><i class="fa-solid fa-camera" aria-hidden="true"></i> Trocar imagem</span>{{/if}}
         </button>
       </div>
       <div class="op-fruit-identity-copy">
-        <h2>{{fruitSheet.name}}</h2>
+        <h3>{{fruitSheet.name}}</h3>
         <p class="op-fruit-subtitle">{{#if fruitSheet.zoan}}Zoan {{fruitSheet.subtype}}{{else}}{{fruitSheet.categoryLabel}}{{#if fruitSheet.configured}} · {{fruitSheet.mode}}{{/if}}{{/if}}{{#if fruitSheet.orbs}} · {{fruitSheet.orbs}}{{/if}}</p>
         <div class="op-fruit-categories" role="group" aria-label="Categoria da Akuma no Mi">
-          {{#each fruitSheet.categories}}<button type="button" data-action="setFruitCategory" data-category="{{id}}" aria-pressed="{{active}}" {{#unless @root.canUse}}disabled{{/unless}}>{{label}}</button>{{/each}}
+          {{#each fruitSheet.categories}}<button type="button" data-action="setFruitCategory" data-category="{{id}}" aria-pressed="{{active}}" {{#unless @root.canUse}}disabled{{else}}{{#if @root.fruitSheet.categoryLocked}}disabled{{/if}}{{/unless}}>{{label}}</button>{{/each}}
         </div>
+        {{#if fruitSheet.nightChild}}
+        <div class="op-fruit-consumed-list">
+          {{#each fruitSheet.consumedFruits}}
+          <span class="op-fruit-consumed-chip"><strong>{{name}}</strong> <small>{{categoryLabel}} · {{detail}}{{#if rarity}} · Cat. {{rarity}}{{/if}}</small></span>
+          {{else}}
+          <small class="op-fruit-empty">Nenhuma Akuma no Mi consumida ainda. Regra da p. 32 ativa desde a 1ª fruta.</small>
+          {{/each}}
+        </div>
+        <p class="op-fruit-notes-preview">Filho da Noite (p. 32): espaços compartilhados de 1 Aspecto, 2 MPs, 1 Traço Comum/Específico/Ancestral (Zoan), 1 Técnica/Point por grau e 2 Auxiliares (+ bônus no Despertar).</p>
+        {{/if}}
         {{#if fruitSheet.notes}}<p class="op-fruit-notes-preview">{{fruitSheet.notes}}</p>{{/if}}
       </div>
     </header>
@@ -28,10 +43,10 @@
 
   <div class="op-fruit-overview-grid {{#if fruitSheet.zoan}}is-zoan{{/if}}">
     <section class="op-refsheet-paper op-fruit-profile">
-      <h3>
+      <h2>
         <span><i class="fa-solid fa-sparkles" aria-hidden="true"></i> Aspecto e benefícios</span>
         <button type="button" data-action="chooseFruitAspect" {{#unless canUse}}disabled{{/unless}}>Escolher ou criar Aspecto</button>
-      </h3>
+      </h2>
       <div class="op-fruit-tags">
         {{#if fruitSheet.elementalAuxiliary}}<button type="button" data-action="createFruitContent" data-type="auxiliary" data-slot="elemental" {{#unless canUse}}disabled{{/unless}}>Auxiliar de Corpo Elemental · Power Up</button>{{/if}}
         {{#each fruitSheet.profile}}<button type="button" data-action="useFruitPower" data-item-id="{{id}}" {{#unless @root.canUse}}disabled{{/unless}}>{{name}}</button>{{else}}<p class="op-fruit-empty">Configure o perfil e escolha o Aspecto Inato do fruto.</p>{{/each}}
@@ -40,20 +55,20 @@
 
     {{#if fruitSheet.zoan}}
     <section class="op-refsheet-paper op-fruit-zoan">
-      <h3>
+      <h2>
         <span><i class="fa-solid fa-paw" aria-hidden="true"></i> Formas e traços Zoan</span>
         <span class="op-fruit-head-actions">
           {{#if fruitSheet.predator}}<button type="button" data-action="useFruitPredator" {{#unless canUse}}disabled{{/unless}}>Usar Predador</button>{{/if}}
           <button type="button" data-action="chooseFruitTraits" {{#unless canUse}}disabled{{/unless}}>Escolher traços</button>
         </span>
-      </h3>
+      </h2>
       <div class="op-fruit-form-picker" role="group" aria-label="Forma atual">
         {{#each fruitSheet.forms}}<button type="button" data-action="setFruitForm" data-form="{{id}}" aria-pressed="{{active}}" {{#unless @root.canUse}}disabled{{/unless}}>{{label}}</button>{{/each}}
       </div>
       <div class="op-fruit-trait-groups">
         {{#each fruitSheet.traitGroups}}
         <div class="op-fruit-trait-group">
-          <h4>{{label}}</h4>
+          <h3>{{label}}</h3>
           <div class="op-fruit-trait-chips">
             {{#each traits}}<button type="button" data-action="readFruitTrait" data-trait="{{id}}">{{name}}</button>{{else}}<small>Nenhum selecionado.</small>{{/each}}
           </div>
@@ -65,17 +80,17 @@
   </div>
 
   <div class="op-fruit-register-body">
-    <main class="op-fruit-register-main">
+    <div class="op-fruit-register-main">
       <section class="op-refsheet-paper op-fruit-section">
-        <h3>
+        <h2>
           <span><i class="fa-solid fa-bolt" aria-hidden="true"></i> Manifestações de Poder</span>
           <span class="op-fruit-head-meta">{{fruitSheet.manifestCount}} / {{fruitSheet.manifestMax}}{{#if fruitSheet.orbs}} · {{fruitSheet.orbs}}{{/if}}</span>
-        </h3>
+        </h2>
         <div class="op-fruit-tags">
           {{#each fruitSheet.manifestations}}
             {{#if card}}
             <div class="op-fruit-mp-chip {{#if card.isSelected}}is-selected{{/if}}">
-              <button type="button" class="op-fruit-mp-use" data-action="useFruitPower" data-item-id="{{card.id}}" {{#unless @root.canUse}}disabled{{/unless}}>{{card.name}} <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+              <button type="button" class="op-fruit-mp-use" data-action="useFruitPower" data-item-id="{{card.id}}" {{#unless @root.canUse}}disabled{{/unless}}>{{card.name}}{{#if card.originFruitName}} <span class="op-fruit-origin-badge">{{card.originFruitName}}</span>{{/if}} <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
               <button type="button" class="op-fruit-mp-read" data-action="inspectFruit" data-item-id="{{card.id}}" aria-label="Ler {{card.name}}" title="Ler regra"><i class="fa-solid fa-book-open" aria-hidden="true"></i></button>
             </div>
             {{else}}
@@ -88,10 +103,10 @@
       </section>
 
       <section class="op-refsheet-paper op-fruit-section">
-        <h3>
+        <h2>
           <span><i class="fa-solid fa-khanda" aria-hidden="true"></i> Técnicas e Points</span>
           <input data-op-list-control data-fruit-search type="search" placeholder="Buscar habilidade…" aria-label="Buscar técnica ou Point">
-        </h3>
+        </h2>
         <div class="op-fruit-grade-list">
           {{#each fruitSheet.grades}}
           <div class="op-fruit-grade-row">
@@ -100,7 +115,7 @@
               {{#each cards}}
               <div class="op-fruit-power-row {{#if isSelected}}is-selected{{/if}}" data-fruit-name="{{name}}">
                 <button class="op-fruit-row-name" type="button" data-action="inspectFruit" data-item-id="{{id}}">
-                  <strong>{{name}}</strong>
+                  <strong>{{name}}{{#if originFruitName}} <span class="op-fruit-origin-badge">{{originFruitName}}</span>{{/if}}</strong>
                   <small>{{#if point}}Point · substitui este espaço de técnica{{#if pointActive}} · Ativo{{/if}}{{else}}{{activation}}{{/if}}</small>
                 </button>
                 <span class="op-fruit-damage" title="{{damageTitle}}">{{#unless point}}{{damage}}{{/unless}}</span>
@@ -123,17 +138,17 @@
       </section>
 
       <section class="op-refsheet-paper op-fruit-section">
-        <h3>
+        <h2>
           <span><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Técnicas auxiliares</span>
           <span class="op-fruit-head-actions">
             <span class="op-fruit-head-meta">{{fruitSheet.auxiliary.length}} / {{fruitSheet.auxiliaryMax}}</span>
             <button type="button" data-action="createFruitContent" data-type="auxiliary" aria-label="Criar auxiliar da Akuma no Mi" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
           </span>
-        </h3>
+        </h2>
         {{#each fruitSheet.auxiliary}}
         <div class="op-fruit-power-row {{#if isSelected}}is-selected{{/if}}" data-fruit-name="{{name}}">
           <button class="op-fruit-row-name" type="button" data-action="inspectFruit" data-item-id="{{id}}">
-            <strong>{{name}}</strong>
+            <strong>{{name}}{{#if originFruitName}} <span class="op-fruit-origin-badge">{{originFruitName}}</span>{{/if}}</strong>
             <small>{{activation}}</small>
           </button>
           <span class="op-fruit-cost-badge">{{cost}} PP</span>
@@ -151,18 +166,19 @@
         <p class="op-fruit-hint">Preservados sem atribuir uma concessão por suposição. Você pode usá-los e editá-los normalmente.</p>
         {{#each fruitSheet.legacy}}
         <div class="op-fruit-power-row {{#if isSelected}}is-selected{{/if}}" data-fruit-name="{{name}}">
-          <button class="op-fruit-row-name" type="button" data-action="inspectFruit" data-item-id="{{id}}"><strong>{{name}}</strong></button>
+          <button class="op-fruit-row-name" type="button" data-action="inspectFruit" data-item-id="{{id}}"><strong>{{name}}{{#if originFruitName}} <span class="op-fruit-origin-badge">{{originFruitName}}</span>{{/if}}</strong></button>
           <button type="button" class="op-fruit-play-btn" data-action="useItem" data-item-id="{{id}}" data-type="{{type}}" {{#unless @root.canUse}}disabled{{/unless}}>Usar</button>
           {{#if @root.canUse}}<button type="button" class="op-fruit-delete-btn" data-action="deleteItem" data-item-id="{{id}}" aria-label="Remover {{name}}" title="Remover {{name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>{{/if}}
         </div>
         {{/each}}
       </details>
       {{/if}}
-    </main>
+    </div>
 
     <aside class="op-refsheet-paper op-fruit-reader" aria-label="Regra da habilidade selecionada">
       {{#if fruitSheet.selected}}
-      <h3><span><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{fruitSheet.selected.name}}</span></h3>
+      <h2><span><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{fruitSheet.selected.name}}</span></h2>
+      {{#if fruitSheet.selected.originFruitName}}<p class="op-fruit-reader-origin"><span class="op-fruit-origin-badge">Origem: {{fruitSheet.selected.originFruitName}}</span></p>{{/if}}
       <div class="op-fruit-rule">{{{fruitSheet.selected.description}}}</div>
       <div class="op-fruit-reader-actions">
         <button type="button" data-action="editItem" data-item-id="{{fruitSheet.selected.id}}">Abrir item</button>
@@ -171,7 +187,7 @@
       </div>
       {{#if fruitSheet.selected.source}}<small class="op-fruit-reader-source">{{fruitSheet.selected.source}}</small>{{/if}}
       {{else}}
-      <h3><span><i class="fa-solid fa-book-open" aria-hidden="true"></i> Regras do fruto</span></h3>
+      <h2><span><i class="fa-solid fa-book-open" aria-hidden="true"></i> Regras do fruto</span></h2>
       <p class="op-fruit-empty">Selecione uma habilidade para ler a regra completa. As tags de MP abrem as atividades correspondentes.</p>
       {{/if}}
     </aside>

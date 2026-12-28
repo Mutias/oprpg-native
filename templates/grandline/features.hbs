@@ -1,4 +1,4 @@
-<section data-op-tab="features" class="op-gl-tab-panel op-gl-features-page" aria-label="Características" {{#unless active.features}}hidden{{/unless}}>
+<section id="gl-panel-{{sheetUid}}-features" role="tabpanel" data-op-tab="features" class="op-gl-tab-panel op-gl-features-page" aria-labelledby="gl-tab-{{sheetUid}}-features" {{#unless active.features}}hidden{{/unless}}>
   <section class="op-gl-class-hero"{{#if referenceClassStyle}} data-style="{{referenceClassStyle}}"{{/if}}>
     <div class="op-gl-class-hero-media" aria-hidden="true"></div>
     <div class="op-gl-class-hero-content">
@@ -25,7 +25,7 @@
   </section>
 
   <nav class="op-gl-subtab-bar" aria-label="Subseções de progressão e recursos">
-    <button type="button" class="unbutton op-gl-subtab-btn op-area-evasion" data-action="toggleAreaEvasion" aria-pressed="{{areaEvasionActive}}" title="Salvaguardas de Destreza que normalmente causam metade no sucesso: nenhum dano no sucesso; metade na falha." {{#unless canUse}}disabled{{/unless}}>
+    <button type="button" class="unbutton op-gl-subtab-btn op-area-evasion" data-action="toggleAreaEvasion" aria-pressed="{{areaEvasionActive}}" data-tooltip="Salvaguardas de Destreza que normalmente causam metade no sucesso: nenhum dano no sucesso; metade na falha." {{#unless canUse}}disabled{{/unless}}>
       <i class="fa-solid fa-eye" aria-hidden="true"></i>
       <span>Antevisão Sobrenatural: <b>{{#if areaEvasionActive}}ativa{{else}}inativa{{/if}}</b></span>
     </button>
@@ -44,7 +44,7 @@
         <h2>{{label}}</h2>
         <span class="op-gl-count-pill">{{items.length}}</span>
       </header>
-      {{> "systems/oprpg-native/templates/grandline/cards.hbs" cards=items bounded=true scope="features" scrollKey=label}}
+      {{> "systems/oprpg-native/templates/grandline/cards.hbs" cards=items bounded=true scope="features" groupId=@index scrollKey=label}}
     </section>
     {{/each}}
   </div>
@@ -64,7 +64,7 @@
   </details>
 </section>
 
-<section data-op-tab="combat" class="op-gl-tab-panel op-gl-combat-page" aria-label="Combate" {{#unless active.combat}}hidden{{/unless}}>
+<section id="gl-panel-{{sheetUid}}-combat" role="tabpanel" data-op-tab="combat" class="op-gl-tab-panel op-gl-combat-page" aria-labelledby="gl-tab-{{sheetUid}}-combat" {{#unless active.combat}}hidden{{/unless}}>
   {{> "systems/oprpg-native/templates/grandline/class-controls.hbs" combat=true}}
   <div class="op-gl-feature-grid op-gl-combat-grid">
     {{#each referenceCombatGroups}}
@@ -74,7 +74,7 @@
         {{#if mastery}}<button type="button" data-action="selectTab" data-tab="masteries" class="unbutton op-gl-head-link">Ver maestrias</button>{{/if}}
         <span class="op-gl-count-pill">{{items.length}}</span>
       </header>
-      {{> "systems/oprpg-native/templates/grandline/cards.hbs" cards=items bounded=true scope="combat" scrollKey=label}}
+      {{> "systems/oprpg-native/templates/grandline/cards.hbs" cards=items bounded=true scope="combat" groupId=@index scrollKey=label}}
     </section>
     {{else}}
     <section class="op-gl-panel">

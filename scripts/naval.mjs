@@ -7,7 +7,8 @@ import {lifecycleOf,timedBoundary} from './lifecycle.mjs';
 import {operateProfessionFeature} from './profession-services.mjs';
 import {professionQuote,professionRollTotal} from './profession.mjs';
 import {actorNumbers} from './actor-numbers.mjs';
-import {evaluateShipCrew,evaluateShipRooms,SHIP_STRUCTURE_LIMITS,SUBMARINE_WEIGHT_DECELERATION,SUBMARINE_STATS} from './ship-crew-rooms.mjs';
+import {evaluateShipCrew,evaluateShipRooms,SHIP_STRUCTURE_LIMITS,SUBMARINE_WEIGHT_DECELERATION,SUBMARINE_STATS,shipRoomProfessionBonus} from './ship-crew-rooms.mjs';
+import {resinBubbleMaxHP} from './profession-automation.mjs';
 import {consumeSheetRollToken,issueSheetRollToken,sendAuthorizedRollMessage} from './chat-auth.mjs';
 function resolveSyncActor(uuid){if(!uuid)return null;const id=String(uuid).replace(/^Actor\./,'');return (typeof fromUuidSync==='function'?fromUuidSync(uuid):null)??globalThis.game?.actors?.get?.(uuid)??globalThis.game?.actors?.get?.(id)??null;}
 export const SHIP_SIZES=Object.freeze({
@@ -23,6 +24,26 @@ export const ENGINE_KNOTS=Object.freeze({none:0,manual:4,steam:6,combustion:8,tu
 export const ENGINE_LABELS=Object.freeze({none:'Sem motor',manual:'Manual',steam:'Vapor',combustion:'Combustão',turbine:'Turbina',jet:'Propulsão a jato'});
 export const WOODS=Object.freeze({cedar:{name:'Cedro',price:30000,repairCost:40000,cr:10,resistance:5},oak:{name:'Carvalho',price:80000,repairCost:100000,cr:12,resistance:10},cherry:{name:'Cerejeira',price:150000,repairCost:190000,cr:15,resistance:15},adam:{name:'Adam',price:400000,repairCost:500000,cr:18,resistance:30}});
 export const CANNONS=Object.freeze({common:{name:'Canhão Comum',normal:90,max:120,bonus:2,multiplier:1,hp:50},improved:{name:'Canhão Aprimorado',normal:120,max:240,bonus:4,multiplier:1,hp:70},superior:{name:'Canhão Superior',normal:45,max:90,bonus:6,multiplier:2,hp:90},long:{name:'Canhão de Longo Alcance',normal:500,max:750,bonus:5,multiplier:.5,hp:120},energy:{name:'Canhão de Energia',normal:500,max:500,bonus:0,formula:'50d12',save:18,batteries:5,hp:250}});
+export function cannonRangeStatus(profile,distance=0){
+  const dist=Number(distance);
+  if(!profile||!Number.isFinite(dist)||dist>profile.max)return {key:'out',label:'Fora de alcance',statusClass:'is-danger'};
+  if(dist>profile.normal)return {key:'long',label:'Longo (Desvant.)',statusClass:'is-warn'};
+  return {key:'normal',label:'Alcance normal',statusClass:'is-good'};
+}
+export function previewShipHullDamage(system,rawAmount=0,maneuverDice=0){
+  const raw=Math.max(0,Math.trunc(Number(rawAmount)||0));
+  const dice=Math.max(0,Math.trunc(Number(maneuverDice)||0));
+  const expectedDiceReduction=Math.floor(dice*5.5);
+  const afterDice=Math.max(0,raw-expectedDiceReduction);
+  const isTempered=system?.naval?.fortification==='tempered';
+  const afterFort=isTempered?Math.floor(afterDice/2):afterDice;
+  const woodRes=WOODS[system?.naval?.wood]?.resistance??0;
+  const afterWood=Math.max(0,afterFort-woodRes);
+  const parallelHP=Math.max(0,Number(system?.naval?.parallelHP??0));
+  const absorbedParallel=Math.min(parallelHP,afterWood);
+  const finalHull=Math.max(0,afterWood-absorbedParallel);
+  return {raw,dice,expectedDiceReduction,afterDice,isTempered,afterFort,woodRes,afterWood,absorbedParallel,finalHull};
+}
 export function shipWeightDeceleration(naval={}){
   if(naval?.vesselType==='submarine'){
     const sizeKey=naval.size==='medium'?'medium':'small';
@@ -76,16 +97,35 @@ export function computeShipMaxSpeed(naval={},options={}){
   return {grossMaximum,autoGrossMaximum,weightDeceleration:weight.penalty,weightLabel:weight.label,finalMaximum,parts,isManualBase:hasManualBase,isLegacyFallback:false};
 }
 export function hasProfession(actor,identifier){return Boolean([...(actor?.items??[])].some(item=>item.type==='profession'&&item.system?.identifier===identifier&&!item.effects?.some(e=>e.flags?.['oprpg-native']?.classAutomation&&(e.disabled||e.isSuppressed))));}
+const ROLE_PROFESSION_MAP={helmsman:'timoneiro',navigator:'navegador',carpenter:'carpinteiro',engineer:'engenheiro',cook:'cozinheiro',botanist:'botanico',doctor:'medico',scientist:'cientista'};
 export function resolveShipCrew(ship,role,override=null){
  if(override)return override;
- const uuid=ship?.system?.naval?.[`${role}UUID`];if(!uuid)return null;
- const id=uuid.startsWith('Actor.')?uuid.slice(6):uuid;
- return globalThis.game?.actors?.get(id)??[...(globalThis.game?.combat?.turns??[])].map(t=>t.actor).find(a=>a?.uuid===uuid)??null;
+ const uuid=ship?.system?.naval?.[`${role}UUID`];
+ if(uuid){
+  const id=uuid.startsWith('Actor.')?uuid.slice(6):uuid;
+  const direct=globalThis.game?.actors?.get(id)??[...(globalThis.game?.combat?.turns??[])].map(t=>t.actor).find(a=>a?.uuid===uuid)??null;
+  if(direct)return direct;
+ }
+ const roster=Array.isArray(ship?.system?.crew?.roster)?ship.system.crew.roster:[];
+ const profId=ROLE_PROFESSION_MAP[role];
+ if(role==='captain'){
+  const entry=roster.find(m=>m?.actorUuid&&Array.isArray(m.roles)&&m.roles.includes('captain'));
+  return entry?resolveSyncActor(entry.actorUuid):null;
+ }
+ if(profId){
+  const entry=roster.find(m=>m?.actorUuid&&(role!=='helmsman'||Array.isArray(m.roles)&&m.roles.includes('navigation'))&&hasProfession(resolveSyncActor(m.actorUuid),profId));
+  if(entry)return resolveSyncActor(entry.actorUuid);
+ }
+ return null;
 }
 async function fetchShipCrew(ship,role,override=null){
  if(override)return override;
- const uuid=ship?.system?.naval?.[`${role}UUID`];if(!uuid)return null;
- return (typeof fromUuid==='function'?await fromUuid(uuid):null)??resolveShipCrew(ship,role);
+ const uuid=ship?.system?.naval?.[`${role}UUID`];
+ if(uuid){
+  const doc=(typeof fromUuid==='function'?await fromUuid(uuid):null)??resolveShipCrew(ship,role);
+  if(doc)return doc;
+ }
+ return resolveShipCrew(ship,role);
 }
 export function shipHasHelmsman(system,helmsman=null){
  const actor=helmsman??resolveShipCrew(system?.parent,'helmsman');
@@ -98,21 +138,26 @@ export function shipSpeed(system){
   const naval=system?.naval??{};
   const speedCalc=computeShipMaxSpeed(naval,{roomList:system?.structure?.roomList});
   const condition=shipDamageState(system?.vitality?.value??0,system?.vitality?.max??0);
-  const netMax=speedCalc.finalMaximum;
+  const resinActive=Boolean(system?.parent?.getFlag?.('oprpg-native','resinCoating')?.active);
+  const weightDeceleration=resinActive&&naval.submerged?0:speedCalc.weightDeceleration;
+  const netMax=resinActive&&naval.submerged?speedCalc.grossMaximum:speedCalc.finalMaximum;
   const ignoreLoss=shipHasHelmsman(system);
   const maximum=Math.min(netMax,Math.max(8,netMax-(ignoreLoss?0:condition.loss)));
   const current=Number(naval.currentKnots??0)||0;
-  const bonus=Number(naval.currentBonusKnots??0)||0;
+  const rawBonus=Number(naval.currentBonusKnots??0)||0;
+  const rideCurrent=Boolean(system?.parent?.getFlag?.('oprpg-native','navalRideCurrent'));
+  const bonus=rideCurrent?Math.max(4,rawBonus):(ignoreLoss&&rawBonus<0?Math.ceil(rawBonus/2):rawBonus);
   const meters=(system?.vitality?.value??0)<=0||karateEffect(system?.parent,'whirlpool-ship')?0:.75*Math.max(0,Math.min(current,maximum)+bonus);
   return {
     condition,
     grossMaximum:speedCalc.grossMaximum,
     autoGrossMaximum:speedCalc.autoGrossMaximum,
-    weightDeceleration:speedCalc.weightDeceleration,
-    weightLabel:speedCalc.weightLabel,
+    weightDeceleration,
+    weightLabel:resinActive&&naval.submerged?'Bolha de Resina (sem peso)':speedCalc.weightLabel,
     netMaximum:netMax,
     maximum,
     ignoreLoss,
+    bonusKnotsEffective:bonus,
     meters,
     parts:speedCalc.parts,
     isManualBase:speedCalc.isManualBase
@@ -410,7 +455,7 @@ export function navalManoeuvre(actor,{action,knots,steersmanConfirmed=false,helm
     const state=actor.system.naval.state.epoch===context.ownEpoch?{...actor.system.naval.state}:{epoch:context.ownEpoch,manoeuvreUsed:false,manoeuvresUsed:0,combatUsed:false,cannons:[]};
     const usedCount=state.manoeuvresUsed??(state.manoeuvreUsed?maxManoeuvres:0);
     const cost=action==='impulse'?3:action==='surf'?4:1;
-    if(['impulse','surf'].includes(action)&&!hasHelmsman)throw new Error('Impulso e Surf Naval exigem um Timoneiro no comando.');
+    if(['impulse','surf','rideCurrent'].includes(action)&&!hasHelmsman)throw new Error('Impulso, Surf Naval e Cavalgar Correntes exigem um Timoneiro no comando.');
     if(state.manoeuvreUsed||usedCount+cost>maxManoeuvres)throw new Error('As ações de manobra deste turno já foram esgotadas.');
     const baseMin=SHIP_SIZES[actor.system.naval.size]?.crew??actor.system.crew.required;
     const minimum=hasHelmsman?Math.max(1,baseMin-10):baseMin;
@@ -427,7 +472,24 @@ export function navalManoeuvre(actor,{action,knots,steersmanConfirmed=false,helm
       if(!actor.system.naval.anchorDown){const lifecycle=lifecycleOf(actor);lifecycle.timers=[...(lifecycle.timers??[]),{...timedBoundary(game.combat,actor,{point:'end',next:false}),reason:'anchorStop'}];updates['flags.oprpg-native.lifecycle']=lifecycle;}
     }else if(action==='impulse'){
       if(actor.system.naval.anchorDown)throw new Error('Recolha a âncora antes de usar Impulso.');
+      const lifecycle=lifecycleOf(actor);
+      const prevBonusKnots=Number(actor.system.naval.currentBonusKnots??0);
+      lifecycle.timers=[...(lifecycle.timers??[]),{...timedBoundary(game.combat,actor,{point:'start',next:true}),reason:'navalImpulse',prevBonusKnots}];
       updates['system.naval.currentBonusKnots']=6;
+      updates['flags.oprpg-native.lifecycle']=lifecycle;
+    }else if(action==='rideCurrent'){
+      const next=!Boolean(actor.getFlag?.('oprpg-native','navalRideCurrent'));
+      updates['flags.oprpg-native.navalRideCurrent']=next;
+    }else if(action==='jetBurst'){
+      if(actor.system.naval.engine!=='jet')throw new Error('Propulsão a Jato não está instalada nesta embarcação.');
+      const battery=[...(actor.items??[])].find(i=>i.type==='equipment'&&/bateria/i.test(i.name)&&(i.system?.equipment?.quantity??0)>=2);
+      if(!battery)throw new Error('São necessárias 2 Baterias Grandes para acionar a Propulsão a Jato.');
+      await battery.update({'system.equipment.quantity':battery.system.equipment.quantity-2});
+      const lifecycle=lifecycleOf(actor);
+      const prevBonusKnots=Number(actor.system.naval.currentBonusKnots??0);
+      lifecycle.timers=[...(lifecycle.timers??[]),{...timedBoundary(game.combat,actor,{point:'start',next:true}),reason:'navalImpulse',prevBonusKnots}];
+      updates['system.naval.currentBonusKnots']=20;
+      updates['flags.oprpg-native.lifecycle']=lifecycle;
     }else if(action==='surf'){
       const existing=[...(actor.effects??[])].filter(e=>e.flags?.['oprpg-native']?.navalSurf);
       if(existing.length)await actor.deleteEmbeddedDocuments('ActiveEffect',existing.map(e=>e.id));
@@ -517,18 +579,31 @@ export async function navalStructuralRepair(ship,{specialist=null,points=1,advan
   const missing=Math.max(0,ship.system.vitality.max-ship.system.vitality.value),healed=Math.min(points,missing);
   const totalCost=quote.cost+healed*unitCost;
   if(worker.system.currency<totalCost)throw new Error(`Bellys insuficientes no especialista (${totalCost.toLocaleString('pt-BR')} ฿ necessários).`);
+  const timeFormula=advanced?(['2d6','4d6','8d6'][variant]):(['1d6','2d6','4d6'][variant]);
+  const daysRoll=await new Roll(timeFormula).evaluate();
   await actorCommand(worker,()=>worker.update({'system.currency':worker.system.currency-totalCost}));
   const after=await shipDamage(ship,healed,{repair:true});
-  return {healed,totalCost,baseCost:quote.cost,unitCost,state:after};
+  try{if(globalThis.ChatMessage)await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:ship}),content:`<p><strong>${advanced?'Conserto Avançado':'Conserto em Madeira'}</strong> (${worker.name}): +${healed} PV · Prazo: ${daysRoll.total} dia(s) · Custo: ${totalCost.toLocaleString('pt-BR')} ฿.</p>`});}catch{}
+  return {healed,totalCost,baseCost:quote.cost,unitCost,days:daysRoll.total,state:after};
 }
-export async function navalNavigationCheck(ship,{difficulty=12,disaster=false,advantage=false,disadvantage=false,rollMode='normal',forceSuccess=false,bonus=0,sheetToken=null}={}){
+export async function navalNavigationCheck(ship,{difficulty=12,disaster=false,advantage=false,disadvantage=false,rollMode='normal',forceSuccess=false,bonus=0,infallible=false,pressureControl=false,sheetToken=null}={}){
   if(ship?.type!=='ship'||!ship.isOwner)throw new Error('Selecione uma embarcação sob seu controle.');
   const authorized=consumeSheetRollToken(sheetToken);
   const nav=await fetchShipCrew(ship,'navigator'),steer=await fetchShipCrew(ship,'helmsman');
   const hasNav=hasProfession(nav,'navegador'),hasSteer=hasProfession(steer,'timoneiro');
+  const voyage={...(ship.getFlag?.('oprpg-native','voyage')??{})};
+  const libBonus=shipRoomProfessionBonus(ship,'navegador','wisdom').bonus;
+  const forecastAdv=Boolean(voyage.forecastAdvantage);
+  const totalBonus=Number(bonus??0)+libBonus;
+  const kairoNote=ship.system.naval?.kairoseki?'Casco de Kairoseki: imune a encontros com Rei dos Mares.':'';
+  if(infallible){
+    if(voyage.infallibleUsed)throw new Error('Preparo Infalível já foi usado nesta viagem.');
+    voyage.infallibleUsed=true;
+    await actorCommand(ship,()=>ship.update({'flags.oprpg-native.voyage':voyage}));
+  }
   if(!disaster&&hasNav){
     const feature=[...(nav.items??[])].find(i=>i.system?.identifier==='profession-navegador-navegacao');
-    if(feature)return operateProfessionFeature(feature,{difficulty,advantage,disadvantage,rollMode,forceSuccess,bonus,...(authorized?{sheetToken:issueSheetRollToken()}:{})});
+    if(feature)return operateProfessionFeature(feature,{difficulty,advantage:advantage||forecastAdv,disadvantage,rollMode,forceSuccess:forceSuccess||infallible,bonus:totalBonus,ship,roomBonus:false,...(authorized?{sheetToken:issueSheetRollToken()}:{})});
   }
   const specialist=disaster?(hasSteer?steer:hasNav?nav:null):(hasNav?nav:hasSteer?steer:null);
   if(specialist){
@@ -536,33 +611,115 @@ export async function navalNavigationCheck(ship,{difficulty=12,disaster=false,ad
     const parent=[...(specialist.items??[])].find(i=>i.type==='profession'&&i.system?.identifier===profId);
     const rank=parent?.system?.profession?.rank??'professional';
     const numbers=actorNumbers(specialist.system,specialist.type);
-    const mod=numbers.attributes.wisdom.modifier+specialist.system.proficiency.bonus-2*(specialist.system.exhaustion??0)+bonus;
+    const mod=numbers.attributes.wisdom.modifier+specialist.system.proficiency.bonus-2*(specialist.system.exhaustion??0)+totalBonus;
     const situAdv=rollMode==='advantage',situDis=rollMode==='disadvantage'||Boolean(disadvantage);
-    const finalAdv=Boolean(advantage||situAdv),finalDis=Boolean(situDis);
+    const finalAdv=Boolean(advantage||situAdv||(!disaster&&forecastAdv)),finalDis=Boolean(situDis);
     const dieTerm=finalAdv===finalDis?'1d20':finalAdv?'2d20kh':'2d20kl';
     const modeTag=finalAdv===finalDis?'':finalAdv?' · Com Vantagem':' · Com Desvantagem';
     const roll=await new Roll(`${dieTerm} + ${mod}`).evaluate();
     const natural=roll.dice.find(d=>d.faces===20)?.results.find(r=>r.active!==false&&!r.discarded)?.result??10;
     const total=professionRollTotal(roll.total,natural,rank);
-    const success=total>=difficulty||Boolean(forceSuccess&&rank==='grandMaster');
-    const navNotes=[`${success?'Sucesso':'Falha'} vs CD ${difficulty}`,...(total!==roll.total?[`Mínimo 10 no d20 → Resultado Profissional: ${total}`]:[]),...(disaster&&specialist===steer?['Resiliência Náutica: metade do dano na falha, zero no sucesso']:[])];
+    let success=total>=difficulty||Boolean(forceSuccess&&rank==='grandMaster')||infallible;
+    let pressureUsed=false;
+    if(!success&&disaster&&pressureControl&&hasSteer&&!voyage.pressureControlUsed){
+      voyage.pressureControlUsed=true;
+      await actorCommand(ship,()=>ship.update({'flags.oprpg-native.voyage':voyage}));
+      success=true;pressureUsed=true;
+    }
+    const navNotes=[`${success?'Sucesso':'Falha'} vs CD ${difficulty}`,...(libBonus?[`Biblioteca (+${libBonus})`]:[]),...(forecastAdv&&!disaster?['Previsão Marítima: Vantagem']:[]),...(pressureUsed?['Controle Sob Pressão: falha convertida em sucesso (1×/viagem)']:[]),...(kairoNote?[kairoNote]:[]),...(total!==roll.total?[`Mínimo 10 no d20 → Resultado Profissional: ${total}`]:[]),...(disaster&&specialist===steer?['Resiliência Náutica: metade do dano na falha, zero no sucesso']:[])];
     const flavor=`${disaster?'Desastre Natural':'Teste de Navegação'} · ${specialist.name} · total ${total} vs CD ${difficulty} · ${success?'Sucesso':'Falha'}${modeTag}${disaster&&specialist===steer?' (Resiliência Náutica: metade do dano na falha, zero no sucesso)':''}`;
     try{
       if(authorized)await sendAuthorizedRollMessage(roll,{speaker:ChatMessage.getSpeaker({actor:ship}),flavor,flags:{'oprpg-native':{rollCard:{category:'ship',title:disaster?'Desastre Natural':'Teste de Navegação',actorName:ship.name,actorImg:ship.img,advantage:finalAdv,disadvantage:finalDis,sources:[{value:`${mod>=0?'+':''}${mod}`,source:`${specialist.name} · Sabedoria + Prof.`}],sourceNotes:navNotes,statusNotes:navNotes}}}});
       else await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:ship}),flavor});
     }catch{}
-    return {roll,total,success,specialist:specialist.name,untrained:false,resilience:Boolean(disaster&&specialist===steer)};
+    return {roll,total,success,specialist:specialist.name,untrained:false,resilience:Boolean(disaster&&specialist===steer),pressureUsed,libBonus};
   }
   const captain=await fetchShipCrew(ship,'captain');
   if(!captain||captain.type==='ship')throw new Error('Sem Navegador ou Timoneiro, defina o Capitão para o teste com desvantagem.');
   const numbers=actorNumbers(captain.system,captain.type);
-  const mod=numbers.attributes.will.modifier-2*(captain.system.exhaustion??0)+bonus;
+  const mod=numbers.attributes.will.modifier-2*(captain.system.exhaustion??0)+totalBonus;
   const roll=await new Roll(`2d20kl + ${mod}`).evaluate();
   const success=roll.total>=difficulty;
   const capFlavor=`${disaster?'Desastre Natural':'Teste de Navegação'} sem especialista · Vontade do Capitão (${captain.name}) com desvantagem · total ${roll.total} vs CD ${difficulty} · ${success?'Sucesso':'Falha'}`;
   try{
-    if(authorized)await sendAuthorizedRollMessage(roll,{speaker:ChatMessage.getSpeaker({actor:ship}),flavor:capFlavor,flags:{'oprpg-native':{rollCard:{category:'ship',title:disaster?'Desastre Natural':'Teste de Navegação',actorName:ship.name,actorImg:ship.img,disadvantage:true,sources:[{value:`${mod>=0?'+':''}${mod}`,source:`Vontade do Capitão (${captain.name})`}],sourceNotes:[`${success?'Sucesso':'Falha'} vs CD ${difficulty}`,'Sem especialista · rolagem com desvantagem']}}}});
+    if(authorized)await sendAuthorizedRollMessage(roll,{speaker:ChatMessage.getSpeaker({actor:ship}),flavor:capFlavor,flags:{'oprpg-native':{rollCard:{category:'ship',title:disaster?'Desastre Natural':'Teste de Navegação',actorName:ship.name,actorImg:ship.img,disadvantage:true,sources:[{value:`${mod>=0?'+':''}${mod}`,source:`Vontade do Capitão (${captain.name})`}],sourceNotes:[`${success?'Sucesso':'Falha'} vs CD ${difficulty}`,'Sem especialista · rolagem com desvantagem',...(kairoNote?[kairoNote]:[])]}}}});
     else await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:ship}),flavor:capFlavor});
   }catch{}
   return {roll,total:roll.total,success,specialist:captain.name,untrained:true,resilience:false};
+}
+export async function applyShipResinCoating(ship,{botanist=null}={}){
+  if(ship?.type!=='ship'||!ship.isOwner)throw new Error('Selecione uma embarcação sob seu controle.');
+  const max=resinBubbleMaxHP(ship);
+  const bubble={active:true,hp:max,max,source:botanist?.uuid??''};
+  await actorCommand(ship,()=>ship.update({'flags.oprpg-native.resinCoating':bubble}));
+  return bubble;
+}
+export async function damageShipResinCoating(ship,amount,{damageType='bludgeoning'}={}){
+  if(ship?.type!=='ship'||!ship.isOwner)throw new Error('Selecione uma embarcação sob seu controle.');
+  const cur=ship.getFlag?.('oprpg-native','resinCoating');
+  if(!cur?.active)return null;
+  const mult=damageType==='bludgeoning'?0.5:['slashing','piercing'].includes(damageType)?2:1;
+  const nextHP=Math.max(0,cur.hp-Math.floor(Math.max(0,Number(amount)||0)*mult));
+  const next={...cur,hp:nextHP,active:nextHP>0};
+  await actorCommand(ship,()=>ship.update({'flags.oprpg-native.resinCoating':next}));
+  return {hp:nextHP,max:cur.max,burst:nextHP===0};
+}
+export async function removeShipResinCoating(ship){
+  if(ship?.type!=='ship'||!ship.isOwner)throw new Error('Selecione uma embarcação sob seu controle.');
+  await actorCommand(ship,()=>ship.update({'flags.oprpg-native.resinCoating':{active:false,hp:0,max:0}}));
+}
+export async function shipVoyageAction(ship,action){
+  if(ship?.type!=='ship'||!ship.isOwner)throw new Error('Selecione uma embarcação sob seu controle.');
+  const voyage={...(ship.getFlag?.('oprpg-native','voyage')??{})};
+  if(action==='newVoyage'){
+    await actorCommand(ship,()=>ship.update({'flags.oprpg-native.voyage':{infallibleUsed:false,instinctiveUsed:false,pressureControlUsed:false,forecastAdvantage:false,routeMapped:Boolean(voyage.routeMapped)}}));
+    return {reset:true};
+  }
+  if(action==='forecast'){
+    voyage.forecastAdvantage=!voyage.forecastAdvantage;
+    await actorCommand(ship,()=>ship.update({'flags.oprpg-native.voyage':voyage}));
+    return {forecastAdvantage:voyage.forecastAdvantage};
+  }
+  if(action==='toggleRouteMap'){
+    voyage.routeMapped=!voyage.routeMapped;
+    await actorCommand(ship,()=>ship.update({'flags.oprpg-native.voyage':voyage}));
+    return {routeMapped:voyage.routeMapped};
+  }
+  if(action==='instinctiveReaction'){
+    if(voyage.instinctiveUsed)throw new Error('Reação Instintiva já foi usada nesta viagem.');
+    voyage.instinctiveUsed=true;
+    await actorCommand(ship,()=>ship.update({'flags.oprpg-native.voyage':voyage}));
+    return {instinctiveUsed:true};
+  }
+  if(action==='pressureControl'){
+    if(voyage.pressureControlUsed)throw new Error('Controle Sob Pressão já foi usado nesta viagem.');
+    voyage.pressureControlUsed=true;
+    await actorCommand(ship,()=>ship.update({'flags.oprpg-native.voyage':voyage}));
+    return {pressureControlUsed:true};
+  }
+  if(action==='rechargeBatteries'){
+    const rooms=evaluateShipRooms(ship);
+    if(!rooms.dailyBatteryRecharge)throw new Error('Instale um Gerador de Energia (+3/dia) ou Centelha de Mother Flame (+10/dia).');
+    const existing=[...(ship.items??[])].find(i=>i.type==='equipment'&&/bateria grande/i.test(i.name));
+    if(existing)await existing.update({'system.equipment.quantity':(existing.system.equipment.quantity??0)+rooms.dailyBatteryRecharge});
+    else await ship.createEmbeddedDocuments('Item',[{name:'Bateria Grande',type:'equipment',img:'icons/commodities/tech/battery-green.webp',system:{identifier:'bateria-grande',equipment:{quantity:rooms.dailyBatteryRecharge,price:0,weight:2,consumable:true}}}]);
+    return {recharged:rooms.dailyBatteryRecharge};
+  }
+  if(action==='klabautermannRepair'){
+    if(!ship.system.naval?.klabautermann)throw new Error('O navio não possui o espírito Klabautermann ativo.');
+    const sizeIdx=Math.max(0,Object.keys(SHIP_SIZES).indexOf(ship.system.naval?.size));
+    const amount=(sizeIdx+1)*50;
+    const after=await shipDamage(ship,amount,{repair:true});
+    return {healed:amount,state:after};
+  }
+  if(action==='serveCrewChefMeal'){
+    const crew=evaluateShipCrew(ship,{resolveActor:resolveSyncActor});
+    const cook=crew.cookActor;
+    const feat=[...(cook?.items??[])].find(i=>i.system?.identifier==='profession-cozinheiro-refeicao-do-chef');
+    if(!cook||!feat)throw new Error('Vincule um Cozinheiro com Refeição do Chef à tripulação.');
+    const targets=crew.members.map(m=>m.actor).filter(a=>a&&a.type!=='ship');
+    if(!targets.length)throw new Error('Nenhum personagem vinculado à tripulação para receber a refeição.');
+    return operateProfessionFeature(feat,{targets,sheetToken:issueSheetRollToken()});
+  }
+  throw new Error('Ação de viagem desconhecida.');
 }

@@ -1,6 +1,27 @@
 import {openRulePanel} from './rule-panel.mjs';
 import {issueSheetDialogSession,issueSheetRollToken} from './chat-auth.mjs';
-import {shipSpeed,shipHasHelmsman,shipDamage,navalAttack,resolveShipCrew,hasProfession,WOODS,SHIP_SIZES,CANNONS} from './naval.mjs';
+import {
+  shipSpeed,
+  shipHasHelmsman,
+  shipDamage,
+  navalAttack,
+  navalManoeuvre,
+  navalCollision,
+  protectShip,
+  navalEmergencyRepair,
+  navalStructuralRepair,
+  applyShipResinCoating,
+  removeShipResinCoating,
+  shipVoyageAction,
+  previewShipHullDamage,
+  cannonRangeStatus,
+  resolveShipCrew,
+  hasProfession,
+  WOODS,
+  SHIP_SIZES,
+  CANNONS
+} from './naval.mjs';
+import {hasLearnedTraining} from './training-catalog-rules.mjs';
 import {ENGINES,MAST_OPTIONS} from './ship-building.mjs';
 import {
   SHIP_STRUCTURE_LIMITS,
@@ -32,7 +53,6 @@ import {npcHakiSummary,toggleNpcHakiFeature,toggleNpcHakiCoating,useNpcHakiFeatu
 
 const esc=value=>foundry.utils.escapeHTML(String(value??''));
 const fmtSigned=value=>Number.isFinite(Number(value))?`${Number(value)>=0?'+':''}${Number(value)}`:'—';
-const MEDALLIONS={strength:'fa-hand-fist',dexterity:'fa-person-running',constitution:'fa-shield-heart',wisdom:'fa-eye',will:'fa-fire-flame-curved',presence:'fa-crown'};
 const FORTIFICATIONS={none:'Nenhuma',steel:'Aço',tempered:'Aço temperado'};
 const fmtBerries=value=>Number(value||0).toLocaleString('pt-BR');
 const resolveActorSync=uuid=>{
@@ -270,20 +290,19 @@ export function buildNpcSummary(actor,context={}){
     };
   };
   const legendaryItems=[],reactionItems=[],bonusActions=[],powerfulItems=[],actionItems=[],otherActionItems=[],aspectItems=[];
-  for(const item of items){
-    const entry=formatItem(item);
-    const isLegendary=item.type==='legendary'||entry.activation==='legendary';
-    if(isLegendary){legendaryItems.push(entry);continue;}
-    if(entry.activation==='reaction'){reactionItems.push(entry);continue;}
-    if(entry.activation==='bonus'){bonusActions.push(entry);continue;}
-    if(entry.activation==='powerful'){powerfulItems.push(entry);continue;}
-    if(entry.activation==='action'||(item.type==='weapon'&&entry.activation!=='passive')){actionItems.push(entry);continue;}
-    if(item.system?.activity&&entry.activation!=='passive'){otherActionItems.push(entry);continue;}
-    if(item.type==='feature'&&(!item.system?.activity||item.system.activity.activation==='passive'))aspectItems.push(entry);
+  if(context.includeItems!==false){
+    for(const item of items){
+      const entry=formatItem(item);
+      const isLegendary=item.type==='legendary'||entry.activation==='legendary';
+      if(isLegendary){legendaryItems.push(entry);continue;}
+      if(entry.activation==='reaction'){reactionItems.push(entry);continue;}
+      if(entry.activation==='bonus'){bonusActions.push(entry);continue;}
+      if(entry.activation==='powerful'){powerfulItems.push(entry);continue;}
+      if(entry.activation==='action'||(item.type==='weapon'&&entry.activation!=='passive')){actionItems.push(entry);continue;}
+      if(item.system?.activity&&entry.activation!=='passive'){otherActionItems.push(entry);continue;}
+      if(item.type==='feature'&&(!item.system?.activity||item.system.activity.activation==='passive'))aspectItems.push(entry);
+    }
   }
-  const quickAttacks=actionItems;
-  const actionAttacks=actionItems;
-  const powerfulActions=powerfulItems;
   const mit=system.damageMitigation??{};
   const fmtTypes=list=>(list??[]).map(key=>DAMAGE_TYPES[key]??key).join(', ');
   const mitigationParts=[mit.resistances?.length?`Resist.: ${fmtTypes(mit.resistances)}`:'',mit.immunities?.length?`Imun.: ${fmtTypes(mit.immunities)}`:'',mit.vulnerabilities?.length?`Vuln.: ${fmtTypes(mit.vulnerabilities)}`:''].filter(Boolean);
@@ -317,9 +336,6 @@ export function buildNpcSummary(actor,context={}){
     actionItems,
     powerfulItems,
     otherActionItems,
-    quickAttacks,
-    actionAttacks,
-    powerfulActions,
     bonusActions,
     aspectItems,
     saveSummary,
@@ -395,7 +411,7 @@ export class OriginalLayoutNPCSheet extends OPRPGActorSheet{
       useNpcHakiFeature:async function(_e,t){try{return await useNpcHakiFeature(this.actor,t.dataset.featureId);}catch(error){ui.notifications.error(error.message);}}
     }
   };
-  static PARTS={body:{template:'systems/oprpg-native/templates/legacy/npc.hbs',templates:['systems/oprpg-native/templates/legacy/npc-header.hbs','systems/oprpg-native/templates/groups.hbs'],scrollable:['.op-npc-body']}};
+  static PARTS={body:{template:'systems/oprpg-native/templates/legacy/npc.hbs',templates:['systems/oprpg-native/templates/legacy/npc-header.hbs','systems/oprpg-native/templates/grandline/imperial-attributes.hbs','systems/oprpg-native/templates/groups.hbs'],scrollable:['.op-npc-body']}};
   _preSyncPartState(partId,newElement,priorElement,state){
     super._preSyncPartState(partId,newElement,priorElement,state);
     state.npcDetails=state.npcDetails??{};
@@ -412,19 +428,21 @@ export class OriginalLayoutNPCSheet extends OPRPGActorSheet{
     if(this.editMode===undefined)this.editMode=this.actor.isOwner;
     const context=await prepareCharacterContext(this,options),system=this.actor.system;
     const hakiShieldMax=Number(system.haki?.shieldMax??0);
-    context.attributes=(context.attributes??[]).map(attribute=>({...attribute,signedSaveTotal:fmtSigned(attribute.saveTotal),medallion:MEDALLIONS[attribute.id]??'fa-diamond'}));
+    context.attributes=(context.attributes??[]).map(attribute=>({...attribute,signedSaveTotal:fmtSigned(attribute.saveTotal)}));
     context.skillGroups=(context.skillGroups??[]).map(group=>({...group,skills:group.skills.map(skill=>({...skill,signedTotal:Number.isFinite(skill.total)?(skill.total>=0?'+':'')+skill.total:'—'}))}));
     context.referenceHakiShield=Boolean(system.haki?.active?.includes('endurecimento-defensivo')||hakiShieldMax>0);
     context.referenceShieldPercent=Math.max(0,Math.min(100,100*(system.haki?.shield??0)/(hakiShieldMax||1)));
     const tabLabels={details:'Bloco',powers:'Haki',effects:'Itens & Efeitos',personal:'Notas'};
     const visibleTabs=['details','powers','effects','personal'];
     context.tabs=visibleTabs.map(id=>({id,label:tabLabels[id],active:Boolean(context.active?.[id])}));
-    context.npcSummary=buildNpcSummary(this.actor,context);
+    context.featureGroups=(context.featureGroups??[]).filter(g=>!['style','background','personalization'].includes(g.type)||g.items.length>0);
+    context.npcSummary=buildNpcSummary(this.actor,{...context,includeItems:Boolean(context.active?.details)});
     return context;
   }
   async _onRender(context,options){
     await super._onRender(context,options);
     this._npcController?.abort();this._npcController=new AbortController();
+    const signal=this._npcController.signal;
     for(const field of this.element.querySelectorAll('.op-npc-layout input:not([data-op-list-control]),.op-npc-layout select:not([data-op-list-control]),.op-npc-layout textarea'))field.disabled=!context.editable||field.dataset.derived==='true';
     for(const field of this.element.querySelectorAll('[name="system.vitality.value"],[name="system.power.value"],[name="system.haki.shield"],[data-temporary-hp]'))field.disabled=!context.canUse;
     for(const button of this.element.querySelectorAll('[data-action="rollInitiative"],[data-action="rollAttribute"],[data-action="rollSkill"],[data-action="useItem"]'))button.disabled=!context.canUse;
@@ -432,9 +450,237 @@ export class OriginalLayoutNPCSheet extends OPRPGActorSheet{
       input.addEventListener('change',async event=>{
         event.stopPropagation();if(!input.reportValidity())return;
         try{await grantTemporary(this.actor,Number(input.value),'replace');}catch(error){ui.notifications.error(error.message);}
-      },{signal:this._npcController.signal});
+      },{signal});
     }
+    if(this._focusNpcTabId){
+      const targetTab=this.element.querySelector(`#npc-tab-${CSS.escape(context.sheetUid)}-${CSS.escape(this._focusNpcTabId)}`);
+      this._focusNpcTabId=null;
+      targetTab?.focus();
+    }
+    this.element.addEventListener('keydown',event=>{
+      if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
+      const current=event.target?.closest?.('[role="tab"]');
+      const tablist=current?.closest?.('[role="tablist"]');
+      if(!current||!tablist)return;
+      const tabs=[...tablist.querySelectorAll('[role="tab"]:not(:disabled)')].filter(tab=>tab.offsetParent!==null);
+      if(tabs.length<2)return;
+      const idx=tabs.indexOf(current);
+      if(idx<0)return;
+      let nextIdx=idx;
+      if(event.key==='ArrowRight')nextIdx=(idx+1)%tabs.length;
+      else if(event.key==='ArrowLeft')nextIdx=(idx-1+tabs.length)%tabs.length;
+      else if(event.key==='Home')nextIdx=0;
+      else if(event.key==='End')nextIdx=tabs.length-1;
+      event.preventDefault();
+      event.stopPropagation();
+      const nextTab=tabs[nextIdx];
+      for(const tab of tabs)tab.setAttribute('tabindex',tab===nextTab?'0':'-1');
+      this._focusNpcTabId=nextTab.dataset.tab||null;
+      nextTab.click();
+    },{signal});
   }
+}
+
+export function buildShipCombatSummary(actor,uiState={},options={}){
+  const system=actor?.system??{};
+  const naval=system.naval??{};
+  const navalSummary=options.navalSummary??{};
+  const crewSummary=options.crewSummary??{};
+  const resolveActor=options.resolveActor??resolveActorSync;
+  const allActors=Array.isArray(options.actors)?options.actors:[...(globalThis.game?.actors??[])];
+  const phase=['helm','artillery','defense'].includes(uiState.phase)?uiState.phase:'helm';
+  const combatCtx=options.combatCtx??null;
+  const inCombat=Boolean(combatCtx);
+  const isOwnTurn=Boolean(combatCtx?.isOwnTurn);
+  const turnStatusLabel=inCombat?(isOwnTurn?'Turno do Navio':'Aguardando turno'):'Fora de combate';
+  const turnStatusClass=inCombat?(isOwnTurn?'is-good':'is-warn'):'';
+  const roster=Array.isArray(system.crew?.roster)?system.crew.roster:[];
+  const captainFromRoster=roster.find(entry=>entry?.actorUuid&&Array.isArray(entry.roles)&&entry.roles.includes('captain'));
+  const captain=resolveShipCrew(actor,'captain')??(captainFromRoster?resolveActor(captainFromRoster.actorUuid):null);
+  const helmsman=resolveShipCrew(actor,'helmsman');
+  const carpenter=resolveShipCrew(actor,'carpenter');
+  const navigator=resolveShipCrew(actor,'navigator');
+  const hasHelmsman=Boolean(navalSummary.hasHelmsman??shipHasHelmsman(system,helmsman));
+  const maxManoeuvres=Number(navalSummary.maxManoeuvres??(hasHelmsman?6:1));
+  const stateObj=(combatCtx&&naval.state?.epoch===combatCtx.ownEpoch?naval.state:null)??(!combatCtx&&naval.state?.epoch?naval.state:{manoeuvresUsed:0,cannons:[],hadHit:false,testBonus:0});
+  const manoeuvresUsed=Math.max(0,Number(navalSummary.manoeuvresUsed??stateObj.manoeuvresUsed??0));
+  const remainingManoeuvres=Math.max(0,maxManoeuvres-manoeuvresUsed);
+  const manoeuvrePips=Array.from({length:maxManoeuvres},(_,i)=>({filled:i<remainingManoeuvres}));
+  const surfActive=Boolean([...(actor?.effects??[])].some(e=>!e.disabled&&e.flags?.['oprpg-native']?.navalSurf));
+  const anchorDown=Boolean(naval.anchorDown);
+  const speedMaximum=Number(navalSummary.maximum??shipSpeed(system).maximum??0);
+  const currentKnots=Number(naval.currentKnots??0);
+  const canImpulse=hasHelmsman&&remainingManoeuvres>=3&&!anchorDown;
+  const canSurf=hasHelmsman&&remainingManoeuvres>=4;
+  const canAdjustSpeed=!anchorDown&&speedMaximum>=2&&remainingManoeuvres>=1;
+  const targetCandidates=allActors.filter(a=>a?.type==='ship'&&a!==actor&&a.isOwner);
+  const selectedTarget=targetCandidates.find(a=>a.uuid===uiState.targetUuid)??targetCandidates[0]??null;
+  const targetShips=targetCandidates.map(s=>({
+    uuid:s.uuid,
+    name:s.name,
+    cr:Number(s.system?.defense?.rating??10),
+    hp:Number(s.system?.vitality?.value??0),
+    maxHp:Number(s.system?.vitality?.max??0),
+    surf:Boolean([...(s.effects??[])].some(e=>!e.disabled&&e.flags?.['oprpg-native']?.navalSurf)),
+    selected:selectedTarget?.uuid===s.uuid
+  }));
+  const targetSurf=Boolean(targetShips.find(s=>s.selected)?.surf);
+  const selectedTargetSummary=targetShips.find(s=>s.selected)??null;
+  const ammoItems=[...(actor?.items??[])].filter(item=>item.type==='equipment').sort((a,b)=>(b.system?.ammunitionDamage?1:0)-(a.system?.ammunitionDamage?1:0));
+  const selectedAmmo=ammoItems.find(a=>a.id===uiState.ammoId)??ammoItems[0]??null;
+  const ammoOptions=ammoItems.map(a=>({
+    id:a.id,
+    name:a.name,
+    quantity:Number(a.system?.equipment?.quantity??0),
+    damage:a.system?.ammunitionDamage||'',
+    selected:selectedAmmo?.id===a.id
+  }));
+  const captainPre=Number(captain?.system?.attributes?.presence?.modifier??0);
+  const gunnerDexMods=roster.filter(entry=>entry?.actorUuid&&Array.isArray(entry.roles)&&(entry.roles.includes('gunner')||entry.roles.includes('masterAtArms'))).map(entry=>resolveActor(entry.actorUuid)?.system?.attributes?.dexterity?.modifier).filter(Number.isFinite);
+  const defaultGunnerDex=gunnerDexMods.length?Math.max(...gunnerDexMods):0;
+  const rawGunnerDex=uiState.gunnersDex;
+  const effectiveGunnerDex=(rawGunnerDex!==''&&rawGunnerDex!==null&&rawGunnerDex!==undefined&&Number.isFinite(Number(rawGunnerDex)))?Number(rawGunnerDex):defaultGunnerDex;
+  const hasMasterAtArms=Boolean(crewSummary.hasMasterAtArms??roster.some(entry=>Array.isArray(entry?.roles)&&entry.roles.includes('masterAtArms')));
+  const masterAtArmsBonus=hasMasterAtArms?3:0;
+  const hasBombardeador=Boolean(captain&&hasLearnedTraining(captain,'bombardeador'));
+  const bombardeadorBonus=hasBombardeador?Number(captain.system?.proficiency?.bonus??0):0;
+  const strategy=['attack','test','bombardment'].includes(uiState.strategy)?uiState.strategy:'attack';
+  const hadHit=Boolean(stateObj.hadHit);
+  const testBonus=Number(stateObj.testBonus??0);
+  const baseAttackBonus=Math.max(captainPre,effectiveGunnerDex)+masterAtArmsBonus+bombardeadorBonus;
+  const sizeKeys=Object.keys(SHIP_SIZES);
+  const sizeIdx=Math.max(0,sizeKeys.indexOf(naval.size));
+  const rhythmBonus=hasHelmsman?3+2*sizeIdx:0;
+  const maxVolley=3+rhythmBonus;
+  const firedList=Array.isArray(stateObj.cannons)?stateObj.cannons:[];
+  const firedCount=firedList.length;
+  const rhythmActive=hasHelmsman&&firedCount>=1&&firedCount<maxVolley;
+  const rawCannons=navalSummary.cannons??(naval.cannons??[]).map((slot,index)=>{
+    const profile=CANNONS[slot.model]??CANNONS.common;
+    const firedThisTurn=firedList.includes(index);
+    return {index,number:index+1,model:slot.model,name:profile.name,bonusLabel:profile.save?`CD ${profile.save}`:`+${profile.bonus}`,rangeLabel:`${profile.normal}/${profile.max} m`,damageLabel:profile.formula??`×${profile.multiplier} mun.`,hp:profile.hp,destroyed:Boolean(slot.destroyed),firedThisTurn,statusLabel:slot.destroyed?'Destruído':firedThisTurn?'Disparado':'Pronto'};
+  });
+  const distance=Number.isFinite(Number(uiState.distance))&&uiState.distance!==''&&uiState.distance!==null&&uiState.distance!==undefined?Math.max(0,Number(uiState.distance)):(CANNONS[rawCannons[0]?.model]?.normal??90);
+  const energyPrepared=Boolean(uiState.energyPrepared);
+  const hasEnergyCannon=rawCannons.some(c=>Boolean(CANNONS[c.model]?.batteries));
+  const cannons=rawCannons.map(c=>{
+    const profile=CANNONS[c.model]??CANNONS.common;
+    const range=cannonRangeStatus(profile,distance);
+    const totalMod=baseAttackBonus+Number(profile.bonus??0)+(strategy==='attack'?testBonus:0);
+    const attackLabel=profile.save?`CD ${profile.save} DES`:`${totalMod>=0?'+':''}${totalMod} acerto`;
+    const isEnergy=Boolean(profile.batteries);
+    const canFire=!c.destroyed&&(rhythmActive||!c.firedThisTurn)&&range.key!=='out'&&Boolean(selectedTarget)&&Boolean(selectedAmmo)&&(!isEnergy||energyPrepared);
+    return {...c,attackLabel,range,isEnergy,batteries:profile.batteries??0,canFire};
+  });
+  const damageAmount=Math.max(0,Math.trunc(Number(uiState.damageAmount)||0));
+  const maxManeuverDice=Number(navalSummary.maneuverReserve?.value??0);
+  const maneuverDice=Math.max(0,Math.trunc(Number(uiState.maneuverDice)||0));
+  const damagePreview=previewShipHullDamage(system,damageAmount,maneuverDice);
+  const activeProtectors=[...(actor?.effects??[])]
+    .filter(e=>e.flags?.['oprpg-native']?.shipProtector)
+    .map(e=>{
+      const uuid=e.flags['oprpg-native'].shipProtector;
+      const doc=resolveActor(uuid);
+      return {effectId:e.id,uuid,name:doc?.name??String(e.name??'').replace(/^Proteção\s*·\s*/,'')};
+    });
+  const protectorBonus=activeProtectors.length;
+  const activeProtectorUuids=new Set(activeProtectors.map(p=>p.uuid));
+  const protectorCandidates=allActors
+    .filter(a=>a?.type!=='ship'&&a.isOwner&&(a.system?.progression?.level??0)>=8&&!activeProtectorUuids.has(a.uuid))
+    .map(a=>({uuid:a.uuid,name:a.name,level:a.system?.progression?.level??8,selected:a.uuid===uiState.protectorUuid}));
+  if(protectorCandidates.length&&!protectorCandidates.some(c=>c.selected))protectorCandidates[0].selected=true;
+  const ramAttribute=uiState.ramAttribute==='wisdom'?'wisdom':'strength';
+  const canCollide=currentKnots>14;
+  return {
+    phase,
+    isHelm:phase==='helm',
+    isArtillery:phase==='artillery',
+    isDefense:phase==='defense',
+    inCombat,
+    isOwnTurn,
+    turnStatusLabel,
+    turnStatusClass,
+    hasHelmsman,
+    maxManoeuvres,
+    manoeuvresUsed,
+    remainingManoeuvres,
+    manoeuvrePips,
+    surfActive,
+    anchorDown,
+    currentKnots,
+    speedMaximum,
+    canImpulse,
+    canSurf,
+    canAdjustSpeed,
+    headingDegrees:Number(naval.headingDegrees??0),
+    headingLabel:String(Number(naval.headingDegrees??0)).padStart(3,'0'),
+    targetShips,
+    selectedTarget:selectedTargetSummary,
+    hasTarget:Boolean(selectedTarget),
+    targetSurf,
+    ammoOptions,
+    hasAmmo:Boolean(selectedAmmo),
+    distance,
+    strategy,
+    isStrategyAttack:strategy==='attack',
+    isStrategyTest:strategy==='test',
+    isStrategyBombardment:strategy==='bombardment',
+    effectiveGunnerDex,
+    defaultGunnerDex,
+    energyPrepared,
+    hasEnergyCannon,
+    captainPre,
+    masterAtArmsBonus,
+    bombardeadorBonus,
+    baseAttackBonus,
+    baseAttackSigned:`${baseAttackBonus>=0?'+':''}${baseAttackBonus}`,
+    hadHit,
+    testBonus,
+    rhythmBonus,
+    maxVolley,
+    firedCount,
+    rhythmActive,
+    cannons,
+    damageAmount,
+    maneuverDice,
+    maxManeuverDice,
+    damagePreview,
+    activeProtectors,
+    protectorBonus,
+    protectorCanAdd:protectorBonus<3&&protectorCandidates.length>0,
+    protectorCandidates,
+    ramAttribute,
+    isRamStrength:ramAttribute==='strength',
+    isRamWisdom:ramAttribute==='wisdom',
+    canCollide,
+    crewOfficers:{
+      captainName:captain?.name||'—',
+      helmsmanName:helmsman?.name||(hasHelmsman?'Ativo (manual)':'—'),
+      carpenterName:carpenter?.name||crewSummary.carpenterName||'—',
+      engineerName:crewSummary.engineerName||'—',
+      navigatorName:navigator?.name||crewSummary.navigatorName||'—',
+      cookName:crewSummary.cookName||'—',
+      botanistName:crewSummary.botanistName||'—',
+      doctorName:crewSummary.doctorName||'—',
+      scientistName:crewSummary.scientistName||'—',
+      hasMasterAtArms,
+      hasBombardeador,
+      bombardeadorBonus,
+      surfActive
+    },
+    activeProfessionRooms:crewSummary.roomsSummary?.activeProfessionRooms??[],
+    resinActive:Boolean(actor?.getFlag?.('oprpg-native','resinCoating')?.active),
+    resinHP:Number(actor?.getFlag?.('oprpg-native','resinCoating')?.hp??0),
+    resinMax:Number(actor?.getFlag?.('oprpg-native','resinCoating')?.max??0),
+    rideCurrentActive:Boolean(actor?.getFlag?.('oprpg-native','navalRideCurrent')),
+    hasJetEngine:naval.engine==='jet',
+    voyage:{
+      forecastAdvantage:Boolean(actor?.getFlag?.('oprpg-native','voyage')?.forecastAdvantage),
+      routeMapped:Boolean(actor?.getFlag?.('oprpg-native','voyage')?.routeMapped),
+      instinctiveUsed:Boolean(actor?.getFlag?.('oprpg-native','voyage')?.instinctiveUsed),
+      pressureControlUsed:Boolean(actor?.getFlag?.('oprpg-native','voyage')?.pressureControlUsed)
+    }
+  };
 }
 
 export class OriginalLayoutShipSheet extends OPRPGActorSheet{
@@ -486,6 +732,133 @@ export class OriginalLayoutShipSheet extends OPRPGActorSheet{
           const choice=await foundry.applications.api.DialogV2.prompt({window:{title:`Disparar #${cannonIndex+1} · ${profile.name}`},content:`${bonusHint}<label>Navio alvo<select name="target">${ships.map(s=>`<option value="${esc(s.uuid)}">${esc(s.name)}</option>`).join('')}</select></label><label>Munição / bateria<select name="ammo">${ammos.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}${a.system.ammunitionDamage?` (${a.system.ammunitionDamage})`:''} · ${a.system.equipment?.quantity??0} un.</option>`).join('')}</select></label><label>Distância (m) · normal ${profile.normal} / máx ${profile.max} m<input type="number" name="distance" min="0" value="${profile.normal}"></label><label>Maior mod. Destreza dos atiradores<input type="number" name="dexterity" step="1" value="${defaultDex}"></label><label>Estratégia<select name="strategy"><option value="attack">Ataque</option><option value="bombardment">Bombardeio (½ dano se já acertou neste turno)</option><option value="test">Tiros de Teste (+3 no próximo ataque)</option></select></label><label class="op-checkbox"><input type="checkbox" name="crew"> Efetivo e apontamento confirmados</label><label class="op-checkbox"><input type="checkbox" name="priorHit" ${hadHit?'checked':''}> Confirmar acerto anterior (para Bombardeio)</label>${profile.batteries?'<label class="op-checkbox"><input type="checkbox" name="energy"> Canhão de energia preparado (10 min)</label>':''}`,ok:{label:'Disparar',callback:(_e,_b,app)=>{const f=app.element.querySelector('form').elements;return {cannonIndex,target:ships.find(s=>s.uuid===f.target.value),ammunitionItem:f.ammo.value,distance:Number(f.distance.value),gunnersDexterity:Number(f.dexterity.value),strategy:f.strategy.value,crewConfirmed:f.crew.checked,hitDamage:f.priorHit.checked?1:0,preparedEnergy:Boolean(f.energy?.checked)};}}});
           if(choice){const res=await navalAttack(this.actor,{...choice,sheetToken:issueSheetRollToken()});ui.notifications.info(choice.strategy==='test'?'Tiros de Teste registrados (+3 no próximo ataque).':res.hit?`Impacto no alvo: ${res.amount} de dano!`:'Disparo errou o alvo.');}
         }catch(error){ui.notifications.error(error.message);}
+      },
+      shipCombatPhase:function(_event,target){
+        const phase=target?.dataset?.phase;
+        if(!['helm','artillery','defense'].includes(phase))return;
+        this._combatUI={...(this._combatUI??{}),phase};
+        return this.render({force:true});
+      },
+      shipManoeuvre:async function(_event,target){
+        try{
+          const action=target?.dataset?.manoeuvre;
+          if(action==='speed'){
+            const delta=Number(target?.dataset?.delta??0);
+            const max=shipSpeed(this.actor.system).maximum;
+            const current=Number(this.actor.system.naval?.currentKnots??0);
+            const targetKnots=Math.max(2,Math.min(max,current+delta));
+            if(targetKnots===current){ui.notifications.warn(`Velocidade já está no limite (${current} nós).`);return null;}
+            return await navalManoeuvre(this.actor,{action:'speed',knots:targetKnots,steersmanConfirmed:true});
+          }
+          return await navalManoeuvre(this.actor,{action,steersmanConfirmed:true});
+        }catch(error){ui.notifications.error(error.message);}
+      },
+      shipCombatFire:async function(_event,target){
+        try{
+          const ui=this._combatUI??{};
+          const cannonIndex=Number(target?.dataset?.cannonIndex);
+          const ships=[...(game.actors??[])].filter(a=>a.type==='ship'&&a!==this.actor&&a.isOwner);
+          const ammos=this.actor.items.filter(item=>item.type==='equipment').sort((a,b)=>(b.system.ammunitionDamage?1:0)-(a.system.ammunitionDamage?1:0));
+          const targetShip=ships.find(s=>s.uuid===ui.targetUuid)??ships[0];
+          const ammo=ammos.find(a=>a.id===ui.ammoId)??ammos[0];
+          if(!targetShip||!ammo)return openRulePanel(this.actor,{selectedOperation:'cannon',sheetSession:issueSheetDialogSession()});
+          const slot=this.actor.system.naval?.cannons?.[cannonIndex],profile=CANNONS[slot?.model];
+          if(!profile)throw new Error('Canhão indisponível.');
+          const roster=this.actor.system.crew?.roster??[];
+          const gunnerDexMods=roster.filter(entry=>entry?.actorUuid&&Array.isArray(entry.roles)&&(entry.roles.includes('gunner')||entry.roles.includes('masterAtArms'))).map(entry=>resolveActorSync(entry.actorUuid)?.system?.attributes?.dexterity?.modifier).filter(Number.isFinite);
+          const defaultDex=gunnerDexMods.length?Math.max(...gunnerDexMods):0;
+          const gunnersDexterity=ui.gunnersDex!==''&&ui.gunnersDex!==null&&ui.gunnersDex!==undefined&&Number.isFinite(Number(ui.gunnersDex))?Number(ui.gunnersDex):defaultDex;
+          const distance=ui.distance!==''&&ui.distance!==null&&ui.distance!==undefined&&Number.isFinite(Number(ui.distance))?Math.max(0,Number(ui.distance)):profile.normal;
+          const strategy=['attack','test','bombardment'].includes(ui.strategy)?ui.strategy:'attack';
+          const hadHit=Boolean(this.actor.system.naval?.state?.hadHit);
+          const res=await navalAttack(this.actor,{
+            cannonIndex,
+            target:targetShip,
+            ammunitionItem:ammo.id,
+            distance,
+            gunnersDexterity,
+            strategy,
+            crewConfirmed:true,
+            hitDamage:hadHit?1:0,
+            preparedEnergy:Boolean(ui.energyPrepared),
+            sheetToken:issueSheetRollToken()
+          });
+          globalThis.ui.notifications.info(strategy==='test'?'Tiros de Teste registrados (+3 no próximo ataque).':res.hit?`Impacto em ${targetShip.name}: ${res.amount} de dano!`:'Disparo errou o alvo.');
+          return res;
+        }catch(error){globalThis.ui.notifications.error(error.message);}
+      },
+      shipCombatApplyDamage:async function(){
+        try{
+          const ui=this._combatUI??{};
+          const amount=Math.max(0,Math.trunc(Number(ui.damageAmount)||0));
+          const maneuverDice=Math.max(0,Math.trunc(Number(ui.maneuverDice)||0));
+          const res=await shipDamage(this.actor,amount,{maneuverDice});
+          this._combatUI={...ui,maneuverDice:0};
+          const notes=[`Casco: ${this.actor.system.vitality?.value??0}/${this.actor.system.vitality?.max??0} PV`];
+          if(res.maneuverReduced)notes.push(`Manobra −${res.maneuverReduced}`);
+          if(res.absorbedParallel)notes.push(`PVP absorveu ${res.absorbedParallel}`);
+          globalThis.ui.notifications.info(`Dano naval aplicado · ${notes.join(' · ')}.`);
+          return res;
+        }catch(error){globalThis.ui.notifications.error(error.message);}
+      },
+      shipEmergencyRepair:async function(){
+        try{return await navalEmergencyRepair(this.actor,null,{sheetToken:issueSheetRollToken()});}catch(error){globalThis.ui.notifications.error(error.message);}
+      },
+      shipStructuralRepair:async function(_event,target){
+        try{
+          const advanced=target?.dataset?.advanced==='true';
+          const points=await foundry.applications.api.DialogV2.prompt({window:{title:advanced?'Conserto Avançado':'Conserto em Madeira'},content:'<label>PV a recuperar<input type="number" name="points" min="1" step="1" value="10" required></label>',ok:{label:'Reparar',callback:(_e,_b,app)=>Number(app.element.querySelector('form').elements.points.value)}});
+          if(Number.isInteger(points)&&points>0)return await navalStructuralRepair(this.actor,{points,advanced});
+        }catch(error){globalThis.ui.notifications.error(error.message);}
+      },
+      shipToggleResin:async function(){
+        try{
+          const cur=this.actor.getFlag?.('oprpg-native','resinCoating');
+          if(cur?.active)return await removeShipResinCoating(this.actor);
+          return await applyShipResinCoating(this.actor);
+        }catch(error){globalThis.ui.notifications.error(error.message);}
+      },
+      shipVoyageAction:async function(_event,target){
+        try{
+          const action=target?.dataset?.voyageAction;
+          const res=await shipVoyageAction(this.actor,action);
+          if(res?.recharged)globalThis.ui.notifications.info(`+${res.recharged} Bateria(s) Grande(s) recarregada(s).`);
+          if(res?.healed)globalThis.ui.notifications.info(`Klabautermann reparou +${res.healed} PV.`);
+          return res;
+        }catch(error){globalThis.ui.notifications.error(error.message);}
+      },
+      shipCombatProtect:async function(){
+        try{
+          const ui=this._combatUI??{};
+          const candidates=[...(globalThis.game?.actors??[])].filter(a=>a?.type!=='ship'&&a.isOwner&&(a.system?.progression?.level??0)>=8);
+          const protector=candidates.find(a=>a.uuid===ui.protectorUuid)??candidates[0];
+          if(!protector)throw new Error('Selecione um tripulante de nível 8 ou superior.');
+          return await protectShip(protector,this.actor);
+        }catch(error){globalThis.ui.notifications.error(error.message);}
+      },
+      shipRemoveProtector:async function(_event,target){
+        try{
+          if(!this.actor?.isOwner)throw new Error('Sem permissão.');
+          const effectId=target?.dataset?.effectId;
+          if(!effectId)throw new Error('Efeito de proteção não encontrado.');
+          return await this.actor.deleteEmbeddedDocuments('ActiveEffect',[effectId]);
+        }catch(error){globalThis.ui.notifications.error(error.message);}
+      },
+      shipCombatCollision:async function(_event,target){
+        try{
+          const ui=this._combatUI??{};
+          const ramming=target?.dataset?.ramming==='true';
+          const ships=[...(game.actors??[])].filter(a=>a.type==='ship'&&a!==this.actor&&a.isOwner);
+          const targetShip=ships.find(s=>s.uuid===ui.targetUuid)??ships[0];
+          if(!targetShip)return openRulePanel(this.actor,{selectedOperation:'collision',sheetSession:issueSheetDialogSession()});
+          const label=ramming?'Investida do Timoneiro':'Colisão Direta';
+          const confirmed=await foundry.applications.api.DialogV2.confirm({
+            window:{title:`Confirmar ${label}`},
+            content:`<p>${esc(label)} entre <strong>${esc(this.actor.name)}</strong> (${Number(this.actor.system.naval?.currentKnots??0)} nós) e <strong>${esc(targetShip.name)}</strong> (CR ${Number(targetShip.system.defense?.rating??10)})?</p>`
+          });
+          if(!confirmed)return null;
+          return await navalCollision(this.actor,targetShip,{confirmed:true,ramming,attribute:ui.ramAttribute==='wisdom'?'wisdom':'strength',sheetToken:issueSheetRollToken()});
+        }catch(error){globalThis.ui.notifications.error(error.message);}
       },
       shipAddActorCrew:async function(){
         try{
@@ -607,6 +980,7 @@ export class OriginalLayoutShipSheet extends OPRPGActorSheet{
   }
   async _prepareContext(options){
     if(this.editMode===undefined)this.editMode=this.actor.isOwner;
+    if(!this._combatUI)this._combatUI={phase:'helm',targetUuid:'',distance:'',ammoId:'',strategy:'attack',gunnersDex:'',energyPrepared:false,damageAmount:0,maneuverDice:0,protectorUuid:'',ramAttribute:'strength'};
     const context=await super._prepareContext(options),system=this.actor.system;
     const speed=shipSpeed(system),candidates=[...(globalThis.game?.actors??[])].filter(actor=>actor.type!=='ship'&&actor.testUserPermission?.(globalThis.game.user,'OBSERVER'));
     const crewOptions=key=>candidates.map(actor=>({uuid:actor.uuid,name:actor.name,selected:actor.uuid===system.naval?.[key]}));
@@ -680,7 +1054,9 @@ export class OriginalLayoutShipSheet extends OPRPGActorSheet{
     const speedTooltip=speed.weightDeceleration>0
       ?`Base ${speed.grossMaximum} nós − Peso ${speed.weightDeceleration} nós (${speed.weightLabel}) = Máx. ${speed.maximum} nós`
       :`Velocidade máx. ${speed.maximum} nós`;
-    return {...context,crewSummary,roomsSummary,navalSummary:{
+    const shipTabOrder=['details','combat','crew','rooms','inventory','effects'];
+    const tabs=(context.tabs??[]).slice().sort((a,b)=>shipTabOrder.indexOf(a.id)-shipTabOrder.indexOf(b.id));
+    const navalSummary={
       ...speed,
       vesselType,
       isSubmarine,
@@ -716,7 +1092,15 @@ export class OriginalLayoutShipSheet extends OPRPGActorSheet{
       engineOptions:Object.entries(ENGINES).map(([id,row])=>({id,name:row.knots?`${row.name} (+${row.knots} nós)`:row.name,selected:id===(system.naval?.engine||'none')})),
       cannonModelOptions:Object.entries(CANNONS).map(([id,row])=>({id,name:`${row.name} (${row.normal}/${row.max} m)`})),
       crewOptions:{captain:crewOptions('captainUUID'),helmsman:crewOptions('helmsmanUUID'),carpenter:crewOptions('carpenterUUID'),engineer:crewOptions('engineerUUID'),navigator:crewOptions('navigatorUUID')}
-    }};
+    };
+    const combatSummary=buildShipCombatSummary(this.actor,this._combatUI,{
+      navalSummary,
+      crewSummary,
+      combatCtx:ctx,
+      actors:[...(globalThis.game?.actors??[])],
+      resolveActor:resolveActorSync
+    });
+    return {...context,tabs,crewSummary,roomsSummary,navalSummary,combatSummary};
   }
   async _onDropActor(event,actor){
     if(!this.isEditable||!actor||actor.type==='ship')return super._onDropActor?.(event,actor);
@@ -734,6 +1118,26 @@ export class OriginalLayoutShipSheet extends OPRPGActorSheet{
     this._shipController?.abort();this._shipController=new AbortController();
     for(const field of this.element.querySelectorAll('.op-ship-layout input:not([data-op-list-control]),.op-ship-layout select:not([data-op-list-control]),.op-ship-layout textarea'))field.disabled=!context.editable;
     for(const field of this.element.querySelectorAll('[name="system.vitality.value"],[name="system.naval.parallelHP"],[data-ship-new-cannon]'))field.disabled=!context.canUse;
+    for(const ctrl of this.element.querySelectorAll('[data-ship-combat]')){
+      ctrl.disabled=!context.canUse||ctrl.dataset.combatDisabled==='true';
+      const key=ctrl.dataset.shipCombat;
+      if(key==='damageAmount'||key==='maneuverDice'){
+        ctrl.addEventListener('input',()=>{
+          this._combatUI={...(this._combatUI??{}),[key]:ctrl.value};
+          const preview=previewShipHullDamage(this.actor.system,this._combatUI.damageAmount,this._combatUI.maneuverDice);
+          const map={afterFort:String(preview.afterFort),afterWood:String(preview.afterWood),absorbed:String(preview.absorbedParallel),finalHull:`−${preview.finalHull} PV`};
+          for(const [name,text] of Object.entries(map)){
+            const out=this.element.querySelector(`[data-combat-preview="${name}"]`);
+            if(out)out.textContent=text;
+          }
+        },{signal:this._shipController.signal});
+      }else{
+        ctrl.addEventListener('change',()=>{
+          this._combatUI={...(this._combatUI??{}),[key]:ctrl.type==='checkbox'?ctrl.checked:ctrl.value};
+          this.render({force:true});
+        },{signal:this._shipController.signal});
+      }
+    }
     for(const hullVal of this.element.querySelectorAll('[name="system.vitality.value"]'))hullVal.removeAttribute('max');
     for(const card of this.element.querySelectorAll('[data-crew-role]')){
       card.addEventListener('dragover',()=>card.classList.add('is-drag-over'),{signal:this._shipController.signal});

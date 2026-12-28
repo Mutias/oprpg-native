@@ -170,7 +170,8 @@ export async function damageInside(actor,options) {
     const negation=masteryEffect(actor,'negate-damage');
     if(negation&&!options.ignoreReductions&&!options.bypassMitigation&&options.components.some(component=>component.amount>0)){if(options.requestId)await actor.update({'flags.oprpg-native.damageOperations':[...(actor.getFlag('oprpg-native','damageOperations')??[]),options.requestId].slice(-128)});await negation.delete();return {total:0,prevented:true,vitality:vitalityFor(actor)};}
     const fruitHalf=hakiEffect(actor,'fruit-half');if(fruitHalf&&options.fruitTechnique){options={...options,components:options.components.map(component=>({...component,amount:Math.floor(component.amount/2)}))};await fruitHalf.delete();}
-    if(options.falling&&(brutamontesLevel(actor.system)>=19||masteryParameter(actor,'all-might','fallingImmunity')))return {total:0,prevented:true,vitality:vitalityFor(actor)};
+    const wireFuFalling=masteryTrait(actor,'wire-fu')&&actor.system.vitality.value>actor.system.vitality.max/2&&!['restrained','grappled','stunned','paralyzed','unconscious','petrified'].some(s=>actor.statuses?.has(s))&&masteryParameter(actor,'wire-fu','fallingImmunity',1)>0;
+    if(options.falling&&(brutamontesLevel(actor.system)>=19||masteryParameter(actor,'all-might','fallingImmunity')||wireFuFalling))return {total:0,prevented:true,vitality:vitalityFor(actor)};
     options={...options,flatReduction:(options.flatReduction??0)+masteryParameter(actor,'all-might','reduction')+(options.falling&&atiradorLevel(actor.system)>=4?5*atiradorLevel(actor.system):0)};
     const swordState=swordsmanState(actor),swordContext=combatContext(game.combat,actor),swordRound=swordContext?`${swordContext.encounter}:${swordContext.round}`:null;
     if(options.attack&&options.frontalAttack&&swordsmanLearned(actor,'honra-de-um-espadachim')&&swordRound&&swordState.frontRound!==swordRound&&!options.ignoreReductions&&!options.bypassMitigation){options={...options,flatReduction:(options.flatReduction??0)+classParameter(actor,'espadachim-careca','honra-de-um-espadachim','reduction',10)};swordState.frontRound=swordRound;}
@@ -230,7 +231,8 @@ export async function damageInside(actor,options) {
     const forgedTrue=forgedBody&&actor.system.vitality.value>actor.system.vitality.max/2&&mitigation.resistances?.includes('bludgeoning');
     if(forgedTrue)mitigation.resistances=[...mitigation.resistances,'true'];
     const result=resolveDamage(vitalityFor(actor),{...options,samuraiArmor,makeup,forgedBody,resistTrue:brutamontesLevel(actor.system)>=19||forgedTrue,...(tekkai?{temporaryTypes:['bludgeoning','slashing','piercing']}:{}),overlapOrder:options.overlapOrder??RULE_DECISIONS.damageOverlapOrder,...mitigation,deathPolicy:actor.system.vitalityState.deathPolicy});
-    if((swordsmanEffect(actor,'kiai')||masteryEffect(actor,'nakama'))&&actor.system.vitality.value>0&&result.vitality.value<1){Object.assign(result.vitality,{value:1,negative:0,dead:false});}
+    const nakamaActive=Boolean(masteryEffect(actor,'nakama'));
+    if((swordsmanEffect(actor,'kiai')||nakamaActive)&&actor.system.vitality.value>0&&result.vitality.value<1){const minHP=nakamaActive&&!swordsmanEffect(actor,'kiai')?Math.max(1,masteryParameter(actor,'nakama','minimumHP',1)):1;Object.assign(result.vitality,{value:minHP,negative:0,dead:false});}
     if(cyborgState(actor).virtual||actor.getFlag('oprpg-native','cyborgProtoOwner'))Object.assign(result.vitality,{dead:false,negative:0});
     const damageUpdates=vitalityUpdate(result.vitality,actor);if(result.shieldAbsorbed>0&&!combatContext(game.combat,actor))damageUpdates['system.haki.shieldReadyAt']=game.time.worldTime+hakiParameter(actor,'endurecimento-defensivo','renewal',600);if(options.requestId)damageUpdates['flags.oprpg-native.damageOperations']=[...(actor.getFlag('oprpg-native','damageOperations')??[]),options.requestId].slice(-128);
     if(options.acceptedMiss&&result.total>0&&swordsmanLearned(actor,'honra-de-um-espadachim')){damageUpdates['system.power.value']=Math.min(actor.system.power.max,actor.system.power.value+Math.min(swordsmanLevel(actor.system),3*Math.floor(result.total/10)));if(swordRound&&swordState.honorReactionRound!==swordRound){swordState.honorReactionRound=swordRound;swordState.honorReaction={used:false,boundary:timedBoundary(game.combat,actor,{point:'end'})};}}
@@ -340,6 +342,7 @@ export async function finishShortRest(actor,{narratorConfirmed=false}={}) {
     const profession=professionState(actor),paramedic=profession.paramedic;delete profession.paramedic;profession.chefDiceRecovered=false;
     await actor.update({...vigor,'flags.oprpg-native.professions':profession,'flags.oprpg-native.individualities':state,"system.rest.startedAt":null,"system.rest.shortEligible":true,...(chase?{"system.exhaustion":Math.max(0,actor.system.exhaustion-(chase.extraExhaustion??0)),"flags.oprpg-native.chase":null}:{}),"system.resources":await recoverRestResources(actor,['short','shortOrLong'])});
     await clearExpandedMasteryRestInside(actor);
+    await hakiRestInside(actor,'short');
     if(paramedic)await actor.toggleStatusEffect('unconscious',{active:false});
   });
 }
@@ -491,7 +494,12 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if((prepare||activity.concentration)&&!canConcentrate(actor))throw new Error('A condição atual impede concentração.');
     const previous=actor.getFlag("oprpg-native","operations")??[];
     if(previous.includes(requestId)) return {duplicate:true};
-    const context=combatContext(game.combat,actor);if(item.flags?.['oprpg-native']?.masteryAttack==='harite'&&(masteryState(actor).harite?.remaining??0)<1)throw new Error('Ative uma sequência de Retsu Harite antes de usar este ataque.');
+    const context=combatContext(game.combat,actor);
+    if(item.flags?.['oprpg-native']?.masteryAttack==='harite'){
+      const harite=masteryState(actor).harite;
+      if((harite?.remaining??0)<1)throw new Error('Ative uma sequência de Retsu Harite antes de usar este ataque.');
+      if(harite?.ownEpoch&&context&&harite.ownEpoch!==context.ownEpoch)throw new Error('A sequência de Retsu Harite expirou ao fim do turno.');
+    }
     if(rokushikiLevel(actor.system)<10&&rokushiki.mastered!==false&&rokushikiFreeCore(actor,item)){
       swordsman={};blackleg={};guerrilheiro={};cyborg={};racialBoost='';useBlessing=false;
     }
@@ -499,7 +507,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if(meleeRound&&actor.getFlag('oprpg-native','basicMeleeRound')===meleeRound)throw new Error('Mira Treinada permite somente um ataque comum corpo a corpo por rodada.');
     let resources=actor.system.resources.map(resource=>({...resource}));
     if(prepare&&Object.values(swordsman).some(value=>value===true))throw new Error('Aplique as melhorias opcionais ao liberar a técnica preparada.');
-    if(item.type==='weapon'&&resolution.kind==='attack'){const setup=weaponAttackSetup(item,actor,{attributeOverride:blacklegKick(item)?blacklegPrimary(actor.system):attributeOverride,twoHands,throwing,targetDistance,additionalReach:blacklegKick(item)&&blacklegLevel(actor.system)>=14&&blackleg.spectre==='reach'?1.5:0,baseFormula:resolution.swordsmanOriginalFormula??activity.damageFormula});const stable=swordsmanStableDamage(item,setup.damageFormula,{throwing});resolution={...resolution,damageType:stable.type??resolution.swordsmanOriginalType??resolution.damageType,swordsmanCriticalFormula:swordsmanCriticalFormula(item,stable.formula)};activity={...activity,attribute:setup.attribute,damageFormula:stable.formula};disadvantage||=setup.disadvantage;}
+    if(item.type==='weapon'&&resolution.kind==='attack'){const setup=weaponAttackSetup(item,actor,{attributeOverride:blacklegKick(item)?blacklegPrimary(actor.system):attributeOverride,twoHands,throwing,targetDistance,additionalReach:blacklegKick(item)&&blacklegLevel(actor.system)>=14&&blackleg.spectre==='reach'?1.5:0,baseFormula:resolution.swordsmanOriginalFormula??activity.damageFormula,overrideFormula:resolution.masteryImpactoPuro??null});const stable=swordsmanStableDamage(item,setup.damageFormula,{throwing});resolution={...resolution,damageType:stable.type??resolution.swordsmanOriginalType??resolution.damageType,swordsmanCriticalFormula:swordsmanCriticalFormula(item,stable.formula)};activity={...activity,attribute:setup.attribute,damageFormula:stable.formula};disadvantage||=setup.disadvantage;}
     else if(item.type==='weapon'&&weaponProperties(item).twoHands&&activity.activation==='action'&&!twoHands&&!masteryTrait(actor,'devorador-de-montanhas'))throw new Error('Confirme a empunhadura com duas mãos.');
     if(item.type==='technique'&&!variantId&&actor.getFlag?.('oprpg-native','tecnicaAsId')===item.id){if(resolution.kind==='attack')advantage=true;resolution={...resolution,tecnicaAs:true};}
     if(!resolution.masteryNativeOnly)({activity,resolution}=hakiActivity(masteryCommonSource(item),activity,resolution));
@@ -525,8 +533,9 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if(resolution.techniqueTarget&&resolution.masteryMaximumTargets===1&&targetActor)targetActorUUID=targetActor.uuid;
     checkTechniqueAction(actor,context,activity.activation,item.type);
     if(activity.damageFormula?.trim())validateDamageFormula(activity.damageFormula,actor.getRollData());
-    if(item.type==='weapon'&&resolution.masteryWoundedDice&&targetActorUUID){const victim=await fromUuid(targetActorUUID),faces=activity.damageFormula.match(/d(\d+)/i)?.[1];if(victim&&victim.system.vitality.value<victim.system.vitality.max/2&&faces)extraDamageComponents.push({formula:resolution.masteryWoundedDice+'d'+faces,type:resolution.damageType,label:'Killer Instinct'});}
-    if(item.type==='weapon'&&/kabuto/i.test(item.system.identifier+' '+item.name)&&masteryTrait(actor,'mira-elastica')&&targetDistance!==null){const bonus=Math.min(masteryParameter(actor,'mira-elastica','maximum',20),Math.floor(targetDistance/masteryParameter(actor,'mira-elastica','step',4.5))*masteryParameter(actor,'mira-elastica','damage',2));if(bonus)extraDamageComponents.push({formula:String(bonus),type:resolution.damageType,label:'Mira Elástica · distância',excludeFromCritical:true});}
+    if(item.type==='weapon'&&resolution.masteryWoundedDice&&targetActor){const faces=activity.damageFormula.match(/d(\d+)/i)?.[1];if(targetActor.system.vitality.value<targetActor.system.vitality.max/2&&faces)extraDamageComponents.push({formula:resolution.masteryWoundedDice+'d'+faces,type:resolution.damageType,label:'Killer Instinct'});}
+    const kabutoDist=targetDistance??(targetActor?masteryDistance(actor,targetActor):null);
+    if(item.type==='weapon'&&/kabuto/i.test(item.system.identifier+' '+item.name)&&masteryTrait(actor,'mira-elastica')&&kabutoDist!==null){const bonus=Math.min(masteryParameter(actor,'mira-elastica','maximum',20),Math.floor(kabutoDist/masteryParameter(actor,'mira-elastica','step',4.5))*masteryParameter(actor,'mira-elastica','damage',2));if(bonus)extraDamageComponents.push({formula:String(bonus),type:resolution.damageType,label:'Mira Elástica · distância',excludeFromCritical:true});}
     const rawConfiguredExtra=!roku.native&&['attack','save'].includes(resolution.kind)?[...extraDamageComponents,...(resolution.guerrilheiroTransposition?[]:effectDamageComponents(actor,item)),...(extraDamageFormula.trim()?[{...validateDamageComponent({formula:extraDamageFormula,type:extraDamageType},actor.getRollData()),label:'Modificador desta jogada'}]:[])].filter(component=>!resolution.blacklegSpectre&&(!expertiseAttack||!component.swordsman)).map(component=>({...component,...validateDamageComponent(component,actor.getRollData())})):[];
     const configuredExtra=resolution.masteryNativeOnly?rawConfiguredExtra:applyInternalDestructionToComponents(actor,rawConfiguredExtra);
     if(resolution.masteryTriple){const count=game.user.targets.size,maximum=masteryParameter(actor,'ataque-triplo','targets',3);if(count<1||count>maximum)throw new Error('Marque de um a '+maximum+' alvos para calcular as flechas de Ataque Triplo.');activity.ammunitionCost=Math.max(1,activity.ammunitionCost)*count;resolution.masteryMaximumTargets=count;}
@@ -572,12 +581,24 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     const blessing=useBlessing?blessingBudget(actor,activity,item,context):null;
     const extraAttacks=techniqueRules(actor).reduce((n,r)=>n+(r.extraAttacks??0),0);
     const comfort=item.type==='weapon'&&activity.activation==='action'&&!expertiseAttack&&!useBlessing&&!leg.creditActivation&&comfortCredit(actor,context,'attack');
-    const budget=activationPlan(actor.system.combat?.state??{}, {context,category:item.type,activation:comfort||useBlessing||leg.creditActivation?'other':expertiseAttack?"other":item.type==="legendary"?"legendary":activity.activation,reactive:actor.system.npcFeatures?.reactive,attacksPerAction:(sword.attacksPerAction??1)+extraAttacks,ignoreBudget:prepare?false:resolution.ignoreBudget,countsAsTechnique:!prepare&&resolution.countsAsTechnique!==false,legendaryCost:resolution.legendaryCost??1,legendaryValue:actor.system.legendaryActions?.value??0,legendaryMax:actor.system.legendaryActions?.max??0,authorityLimited:Boolean(hakiEffect(actor,'authority-limited'))});
+    const budget=activationPlan(actor.system.combat?.state??{}, {context,category:item.type,activation:comfort||useBlessing||leg.creditActivation?'other':expertiseAttack?"other":item.type==="legendary"?"legendary":activity.activation,reactive:actor.system.npcFeatures?.reactive,attacksPerAction:(sword.attacksPerAction??1)+extraAttacks,ignoreBudget:prepare?false:resolution.ignoreBudget,countsAsTechnique:!prepare&&resolution.countsAsTechnique!==false,legendaryCost:resolution.legendaryCost??1,legendaryValue:actor.system.legendaryActions?.value??0,legendaryMax:actor.system.legendaryActions?.max??0,authorityLimited:Boolean(hakiEffect(actor,'authority-limited'))&&!masteryEffect(actor,'furia')});
     if(leg.bonus&&!leg.creditUpgrade)budget.state=activationPlan(budget.state,{context,category:'auxiliary',activation:'bonus',countsAsTechnique:false}).state;
     if(useBlessing&&sword.state?.ravenTurn===context?.ownEpoch&&swordsmanState(actor).ravenTurn!==context?.ownEpoch){blessing.blessing.remainingAttacks=(blessing.blessing.remainingAttacks??0)+1;blessing.blessing.available=true;}
     if(expertiseAttack){if(item.type!=='weapon')throw new Error('O ataque de expertise usa uma arma.');budget.state.specialAttacks=Math.max(0,(budget.state.specialAttacks??0)-1);}
-    let ignitionState=null;
-    if(masteryEffect(actor,'corpo-forjado-ignicao')&&item.type==='weapon'&&context?.isOwnTurn){const state=masteryState(actor);if(state.ignitionAttackEpoch!==context.ownEpoch){state.ignitionAttackEpoch=context.ownEpoch;budget.state.attacksRemaining=(budget.state.attacksRemaining??0)+masteryParameter(actor,'corpo-forjado-ignicao','attacks',1);ignitionState=state;}}
+    let masteryRuntimeState=null;
+    const ensureMasteryState=()=>masteryRuntimeState??(masteryRuntimeState=masteryState(actor));
+    if(masteryEffect(actor,'corpo-forjado-labareda')&&(item.type==='weapon'||item.flags?.['oprpg-native']?.masteryCommon)&&context?.isOwnTurn){
+      const st=ensureMasteryState(),maxAtk=Math.max(1,masteryParameter(actor,'corpo-forjado-labareda','attacks',1));
+      const used=st.labaredaAttackEpoch===context.ownEpoch?(st.labaredaAttacks??0):0;
+      if(used>=maxAtk)throw new Error('Corpo Forjado: Labareda limita a '+maxAtk+' jogada(s) de ataque comum por turno.');
+      st.labaredaAttackEpoch=context.ownEpoch;st.labaredaAttacks=used+1;budget.state.attacksRemaining=0;
+    }
+    if(masteryEffect(actor,'corpo-forjado-ignicao')&&(item.type==='weapon'||item.flags?.['oprpg-native']?.masteryCommon)&&context?.isOwnTurn){
+      const st=ensureMasteryState();
+      if(st.ignitionAdvantageEpoch!==context.ownEpoch){advantage=true;st.ignitionAdvantageEpoch=context.ownEpoch;}
+      if(activity.activation==='action'&&st.ignitionAttackEpoch!==context.ownEpoch){st.ignitionAttackEpoch=context.ownEpoch;budget.state.attacksRemaining=(budget.state.attacksRemaining??0)+masteryParameter(actor,'corpo-forjado-ignicao','attacks',1);}
+    }
+    if(resolution.masteryDragonClawFree&&context){const st=ensureMasteryState();st.dragonClawRound=context.encounter+':'+context.round;}
     if(prepare)budget.state=activationPlan(budget.state,{context,category:'common',activation:'action'}).state;
     if(['action','powerful','bonus','reaction'].includes(activity.activation))budget.state=underwaterBudget(actor.system,budget.state,{context,kind:activity.activation});
     if(racialBoost&&(prepare||resolution.kind!=='attack'))throw new Error('Aplique Electro/Heat apenas quando executar a jogada de ataque.');
@@ -587,13 +608,13 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if(resolution.masteryGalactic||resolution.masteryGalacticDamagePoints){const power=masteryTrait(actor,'alcance-galatico');if(!power)throw new Error('Alcance Galático está desativado.');await spendItemUse(power,resources);const points=resolution.masteryGalacticDamagePoints??1,row=resources.find(row=>row.id==='item:'+power.id);if(!Number.isInteger(points)||points<1||row.value<points-1)throw new Error('Dados de Poder insuficientes.');row.value-=points-1;}
     const quote=activityCost(item,activity,actor.system,[...(actor.items??[])]);
     const cyborgHealth=cyborgState(actor),pilot=cyborgHealth.virtual?.mode==='pilot',virtualPayment=pilot&&actor.system.power.value===0&&item.type==='technique';
-    const cost=powerCostPlan({current:virtualPayment?cyborgHealth.virtual.value:actor.system.power.value,cost:(releasePrepared||robot.freePower||roku.freePower||resolution.aventureiroFreePower?0:quote.cost)+sword.extraCost+leg.extraCost+guerrilla.extraCost+roku.extraCost+(aventura.extraPP??0),grade:item.type==="technique"?(activity.rokushikiGrade??activity.cyborgGrade??activity.guerrilheiroGrade??activity.blacklegGrade??activity.karateGrade??activity.swordsmanGrade??item.system.grade):null,exhaustion:actor.system.exhaustion,overload:releasePrepared||virtualPayment?false:overload,category:item.type});
-    assertMasteryActivity(item,{...activity,powerCost:cost.cost});
+    const cost=powerCostPlan({current:virtualPayment?cyborgHealth.virtual.value:actor.system.power.value,cost:(releasePrepared||robot.freePower||roku.freePower||resolution.aventureiroFreePower?0:quote.cost)+sword.extraCost+leg.extraCost+guerrilla.extraCost+roku.extraCost+(aventura.extraPP??0),grade:item.type==="technique"?(resolution.variantGrade??activity.rokushikiGrade??activity.cyborgGrade??activity.guerrilheiroGrade??activity.blacklegGrade??activity.karateGrade??activity.swordsmanGrade??item.system.grade):null,exhaustion:actor.system.exhaustion,overload:releasePrepared||virtualPayment?false:overload,category:item.type});
+    assertMasteryActivity(item,{...activity,powerCost:cost.cost},resolution);
     if(sword.exhaustion||guerrilla.exhaustion)cost.exhaustion=Math.min(6,cost.exhaustion+(sword.exhaustion??0)+guerrilla.exhaustion);
     if(pilot&&item.type==='technique'&&!resolution.cyborgFollowup){const spent=(virtualPayment?cost.cost:0)+5;if(cyborgHealth.virtual.value<spent)throw new Error('PVV insuficientes para a técnica e os 5 PVV do Piloto Automático.');cyborgHealth.virtual.value-=spent;}
     const updates={...(pilot&&item.type==='technique'&&!resolution.cyborgFollowup?{'flags.oprpg-native.cyborg':cyborgHealth}:{}),...(cost.exhaustion===6&&!guerrilheiroEffect(actor,'super')?{'system.vitality.value':0}:{}),...(sword.state?{'flags.oprpg-native.swordsman':sword.state}:{}),...(leg.state?{'flags.oprpg-native.blackleg':leg.state}:{}),...(blessing?{'flags.oprpg-native.karate':blessing}:{}),...(gunner.stateUpdates?{'flags.oprpg-native.atirador':gunner.stateUpdates}:{}),"system.power.value":virtualPayment?actor.system.power.value:cost.power,"system.exhaustion":cost.exhaustion,"system.resources":resources,"system.rest.shortEligible":false,"system.rest.startedAt":null,"flags.oprpg-native.operations":[...previous,requestId].slice(-128),...(boost.round?{'flags.oprpg-native.racialBoostRound':boost.round}:{})};
     if(comfort)updates['flags.oprpg-native.comfortEpoch']=context.ownEpoch;
-    if(ignitionState)updates['flags.oprpg-native.masteries']=ignitionState;
+    if(masteryRuntimeState)updates['flags.oprpg-native.masteries']=masteryRuntimeState;
     if(context){const gangsterNoReload=['escopeta','metralhadora'].includes(item.system.identifier)&&hasLearnedTraining(actor,'gangster');budget.state.weaponShots=item.type==='weapon'&&item.system.weapon?.reload&&!gangsterNoReload?[...shots,shotKey]:shots;updates['system.combat.state']=budget.state;}
     if(item.type==="legendary"&&actor.system.legendaryActions)updates["system.legendaryActions.value"]=budget.legendaryValue;
     let roll=null;
@@ -603,9 +624,9 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
       const giantBonus=item.type==='weapon'&&!weaponProperties(item).ranged&&!throwing&&(actor.items??[]).some(item=>item.system.identifier==='guerreiro-nato'&&item.system.training?.state==='learned')?1:0;
       const itemBonus=resolution.masteryNativeOnly?attackModifier:roku.native?attackModifier+(hakiEnabled(actor,'previsao')?hakiParameter(actor,'previsao','attack',hakiRank(actor,'previsao')):0):attackModifier+giantBonus+kicker+(item.type==='weapon'?blacklegPactPenalty(actor,targetActorUUID,context):0)+(resolution.swordsmanAttackBonus??0)+(resolution.guerrilheiroAttackBonus??0)+(resolution.cyborgAttackBonus??0)+(resolution.atiradorAttackBonus??0)+(resolution.brutamontesAttackBonus??0)+(resolution.espadachimAttackBonus??0)+(resolution.ninjaAttackBonus??0)+(resolution.samuraiAttackBonus??0)+(resolution.effectAttackBonus??0)+activeItemRules(actor.system,[...(actor.items??[])]).filter(rule=>rule.kind==='attackBonus'&&(!rule.key||rule.key==='all'||rule.key===item.type||rule.key===item.system.identifier)).reduce((sum,rule)=>sum+rule.value,0);
       const expertise=actor.getFlag('oprpg-native','expertise');
-      const expertiseBonus=expertise?.kind==='accuracy'?3:0;
+      const expertiseBonus=resolution.masteryNativeOnly?0:expertise?.kind==='accuracy'?3:0;
       const modifier=(resolution.attackBonus ?? (resolution.addAttributeToAttack?actor.system.attributes[activity.attribute].modifier:0)+(activity.proficient?actor.system.proficiency.bonus:0))+itemBonus+expertiseBonus;
-      const aura=roku.native?null:applicableLeaderAura(actor);roll=await new Roll(d20Formula({advantage,disadvantage,modifier:modifier-2*swordsmanExhaustion(actor.system)})+(aura?` + ${aura.dice}`:'')).evaluate();
+      const aura=roku.native||resolution.masteryNativeOnly?null:applicableLeaderAura(actor);roll=await new Roll(d20Formula({advantage,disadvantage,modifier:modifier-2*swordsmanExhaustion(actor.system)})+(aura?` + ${aura.dice}`:'')).evaluate();
     }
     let attack=null;
     let aventureiroWhipFumble=false;
@@ -667,7 +688,7 @@ export async function useActivity(item,{advantage=false,disadvantage=false,overl
     if(item.type==='weapon'&&throwing&&['machado','machado-pequeno'].includes(item.system.identifier)&&hasLearnedTraining(actor,'lutar-com-machado'))configuredExtra.push({formula:'1d6',type:'slashing',label:'Lutar com Machado'});
     if(item.type==='weapon'&&throwing&&['lanca','tridente'].includes(item.system.identifier)&&hasLearnedTraining(actor,'lanceiro-treinado'))configuredExtra.push({formula:'1d8',type:'piercing',label:'Lanceiro Treinado'});
     if(resolution.blacklegSpectre&&attack)attack.critical=false;
-    if(item.system.identifier==='carta-na-manga'&&masteryTrait(actor,'carta-na-manga')){const state=masteryState(actor),every=Math.max(1,masteryParameter(actor,'carta-na-manga','criticalEvery',3)),count=(state.cardAttacks??0)+1;state.cardAttacks=count%every;if(count>=every&&attack&&attack.natural!==1)attack.critical=true;updates['flags.oprpg-native.masteries']=state;}
+    if(item.system.identifier==='carta-na-manga'&&masteryTrait(actor,'carta-na-manga')){const state=masteryRuntimeState??masteryState(actor),every=Math.max(1,masteryParameter(actor,'carta-na-manga','criticalEvery',3)),count=(state.cardAttacks??0)+1;state.cardAttacks=count%every;if(count>=every&&attack&&attack.natural!==1&&attack.hit!==false)attack.critical=true;masteryRuntimeState=state;updates['flags.oprpg-native.masteries']=state;}
     if(attack?.critical&&context?.isOwnTurn&&!throwing&&sword.state?.impetusTurn!==context.ownEpoch){
       const originalLevel=espadachimLevel(actor.system);
       const originalStrong=originalLevel>=6||(originalLevel>=3&&espadachimState(actor).grip==='forte');

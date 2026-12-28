@@ -49,13 +49,14 @@ export function ranged(item){
 export function keyOf(item){return item.system?.origin==='official'&&['technique','auxiliary'].includes(item.type)&&
   item.system.tags?.some(tag=>['style:aventureiro','style:ninja','style:okama-kenpo'].includes(tag))?item.system.identifier:null;}
 export function targetsActor(key){return ['ninpo-kanashibari-no-jutsu','grand-fouette-ano-natsu-no-hi-no-memoir',
-  'ninpo-kintama-tsubushi','whiplash','prison-whip','power-whip',
+  'ninpo-kintama-tsubushi','whiplash','prison-whip','power-whip','newkama-kenpo-ogi-mudade-shori-ken',
   'laco-de-dominacao','pain-whip','ballet-chop','conforto','keri-pointe','furia-okama'].includes(key);}
 
 export function special(item){
   const key=keyOf(item),book=item.flags?.['oprpg-native']?.bookTechnique;
   if(!book||!targetsActor(key))return item;
   book.resolution.techniqueTarget=true;
+  if(key==='whiplash'&&book.variants?.['golpe-focado'])book.variants['golpe-focado'].techniqueTarget=true;
   if(key==='laco-de-dominacao')item.system.activity.damageFormula='3d8';
   if(key==='grand-fouette-ano-natsu-no-hi-no-memoir')delete book.resolution.secondarySaveAttribute;
   return item;

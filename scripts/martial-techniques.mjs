@@ -130,7 +130,7 @@ export async function turn(actor,point){
     if(!expired&&point==='start'&&rule.waitingStart)await effect.update({'flags.oprpg-native.techniqueRule.waitingStart':false});
     if(rule.point===point&&!rule.waitingStart)expired=true;
     if(!expired&&rule.martial==='oni-no-youna'&&point==='end'){
-      if(!rule.attacked||!rule.wasAttacked)expired=true;
+      if(!rule.attacked&&!rule.wasAttacked)expired=true;
       else await effect.update({'flags.oprpg-native.techniqueRule.attacked':false,'flags.oprpg-native.techniqueRule.wasAttacked':false});
     }
     if(!expired)continue;

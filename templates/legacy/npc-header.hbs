@@ -2,14 +2,15 @@
   <div class="op-npc-portrait" style="--op-portrait-fit:{{portraitFit}}">
     {{#if editable}}
       <button type="button" class="unbutton op-npc-portrait-trigger" data-action="editPortrait" aria-label="Alterar {{#if tokenPortrait}}token{{else}}retrato{{/if}} de {{actor.name}}">
-        <img src="{{portraitImage}}" alt="{{#if tokenPortrait}}Token{{else}}Retrato{{/if}} de {{actor.name}}" width="96" height="96">
+        <img src="{{portraitImage}}" alt="{{#if tokenPortrait}}Token{{else}}Retrato{{/if}} de {{actor.name}}" width="96" height="96" decoding="async" data-fallback="icons/svg/mystery-man.svg">
       </button>
     {{else}}
-      <img src="{{portraitImage}}" alt="{{#if tokenPortrait}}Token{{else}}Retrato{{/if}} de {{actor.name}}" width="96" height="96">
+      <img src="{{portraitImage}}" alt="{{#if tokenPortrait}}Token{{else}}Retrato{{/if}} de {{actor.name}}" width="96" height="96" decoding="async" data-fallback="icons/svg/mystery-man.svg">
     {{/if}}
     {{#if editable}}<button type="button" class="op-npc-portrait-mode" data-action="togglePortrait">{{#if tokenPortrait}}Ver Retrato{{else}}Ver Token{{/if}}</button>{{/if}}
   </div>
   <div class="op-entity-title-block">
+    <h1 class="sr-only">{{actor.name}} — Ficha de NPC</h1>
     <div class="op-entity-name-row">
       <label class="sr-only" for="npc-name-{{actor.id}}">Nome do NPC ou Ameaça</label>
       <input id="npc-name-{{actor.id}}" class="document-name" name="name" value="{{actor.name}}" autocomplete="off" {{#unless editable}}disabled{{/unless}}>
@@ -32,6 +33,8 @@
       <summary><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Editar dados do bloco</summary>
       <div class="op-npc-header-meta">
         <label>ND <input name="system.challenge" value="{{system.challenge}}" autocomplete="off"></label>
+        <label>PV Máx. <input type="number" min="0" name="system.vitality.max" value="{{system.vitality.max}}" autocomplete="off"></label>
+        <label>PP Máx. <input type="number" min="0" name="system.power.maxOverride" value="{{system.power.maxOverride}}" autocomplete="off"></label>
         <label>XP <input type="number" min="0" name="system.rewardXP" value="{{system.rewardXP}}" autocomplete="off"></label>
         <label>Proficiência <input type="number" min="0" name="system.proficiencyOverride" value="{{system.proficiencyOverride}}" autocomplete="off"></label>
         <label>CD do bloco <input type="number" min="0" name="system.saveDifficulty" value="{{system.saveDifficulty}}" autocomplete="off"></label>
@@ -43,12 +46,12 @@
     {{/if}}
   </div>
   <div class="op-entity-top-actions">
-    <div class="op-nd-badge" title="Nível de Desafio">
+    <div class="op-nd-badge" data-tooltip="Nível de Desafio">
       <small>ND</small>
       <strong>{{system.challenge}}</strong>
     </div>
     <div class="op-quick-toolbar">
-      <button type="button" data-action="rollInitiative" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-bolt" aria-hidden="true"></i> Iniciativa {{initiativeBonus}}</button>
+      <button type="button" data-action="rollInitiative" data-tooltip="{{initiativeExplanation}}" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-bolt" aria-hidden="true"></i> Iniciativa {{signedInitiative}}</button>
       <button type="button" data-action="damage" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-burst" aria-hidden="true"></i> Dano</button>
       <button type="button" data-action="heal" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-kit-medical" aria-hidden="true"></i> Curar</button>
       <button type="button" data-action="openRulesPanel" {{#unless canUse}}disabled{{/unless}}><i class="fa-solid fa-sliders" aria-hidden="true"></i> Operações</button>

@@ -1,19 +1,38 @@
-# One Piece RPG — v1.3.1 (Foundry VTT V14)
+# One Piece RPG — v1.4.0 (Foundry VTT V14)
 
-Sistema completo e independente de **One Piece RPG** para **Foundry VTT V14** (`id: oprpg-native`, compatível e verificado na versão `14.367`). Construído sem dependências externas de outros sistemas, reunindo fichas de **Personagem**, **NPC/Ameaça** e **Navio**, árvore interativa de **Haki**, subsistema completo de **Akuma no Mi**, **HUD de Combate Náutica**, **Chat Card Náutico** e compêndios organizados do **Livro do Jogador 2.1** e **Manual dos Inimigos**.
+Sistema completo e independente de **One Piece RPG** para **Foundry VTT V14** (`id: oprpg-native`, compatível e verificado na versão **`14.367`**). Construído sem dependências externas de outros sistemas, reunindo fichas de **Personagem** (**Grand Line** padrão e **Clássica**), **NPC/Ameaça** e **Navio**, **14 Estilos de Combate** (níveis 1–20), **20 Maestrias Oficiais** (60 traços), árvore interativa de **Haki** (40 talentos), subsistema completo de **Akuma no Mi** (21 Zoan Points), **Profissões automatizadas**, **Combate Naval em Sequência de Turnos**, **HUD de Combate Náutica**, **Chat Card Náutico** e compêndios organizados do **Livro do Jogador 2.1** e **Manual dos Inimigos**.
+
+> **Resumo técnico da v1.4.0:** 852 arquivos · **132,32 MB** no total (`123,05 MB` em **515 imagens WebP** com 100% da resolução nativa original, **0 PNGs restantes** + `9,27 MB` em código, estilos, templates e compêndios) · `socket: false` · `lang: pt-BR`.
 
 ---
 
-## Visão Geral do Sistema
+## Sumário
 
-- **Estilos de Combate (14 completos, níveis 1–20):** Atirador, Aventureiro, Black Leg, Brutamontes, Carateca Homem-Peixe, Ciborgue, Espadachim, Espadachim Revisado, Guerrilheiro, Lutador, Ninja, Okama Kenpo, Rokushiki e Samurai — com painéis táticos dedicados, atribuição de bônus nas rolagens e retratos por estilo.
-- **Árvore Interativa de Haki (Armamento, Observação e Rei):** 40 talentos oficiais com ícones exclusivos, pré-requisitos fiéis ao livro, controle de estágios (**Latente**, **Inexperiente**, **Treinado**, **Perito**), reserva comum, PA adicionais e reservas exclusivas por fonte.
-- **Akuma no Mi Completa:** categorias Paramecia, Zoan (Normal, Ancestral e Mítica) e Logia, editor de Traços Zoan com pesquisa, **21 Zoan Points**, Despertar com bônus em atributos/PV/PP e troca de imagem nativa da fruta.
-- **Duas Fichas de Personagem Selecionáveis (Diário de Bordo · Grand Line como padrão):** a nova ficha temática **Diário de Bordo · Grand Line** (`GrandLineActorSheet`) é o layout padrão para personagens, mantendo a **Ficha Clássica** (`ReferenceActorSheet`) disponível no seletor de fichas do Foundry VTT.
-- **Progressão Guiada & Criação de Ficha:** fluxo completo começando em Singularidades e Defeitos (70 opções), Raças (com variações e mestiçagem), Antecedentes, Profissões (70 ícones), Maestrias, Treinamentos em Cartas (54 treinos) e reversão segura de níveis e escolhas.
-- **HUD de Combate Náutica & Chat Card Compacto:** barra tática dividida em **Ação**, **Ação Bônus**, **Reação**, **Ação Poderosa** e **Especial**; contador de movimento em quadrados; rolagem Normal/Vantagem/Desvantagem direto no chat com aplicação direta de dano (`1× / ½ / ¼ → Total → Aplicar`) e salvaguardas clicáveis.
-- **Navios & NPCs Simplificados:** ficha de navio com tripulação e compartimentos (Cap. 13) e **74 criaturas oficiais** do Manual dos Inimigos configuradas com leitura rápida em pergaminho, tokens dedicados e Haki de NPCs.
-- **Compêndios Nativos Organizados em Pastas:** `personagem-e-progressao`, `tecnicas-haki-e-frutas` e `equipamentos-e-armas` categorizados por tipo e grau.
+- [Visão Geral Completa dos Subsistemas](#visão-geral-completa-dos-subsistemas)
+- [Instalação e Atualização no Foundry VTT](#instalação-e-atualização-no-foundry-vtt)
+- [Importar Técnicas do Grand Line Ateliê](#importar-técnicas-do-grand-line-ateliê)
+- [Novidades da Versão 1.4.0](#novidades-da-versão-140)
+- [Documentação de Design e Produto](#documentação-de-design-e-produto)
+- [Histórico de Versões Anteriores](#histórico-de-versões-anteriores)
+
+---
+
+## Visão Geral Completa dos Subsistemas
+
+| Subsistema | Escopo | Destaques |
+| --- | --- | --- |
+| **Estilos de Combate** | **14 estilos** (níveis 1–20) | Atirador, Aventureiro, Black Leg, Brutamontes, Carateca Homem-Peixe, Ciborgue, Espadachim, Espadachim Revisado, Guerrilheiro, Lutador, Ninja, Okama Kenpo, Rokushiki e Samurai — **todos os 14 auditados** com painéis táticos, atribuição de buffs e banners em WebP. |
+| **Maestrias Oficiais** | **20 Maestrias / 60 traços** | **100% auditadas e automatizadas** — incluindo as 4 Maestrias de Haki (*Ambição Suprema*, *Armamento Máximo*, *Imaculado*, *Profeta*) e as 16 Maestrias restantes (48 traços), com parâmetros editáveis, atribuição de PA e limpeza automática de efeitos/PVT. |
+| **Árvore Interativa de Haki** | **40 talentos oficiais** | Ramos de **Armamento**, **Observação** e **Rei**, pré-requisitos fiéis ao livro, estágios em destaque (**Latente**, **Inexperiente**, **Treinado**, **Perito**), reserva comum, PA bônus exclusivos por fonte e trava de PA para traços adquiridos via talento de Haki. |
+| **Akuma no Mi** | **Paramecia, Zoan e Logia** | Zoan Normal/Ancestral/Mítica, **21 Zoan Points** com requisito dinâmico pela fruta da ficha, editor de traços Zoan com busca, Despertar, troca de imagem nativa e **regra de escolha única permanente** (com exceção oficial para **Filho da Noite**). |
+| **Profissões (Cap. 4)** | **Todas as profissões oficiais** | Automação completa (`scripts/profession-automation.mjs`) integrada às fichas de personagem e de embarcação, ferramentas detectadas automaticamente e bônus ativos para a tripulação. |
+| **Combate Naval & Navios (Cap. 13)** | **Ficha de Embarcação completa** | Nova aba de **Combate em Sequência de Turnos**, gestão de tripulação vinculada, compartimentos, canhões (`Homem das Armas +3`, Bombardeio), funções (*Peso do Mundo*, *Ordem do Capitão*). |
+| **Fichas de Personagem & NPC** | **2 layouts de PC + NPC reformulado** | **Diário de Bordo · Grand Line** (`GrandLineActorSheet`, padrão) e **Ficha Clássica** (`ReferenceActorSheet`), mais ficha de **NPC** com **Brasão Imperial**, `styles/npc-sheet.css`, edição de PV/PP máx., lazy rendering por aba, WAI-ARIA e contraste WCAG 2.1. |
+| **Proficiências & Resistências** | **5 categorias editáveis** | Checklist integrada às regras reais: **Armas**, **Resistências**, **Imunidades** (dano + condições + Surpreso), **Ferramentas** e **Sentidos** (alcance em metros + sentidos aguçados), refletindo automações de Haki, Zoan, Estilo, Maestria e Ciborgue. |
+| **HUD de Combate & Chat Card** | **Tática em tempo real** | Barra náutica (**Ação**, **Ação Bônus**, **Reação**, **Ação Poderosa**, **Especial**), contador de movimento em quadrados, rolagem Normal/Vantagem/Desvantagem no chat, cura diferenciando **PV vs. PVT** e aplicação direta de dano (`1× / ½ / ¼ → Total → Aplicar`). |
+| **Painel de Comando de Itens** | **Técnicas, equipamentos e atividades** | Editor unificado para armas, equipamentos, técnicas e atividades (`styles/item-command-panel.css`), botão de iniciativa na barra superior + **Versatilidade Humana** e importador do **Grand Line Ateliê**. |
+| **Progressão Guiada & Reversão** | **70 Singularidades, 54 Treinos, 20 Antecedentes** | Fluxo **Caderno Compacto** (**Evolução**, **Origens**, **Reversões**, **Histórico**), reversão segura de níveis de classe (com aviso de déficit de PA/PT) e reversão de itens de progressão. |
+| **Compêndios Nativos** | **4 pacotes em pastas** | `personagem-e-progressao`, `tecnicas-haki-e-frutas`, `equipamentos-e-armas` e `manual-dos-inimigos` (**74 criaturas oficiais** com retrato/token e Haki de NPCs). |
 
 ---
 
@@ -40,6 +59,116 @@ Sempre que uma nova release for publicada no GitHub, basta clicar em **Update** 
 A importação usa o atributo principal configurado na ficha para a jogada de ataque e para calcular a CD da técnica. Cada salvaguarda continua usando o atributo indicado no Ateliê, e a prévia sinaliza efeitos que exigem resolução manual pela mesa.
 
 ---
+
+## Novidades da Versão 1.4.0
+
+### 1. Auditoria Completa das 20 Maestrias Oficiais (60 Traços)
+
+#### Maestrias de Haki (4 Maestrias / 12 Traços)
+- **Atribuição explícita de PA por Maestria:** os Pontos de Ambição bônus concedidos por *Ambição Suprema* (`Voz Soberana`), *Armamento Máximo* (`All Might`), *Imaculado* (`Corpo Espirituoso`) e *Profeta* (`Mente Espirituosa`) passam a aparecer na ficha identificados pela sua Maestria de origem.
+- **Trava `masteryNoPA`:** quando um traço dessas Maestrias é adquirido por meio de uma característica/talento de Haki (em vez do slot de nível 9/13/17), ele **não concede PA bônus** adicionais.
+- **Automações conferidas:** *Liberação Magnífica*, *Emissão Deífica*, *Alcance Galático*, *Força Lendária*, *Energia Impetuosa*, *Estratégias do Imaculado*, *Batalha Premeditada* e *Visão Mística* validados por suíte dedicada (`check-haki-masteries.cjs`).
+
+#### Demais Maestrias (16 Maestrias / 48 Traços — Lotes P0, P1 e P2)
+- **Olhos de Gavião:**
+  - **`Visão Perseguidora` (P0):** corrigida leitura do ND do NPC (`system.challenge` string, incluindo frações `"1/2"`, `"1/4"`) via `parseChallengeNumber`, restaurando o dreno extra de `⌊ND/2⌋` PP na primeira falha.
+  - **`Finesse Suprema`:** preserva o atributo original da salvaguarda quando a Técnica já possui salvaguarda (usando Destreza apenas em ataques).
+- **Kung Fu:**
+  - **`Wire Fu` (P0):** adicionada **invulnerabilidade a dano de queda** (`fallingImmunity: 1`) em `services.mjs` e em **Proficiências e Resistências**.
+  - **`Domínio dos Cem Punhos` (P0):** agora impõe limite real de ataques extras (`hundredAttacks` vs. `hundredUsed`), exibe o contador na aba de Maestrias, exige postura punitiva ativa para `reply` e zera `expertiseBonus`/auras externas em `masteryNativeOnly`.
+- **Ryusoken:**
+  - **`Destruição de Núcleo` (P0):** desconto de **50% nos PP** (`cost: 0.5`) aplicado em `activityCost`, dobra `activity.area.distance` e bloqueia seleção de criaturas não-estrutura.
+  - **`Lança e Escudo` (P0):** eleva `combat.unarmedDamage` para `1d12` (suportando `weaponCategory:unarmed` e preservando `2d6`/`3d6`); **corrigido `Corpo de Ferro`** para não ignorar resistência nem resistência de escudo (mantendo apenas `bypassTemporaryHP` e `masteryUnreduced`).
+  - **`Garra de Dragão`:** 1ª utilização da rodada não consome reação (`masteryDragonClawFree`), adicionada opção de contra-ataque `2d10` Contundente e removido `masteryCommon: true` para não somar bônus de dano no ataque defensivo sem dano.
+- **Deus do Fogo:**
+  - **`Corpo Forjado: Ignição` (P0):** agora concede **vantagem na 1ª jogada de ataque comum do turno**, garante ataque adicional apenas na ação `Atacar` e torna a conversão de Técnica para Fogo **opcional** (toggle `convert`).
+  - **`Corpo Forjado: Labareda` (P0):** limita `attacksPerAction` e ataques comuns a **1/turno**, aplica teto de **6 m em todos os modos de deslocamento** (incluindo voo, natação, escalada e Disparada) e oculta/bloqueia o uso de `Heat` racial.
+  - **`Fogo Inato`:** exige `amount >= 1` e impõe limite de 1× por turno.
+- **Hasshoken:**
+  - **`Dança dos 8 Impactos` (P0):** implementada **`Vibrações Destruidoras`** (2× em estruturas para danos `true`/`thunder`) e protegido **`Impacto Puro`** (`1d12` Verdadeiro) via `overrideFormula` em `weaponAttackSetup`.
+  - **`Golpe Ressoante`:** modo alternativo (`+10` Trovejante + `Caído`) passa a ser mutuamente exclusivo com a aura de `5` Trovejante e não se perde ao errar (`keepOnMiss`).
+  - **`Kiryu Kirikugi`:** usa `fruitActivity(item)` para detectar técnicas de fruta também por tag.
+- **Bárbaro:**
+  - **`Fúria` (P0):** integrada a `masteryStatuses`, sucesso automático em Salvaguardas de FOR/DES/CON e concentração em `documents.mjs`/`lifecycle.mjs`, imunidade a bloqueios (`harite-lock`, `dragon-grip`, `noryoku-lock`, `Olhar Perfurante`, `authorityLimited`) e proteção contra reduções de movimento.
+  - **`Ira`:** adicionada a `keepOnMiss` (não desperdiça no erro), funciona em ataques de dano fixo (sem `&& faces`) e exige `Fúria` gasta/inativa para reativação.
+  - **`Devorador de Montanhas`:** `Força Ecoante` valida duas armas Pesadas/Duas Mãos e `amount >= 2`; `Obliteração` também atualiza `activity.area.distance`.
+- **Estilingueiro:**
+  - **`Mira Elástica`:** calcula distância automaticamente via tokens no mapa (`masteryDistance`) e impõe limite de 1× por turno na conversão `6d4`.
+  - **`Atirador Imprevisível`:** limite de 1× por turno.
+  - **`Forçar Bravura`:** exige próprio turno, acerto prévio no encontro, efeito `bravery` ativo, limite de 1× por rodada e expiração no fim do próprio turno (`bravery-action` também funciona em `performCommonAction`).
+- **Arqueiro:**
+  - **`Focus Fire` e `Powershot`:** aplicados também a **Técnicas com arco** (`masteryBow`); `Powershot` rola direção aleatória (`1d8` rosa dos ventos) no empurrão e respeita limite de 1× por turno.
+- **Lâmina Cega:**
+  - **`Percepção Verdadeira`:** `guard` (`+3 CR`) exige `senses` ativo e arma cortante; sucesso automático em testes de audição (`usesHearing`) na ficha.
+  - **`Aptidão Sensorial`:** botão **Usar auras escolhidas** e exposição das auras passivas para personagens sem níveis de Espadachim Revisado.
+  - **`Corte Suave`:** reconhece críticos desferidos antes de marcar o alvo, herda `ignoreResistanceTypes: ['slashing']` de `Aptidão Sensorial` e evita bloqueio fora de combate.
+- **Patife:**
+  - **`Malandragem`:** captura falhas resolvidas posteriormente em `expandedMasteryTargetInside`, `end-turn` respeita `assertMasteryActivity` e limpeza seletiva de `prepared:*`.
+  - **`Carta na Manga`:** aplica propriedade `Acuidade` (maior entre FOR/DES) e só converte o 3º ataque em crítico se acertar a CR.
+  - **`Twist the Knife`:** efeito exibe `CD 21` no nome e `bleedingBeforeMovement` posta a rolagem `7d10 (CD 21)` no chat.
+- **Rei do Inferno:**
+  - **`Estado Infernal`:** badge no chat identifica claramente `Acertou (Ondas do Inferno · −5)` quando o ataque erra a CR e vira acerto reduzido.
+  - **`Aura Abissal`:** exige talento `Presença Esmagadora` aprendido e ativo; painel de Haki atualiza dinamicamente o texto para **`6d6 Psíquico ... a 9 m (Aura Abissal)`**.
+  - **`De Volta do Inferno`:** exige 0 PV/morto e não reduz PP se o personagem morreu com mais de 50% PP.
+- **Retalhador:**
+  - **`Killer Instinct`:** corrigido uso de `targetActor` no `+1` dado contra alvo ferido e adicionada opção toggle `move` (`+6 m` de deslocamento).
+  - **`Balanço da Morte`:** adicionado template de **cone de 15 m** (`area: { shape: 'cone', distance: 15 }`).
+- **Soberano:**
+  - **`Devoto de Davy Jones`:** filtro estrito de mensagens no seletor (apenas testes de atributo, perícia, salvaguarda e concentração), suporte a tokens sintéticos, rolagem `2d10` Psíquico no chat e `bypassTemporaryHP: true`.
+  - **`Eclipse`:** `eclipse-next-save` aplicado em rolagens pela ficha (`documents.mjs`) e limite de 1× por rodada por alvo em `Poder Estrondoso` com aviso de empurrão `3 m`.
+- **Sulong:**
+  - **`Voltagem Máxima` (P0):** ignora falhas de ataques de Técnica (apenas comuns/atributos/salvaguardas), funciona fora de combate e ganha botão **`Disparar 5d6 no alvo marcado (falha manual)`**.
+  - **`Amado pela Lua`:** efeito limpo automaticamente caso `Sulong` encerre por exaustão 6.
+- **Sumô:**
+  - **`Oni Muso`:** vantagem passiva automática em salvaguardas contra `Atordoado`, `Caído` e empurrões/colisões.
+  - **`Retsu Harite`:** item marcado com `unarmed: true` e `tags: ['unarmed']`, expira no fim do turno (`ownEpoch`) e notifica empurrão de `9 m`.
+- **Capitão Implacável:** **`Nakama`** respeita o parâmetro editável `minimumHP`.
+- **Infraestrutura transversal das Maestrias:**
+  - **Expiração de PV Temporários (P0):** corrigida a ordem em `masteryTickInside` (deleta efeitos expirados antes de chamar `expandedMasteryTickInside`), zerando PVT de *Corpo Carregado*, *Oni Muso* e *Forçar Bravura* no mesmo tick.
+  - **`unarmedAttack` integrado:** respeita `assertMasteryActivity`, `Labareda`, `Ignição`, `Jigoku Dohyo` e chama `expandedMasteryAfterUseInside`.
+  - **UI, Proficiências, Buffs e OCR:** 9 textos OCR corrigidos em `mastery-expanded-text.mjs`; rótulos legíveis (`Lunariano`, `Mink`, `Ceifador`, `Leão da Lua`, `Kabuto`); imunidades de condição de *Dança dos 8 Impactos*, *Percepção Verdadeira* e *Fúria* + queda de *Wire Fu* exibidas em **Proficiências e Resistências**; resumos completos de todos os efeitos ativos e passivos de Maestria em `buff-attribution.mjs`.
+
+### 2. Auditoria Completa de Técnicas dos 14 Estilos de Combate
+- Finalizada a auditoria dos **7 estilos restantes**: **Aventureiro**, **Brutamontes**, **Espadachim**, **Lutador**, **Ninja**, **Okama Kenpo** e **Samurai** — somando-se aos 7 estilos auditados na v1.3.1 (**14/14 estilos revisados**).
+
+### 3. Akuma no Mi — Escolha Única Permanente & Exceção Filho da Noite
+- Selecionar uma **Akuma no Mi** específica passa a torná-la uma **escolha permanente única**, bloqueando troca ou adição de novas frutas na ficha.
+- Exceção oficial preservada para personagens com a variação rara **Filho da Noite**, seguindo as regras próprias de múltiplas frutas.
+
+### 4. Nova Aba de Combate Naval — Sequência de Turnos (`ship.hbs` / `naval.mjs`)
+- Nova aba **Combate** na ficha de embarcação organizada em **Sequência de Turnos** para conduzir manobras, disparos, ações de tripulação e resolução de rodadas marítimas com clareza.
+
+### 5. Automação Completa das Profissões & Integração com Embarcações
+- Novo módulo [`scripts/profession-automation.mjs`](scripts/profession-automation.mjs) automatizando todas as profissões oficiais do Capítulo 4.
+- Integração direta entre as profissões dos tripulantes vinculados e os bônus/operações da ficha do navio.
+
+### 6. Auditorias Visuais & Acessibilidade (`Impeccable`) — Ficha Grand Line & Ficha de NPC
+- **Ficha Grand Line:** polimentos completos de hierarquia, ritmo, estados, foco e responsividade, com registro formal em [`DESIGN.md`](DESIGN.md) e [`PRODUCT.md`](PRODUCT.md).
+- **Ficha de NPC completamente reformulada (`styles/npc-sheet.css`):**
+  - Atributos migrados para o **Brasão Imperial** compartilhado (`imperial-attributes.hbs`).
+  - Edição direta de **PV Máx.** e **PP Máx.** no cabeçalho e modal `configureResources`.
+  - Correção de checkboxes de perícias (`grantedProficiency` + `configureSkill`) e exibição correta de `Iniciativa +X`.
+  - Acessibilidade **WAI-ARIA** completa (`<main>`, `<h1 class="sr-only">`, `tablist`/`tab`/`tabpanel` com navegação por setas), migração de `title=` para `data-tooltip=`, lazy rendering por aba e contraste **WCAG 2.1** (33/33 pares ≥ 5,99:1).
+- **Fluxo de Cura (PV vs. PVT) & Edição de Itens:**
+  - Cura agora rola dados corretamente e permite distinguir entre **PV** e **PVT** na ficha e no chat.
+  - Novo **Painel de Comando** (`styles/item-command-panel.css`) para edição de técnicas, equipamentos e atividades em ambas as fichas.
+  - Botão de **Iniciativa** integrado à barra superior com bônus de **Versatilidade Humana** (meia proficiência em perícias não proficientes) e melhoria na leitura dos nomes dos treinamentos.
+
+### 7. Otimização Completa & 100% Imagens em WebP de Alta Qualidade
+- Conversão integral dos assets `.png` restantes (artes de Haki, banners de classe, peças da ficha Grand Line, ícones fornecidos e marcas d'água) para **WebP em alta qualidade preservando 100% da resolução nativa original**.
+- **0 arquivos PNG restantes** no sistema ativo (`123,05 MB` em 515 imagens WebP + `9,27 MB` de código/compêndios = **132,32 MB** no total).
+- Compêndios compactados e otimizados (`equipamentos-e-armas`, `personagem-e-progressao`, `tecnicas-haki-e-frutas` e `manual-dos-inimigos`).
+
+---
+
+## Documentação de Design e Produto
+
+- [`DESIGN.md`](DESIGN.md): sistema visual, tokens náuticos Grand Line, tipografia, superfícies em pergaminho e padrões de acessibilidade.
+- [`PRODUCT.md`](PRODUCT.md): visão do produto, fluxos principais do usuário e organização funcional do sistema.
+
+---
+
+## Histórico de Versões Anteriores
 
 ## Novidades da versão 1.3.1 — Auditoria completa das Técnicas
 

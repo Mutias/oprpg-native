@@ -4,7 +4,7 @@ import {ATTRIBUTES} from './rules.mjs';
 import {masteryOutgoingComponents,masteryStatuses} from './mastery-expanded-rules.mjs';
 import {expandedMasteryTargetInside,expandedMasteryFailureInside} from './mastery-expanded-runtime.mjs';
 import {fruitDamageComponents,applyFruitTarget} from './fruit-effects.mjs';
-import {fruitActivity,masteryEffect} from './mastery-rules.mjs';
+import {fruitActivity,masteryEffect,masteryTrait} from './mastery-rules.mjs';
 import {saveDamageFactor} from './area-rules.mjs';
 import {applyHakiAttackInside} from './haki-targets.mjs';
 import {hakiEnabled,hakiRank,hakiState,hakiTalent} from './haki-rules.mjs';
@@ -76,7 +76,8 @@ export async function applyTechniqueConditions(item,operation,target,{hit,succes
   ]);
   for(const {status,saveAttribute,seconds}of conditions){
     if(!results.has(saveAttribute)){
-      const save=await rollSave(target,saveAttribute,dc,{disadvantage:source.saveDisadvantage,bonus:saveAttribute==='dexterity'?cover:0});
+      const oniAdv=Boolean(masteryTrait(target,'oni-muso')&&['stunned','prone'].includes(status));
+      const save=await rollSave(target,saveAttribute,dc,{advantage:oniAdv,disadvantage:source.saveDisadvantage,bonus:saveAttribute==='dexterity'?cover:0});
       results.set(saveAttribute,save.success);
     }
     if(results.get(saveAttribute)||immunities.has(status))continue;
@@ -125,6 +126,7 @@ export async function resolveAgainstTargets(item,operation,{targets,damage,legen
   if(coverage==='total'&&!area&&!operation.resolution.ignoreCoverage)throw new Error('Cobertura total impede alvo direto. Confirme um efeito de área quando aplicável.');
   const cover=operation.resolution.ignoreCoverage||(operation.resolution.atiradorIgnoreCover&&coverage!=='total')?0:operation.resolution.guerrilheiroEffects?.includes('perfurante')?0:coverage==='half'?2:coverage==='threeQuarters'?5:0;
   if(operation.resolution.masteryMaximumTargets&&targets.length>operation.resolution.masteryMaximumTargets)throw new Error('Esta atividade exige no máximo '+operation.resolution.masteryMaximumTargets+' alvo(s).');
+  if(operation.resolution.masteryStructureOnly&&!structures&&targets.some(t=>t.type!=='ship'))throw new Error('Destruição de Núcleo exige que a Técnica afete apenas estruturas, sem criaturas.');
   if(operation.resolution.reflectedAttacker&&targets.some(target=>target.uuid!==operation.resolution.reflectedAttacker))throw new Error('A deflexão exige atingir apenas o atacante original.');
   const source=operation.resolution,results=[],shieldNotes=[],rokushikiReplies=[];
   if(source.swordsmanPsychic==='partial'&&psychicDamage===null)throw new Error('Informe a parcela de dano Psíquico escolhida para Leão.');
@@ -187,7 +189,7 @@ export async function resolveAgainstTargets(item,operation,{targets,damage,legen
       hit=false;amount=0;await target.deleteEmbeddedDocuments('ActiveEffect',[utsugi.id]);
       try{await extra.toMessage({speaker:ChatMessage.getSpeaker({actor:target}),flavor:'Tekkai Utsugi · dano Contundente adicional; turno do atacante encerrado'});}catch{}
     }
-    let secondaryPassed=Boolean(source.secondarySaveDisabled)||Boolean((source.secondaryOnFailure||source.cyborgSecondaryOnFailure)&&success)||source.pushMaximumTargetSize==='large'&&['huge','immense'].includes(target.system.environment?.sizeCategory);if(hit&&!source.masteryGalactic&&!source.masteryDamageOnly&&source.secondarySaveAttribute&&!secondaryPassed){const secondary=await savingThrowInside(target,source.secondarySaveAttribute,source.saveDC,{disadvantage:source.saveDisadvantage,useLegendary:legendaryTargets.includes(target.uuid)});secondaryPassed=secondary.success;secondaryTotal=secondary.roll?.total??secondary.total;if(source.damageOnSecondaryFailure&&secondaryPassed)amount=0;}
+    let secondaryPassed=Boolean(source.secondarySaveDisabled)||Boolean((source.secondaryOnFailure||source.cyborgSecondaryOnFailure)&&success)||source.pushMaximumTargetSize==='large'&&['huge','immense'].includes(target.system.environment?.sizeCategory);if(hit&&!source.masteryGalactic&&!source.masteryDamageOnly&&source.secondarySaveAttribute&&!secondaryPassed){const oniAdv=Boolean(masteryTrait(target,'oni-muso')&&(['stunned','prone'].includes(source.secondaryStatus)||source.pushMeters||source.techniqueCollision||source.blacklegCollision||source.guerrilheiroCollision||source.cyborgCollision||source.swordsmanCollision||source.karateCollision));const secondary=await savingThrowInside(target,source.secondarySaveAttribute,source.saveDC,{advantage:oniAdv,disadvantage:source.saveDisadvantage,useLegendary:legendaryTargets.includes(target.uuid)});secondaryPassed=secondary.success;secondaryTotal=secondary.roll?.total??secondary.total;if(source.damageOnSecondaryFailure&&secondaryPassed)amount=0;}
     if(hit&&!source.masteryGalactic&&!source.masteryDamageOnly&&!success&&collision&&source.blacklegCollision&&!(source.pushMaximumTargetSize==='large'&&['huge','immense'].includes(target.system.environment?.sizeCategory))){const roll=await new Roll(source.blacklegCollision).evaluate();amount+=roll.total;try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:item.actor}),flavor:'Anti-Manner · colisão confirmada'});}catch{}}
     if(hit&&!secondaryPassed&&collision&&source.techniqueCollision){
       const roll=await new Roll(source.techniqueCollision).evaluate();
@@ -198,10 +200,13 @@ export async function resolveAgainstTargets(item,operation,{targets,damage,legen
     if(hit&&!secondaryPassed&&collision&&source.guerrilheiroCollision){const roll=await new Roll(source.guerrilheiroCollision).evaluate();amount+=roll.total;try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:item.actor}),flavor:'Great Impact · colisão'});}catch{}}
     if(hit&&!secondaryPassed&&collision&&source.swordsmanCollision){const roll=await new Roll(source.swordsmanCollision).evaluate();amount+=roll.total;try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:item.actor}),flavor:'Kamusari · colisão confirmada'});}catch{}}
     if(hit&&!secondaryPassed&&collision&&(source.karateCollision||item.system?.identifier==='mawashigeri')){const roll=await new Roll(source.karateCollision||'2d8').evaluate();amount+=roll.total;try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:item.actor}),flavor:'Mawashigeri — dano de colisão'});}catch{}}
-    const multiplier=structures||target.type==='ship'?source.structureMultiplier??1:1;amount*=multiplier;
+    const isStructure=structures||target.type==='ship';
+    const structureMult=isStructure?(source.structureMultiplier??1):1;
+    const baseMult=isStructure&&(!source.masteryStructureTypes?.length||source.masteryStructureTypes.includes(source.damageType))?structureMult:1;
+    amount*=baseMult;
     let result=null;
     if(hit&&source.executeBelow!==undefined&&target.system.vitality.value<=source.executeBelow){await target.update({'system.vitality.value':0,'system.vitalityState.dead':true});amount=0;result={instantDeath:true};}
-    else if(target.type==='ship')result=await shipDamageInside(target,amount+(hit?extraDamage.reduce((sum,value)=>sum+value*multiplier,0):0),{bypassMitigation:source.ignoreReductions});
+    else if(target.type==='ship')result=await shipDamageInside(target,amount+(hit?extraDamage.reduce((sum,value,index)=>{const cType=operation.extraDamageComponents?.[index]?.type;const cMult=!source.masteryStructureTypes?.length||source.masteryStructureTypes.includes(cType)?structureMult:1;return sum+value*cMult;},0):0),{bypassMitigation:source.ignoreReductions});
     else if(source.kind==='healing'){
       if(source.healingType==='temporary'){
         const current=target.system.vitality.temporary??0;
@@ -213,8 +218,8 @@ export async function resolveAgainstTargets(item,operation,{targets,damage,legen
         result=await healInside(target,amount);
       }
     }
-    else {let components=[{type:source.damageType,amount,immunityHalf:source.immunityHalf,bypassTemporaryHP:source.bypassTemporaryHP,ignoreShieldResistance:source.ignoreShieldResistance,masteryUnreduced:source.masteryUnreduced,ignoreResistance:source.ignoreResistance,ignoreNonHakiResistance:source.ignoreNonHakiResistance},...(operation.extraDamageComponents??[]).map((value,index)=>({type:value.type,immunityHalf:value.immunityHalf,bypassTemporaryHP:value.bypassTemporaryHP,ignoreShieldResistance:value.ignoreShieldResistance,masteryUnreduced:value.masteryUnreduced,ignoreResistance:value.ignoreResistance,ignoreImmunity:value.ignoreImmunity,ignoreNonHakiResistance:value.ignoreNonHakiResistance,blacklegHell:value.blacklegHell,amount:source.kind==='save'?Math.floor(extraDamage[index]*factor)*multiplier:!hit&&!acceptedMiss?0:extraDamage[index]*multiplier}))];
-      if(infernalReduction)for(const component of components.slice(1)){const taken=Math.min(component.amount,infernalReduction*multiplier);component.amount-=taken;infernalReduction-=taken/multiplier;}
+    else {let components=[{type:source.damageType,amount,immunityHalf:source.immunityHalf,bypassTemporaryHP:source.bypassTemporaryHP,ignoreShieldResistance:source.ignoreShieldResistance,masteryUnreduced:source.masteryUnreduced,ignoreResistance:source.ignoreResistance,ignoreNonHakiResistance:source.ignoreNonHakiResistance},...(operation.extraDamageComponents??[]).map((value,index)=>{const cMult=isStructure&&(!source.masteryStructureTypes?.length||source.masteryStructureTypes.includes(value.type))?structureMult:1;return {type:value.type,immunityHalf:value.immunityHalf,bypassTemporaryHP:value.bypassTemporaryHP,ignoreShieldResistance:value.ignoreShieldResistance,masteryUnreduced:value.masteryUnreduced,ignoreResistance:value.ignoreResistance,ignoreImmunity:value.ignoreImmunity,ignoreNonHakiResistance:value.ignoreNonHakiResistance,blacklegHell:value.blacklegHell,amount:source.kind==='save'?Math.floor(extraDamage[index]*factor)*cMult:!hit&&!acceptedMiss?0:extraDamage[index]*cMult};})];
+      if(infernalReduction)for(const component of components.slice(1)){const cMult=isStructure&&(!source.masteryStructureTypes?.length||source.masteryStructureTypes.includes(component.type))?structureMult:1;const taken=Math.min(component.amount,infernalReduction*cMult);component.amount-=taken;infernalReduction-=taken/cMult;}
       components=masteryOutgoingComponents(item.actor,fruitDamageComponents(operation,components));
       if(areaDamage)components=areaDamage(target,success,factor).map(component=>({...component,amount:source.damageOnSecondaryFailure&&secondaryPassed||source.kind==='attack'&&!hit&&!acceptedMiss?0:component.amount}));
       else if(source.cyborgProtoHalf)components=components.map(c=>({...c,amount:Math.floor(c.amount/2)}));
@@ -238,7 +243,7 @@ export async function resolveAgainstTargets(item,operation,{targets,damage,legen
     if(hit)await applyMasteryTargetInside(item,target,operation,{success,amount,damage:result?.total??0});else await expandedMasteryTargetInside(item,target,operation,{hit:false,success});
     if(hit){const applied=[...new Set([...(!success?statuses:[]),...(!success&&source.status?[source.status]:[]),...(success&&source.statusOnSuccess?[source.statusOnSuccess]:[]),...(source.secondaryStatus&&!secondaryPassed?[source.secondaryStatus]:[])])];if(applied.length){
       const concentration=lifecycleOf(item.actor).concentration,unbreakable=hakiRank(item.actor,'armamento-do-rei')>=3&&hakiEnabled(item.actor,'armamento-do-rei');
-      const [effect]=await target.createEmbeddedDocuments('ActiveEffect',[{name:`${item.name??'Ataque desarmado'} · condições`,statuses:applied,system:{changes:[]},flags:{'oprpg-native':{...(unbreakable?{hakiUnbreakable:true}:{}),operation:operation.requestId,...(source.repeatSave&&!secondaryPassed?{karate:{kind:item.system.identifier==='soshark'?'soshark':'buraikan',until:game.time.worldTime+60,sourceUUID:item.actor.uuid,saveAttribute:source.secondarySaveAttribute,saveDC:source.saveDC,saveDisadvantage:source.saveDisadvantage,damageFormula:operation.activity.damageFormula,damageType:source.damageType,damageOptions:{ignoreResistanceImmunity:source.ignoreResistanceImmunity,ignoreReductions:source.ignoreReductions,bypassTemporaryHP:source.bypassTemporaryHP}}}:{}),...(operation.karate?.move==='hinowara'?{karate:{kind:'hinowara',sourceUUID:item.actor.uuid}}:{}),...(operation.activity.concentration&&concentration?{concentrationSource:item.actor.uuid,concentrationId:concentration.id}:{})}}}]);
+      const [effect]=await target.createEmbeddedDocuments('ActiveEffect',[{name:`${item.name??'Ataque desarmado'} · condições`,statuses:applied,system:{changes:[]},flags:{'oprpg-native':{...(unbreakable?{hakiUnbreakable:true}:{}),...(source.bleedingMultiplier>1?{bleedingMultiplier:source.bleedingMultiplier}:{}),operation:operation.requestId,...(source.repeatSave&&!secondaryPassed?{karate:{kind:item.system.identifier==='soshark'?'soshark':'buraikan',until:game.time.worldTime+60,sourceUUID:item.actor.uuid,saveAttribute:source.secondarySaveAttribute,saveDC:source.saveDC,saveDisadvantage:source.saveDisadvantage,damageFormula:operation.activity.damageFormula,damageType:source.damageType,damageOptions:{ignoreResistanceImmunity:source.ignoreResistanceImmunity,ignoreReductions:source.ignoreReductions,bypassTemporaryHP:source.bypassTemporaryHP}}}:{}),...(operation.karate?.move==='hinowara'?{karate:{kind:'hinowara',sourceUUID:item.actor.uuid}}:{}),...(operation.activity.concentration&&concentration?{concentrationSource:item.actor.uuid,concentrationId:concentration.id}:{})}}}]);
       if(source.statusNextTurn||source.secondaryStatusNextTurn&&!secondaryPassed){const boundary=timedBoundary(game.combat,target);if(boundary){const state=lifecycleOf(target);state.timers=[...(state.timers??[]),{...boundary,effectId:effect.id}];await target.update({'flags.oprpg-native.lifecycle':state});}}
     }}
     const techniqueConditions=await applyTechniqueConditions(item,operation,target,{hit,success,cover,area});

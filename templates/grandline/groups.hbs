@@ -35,14 +35,14 @@
         <div class="op-item-title op-gl-group-info">
           <button type="button" class="unbutton op-gl-item-name" data-action="editItem" data-item-id="{{id}}">{{name}}</button>
           <div class="op-gl-group-meta">
-            <small>{{#if grade}}{{grade}}º grau · {{/if}}{{activation}}{{#if trainingProgress}} · {{trainingProgress}}{{/if}}{{#if canUse}} · <span title="{{costExplanation}}">{{cost}} PP</span>{{/if}}{{#if isEquipment}} · {{quantity}} un. · {{weight}} kg/un.{{/if}}</small>
+            <small>{{#if grade}}{{grade}}º grau · {{/if}}{{activation}}{{#if trainingProgress}} · {{trainingProgress}}{{/if}}{{#if canUse}} · <span data-tooltip="{{costExplanation}}">{{cost}} PP</span>{{/if}}{{#if isEquipment}} · {{quantity}} un. · {{weight}} kg/un.{{/if}}</small>
             {{#if trainingSummary}}<small>{{trainingSummary}}</small>{{/if}}
             {{#if homebrew}}<span class="op-gl-hb-pill">HB</span>{{/if}}
           </div>
           {{#if requirements}}<small class="op-item-requirements">Requisitos: {{requirements}}</small>{{/if}}
         </div>
         {{#if usesLimited}}
-        <span class="op-uses-stepper {{#if usesDepleted}}is-depleted{{/if}}" data-op-uses-stepper data-item-id="{{id}}" title="Usos atuais / máximo">
+        <span class="op-uses-stepper {{#if usesDepleted}}is-depleted{{/if}}" data-op-uses-stepper data-item-id="{{id}}" data-tooltip="Usos atuais / máximo">
           <button type="button" class="unbutton op-uses-step-btn" data-op-list-control data-op-uses-step="-1" data-item-id="{{id}}" aria-label="Diminuir usos de {{name}}" {{#unless @root.canUse}}disabled{{/unless}}>−</button>
           <input type="number" class="op-uses-input" data-op-list-control data-op-uses-input data-item-id="{{id}}" min="0" max="{{usesMax}}" step="1" value="{{usesValue}}" aria-label="Usos atuais de {{name}}" {{#unless @root.canUse}}disabled{{/unless}}>
           <span class="op-uses-max">/ {{usesMax}}</span>
@@ -51,18 +51,18 @@
         {{else if usesSummary}}
         <span class="op-uses-badge {{#if usesDepleted}}is-depleted{{/if}}">{{usesSummary}}</span>
         {{/if}}
-        {{#if hasDamage}}<div class="op-group-damage op-gl-group-dmg" title="{{damageTitle}}"><strong class="op-damage-preview">{{damage}}</strong></div>{{/if}}
+        {{#if hasDamage}}<div class="op-group-damage op-gl-group-dmg" data-tooltip="{{damageTitle}}"><strong class="op-damage-preview">{{damage}}</strong></div>{{/if}}
         <div class="op-gl-group-actions">
-          {{#if @root.canUse}}<button type="button" class="unbutton op-gl-icon-btn" data-action="showItemDescription" data-item-id="{{id}}" aria-label="Exibir {{name}} no chat" title="Exibir no chat"><i class="fa-solid fa-comment" aria-hidden="true"></i></button>{{/if}}
+          {{#if @root.canUse}}<button type="button" class="unbutton op-gl-icon-btn" data-action="showItemDescription" data-item-id="{{id}}" aria-label="Exibir {{name}} no chat" data-tooltip="Exibir no chat"><i class="fa-solid fa-comment" aria-hidden="true"></i></button>{{/if}}
           {{#if @root.canUse}}
             {{#if isDial}}<button type="button" class="unbutton op-gl-use-btn" data-action="operateDial" data-item-id="{{id}}">Operar Dial</button>{{else if canUse}}<button type="button" class="unbutton op-gl-use-btn" data-action="useItem" data-item-id="{{id}}">Usar</button>{{/if}}
-            <button type="button" class="unbutton op-gl-icon-btn op-favorite-control" data-action="toggleFavorite" data-item-id="{{id}}" aria-label="Alternar favorito {{name}}" title="Favorito" aria-pressed="{{favorite}}">{{#if favorite}}★{{else}}☆{{/if}}</button>
+            <button type="button" class="unbutton op-gl-icon-btn op-favorite-control" data-action="toggleFavorite" data-item-id="{{id}}" aria-label="Alternar favorito {{name}}" data-tooltip="Favorito" aria-pressed="{{favorite}}">{{#if favorite}}★{{else}}☆{{/if}}</button>
             {{#if isEquipment}}<button type="button" class="unbutton op-equip-control" data-action="toggleEquipment" data-item-id="{{id}}" aria-label="{{#if equipped}}Desequipar{{else}}Equipar{{/if}} {{name}}" aria-pressed="{{equipped}}"><i class="fa-solid {{#if equipped}}fa-shield{{else}}fa-shield-halved{{/if}}" aria-hidden="true"></i><span>{{#if equipped}}Equipado{{else}}Guardado{{/if}}</span></button>{{/if}}
           {{/if}}
           {{#if @root.editable}}
             {{#if inTraining}}<button type="button" class="op-gl-btn" data-action="recordTrainingDay" data-item-id="{{id}}">Registrar dia</button>{{/if}}
             {{#if consumable}}<button type="button" class="op-gl-btn" data-action="consumeEquipment" data-item-id="{{id}}">Consumir 1</button>{{/if}}
-            <button type="button" class="unbutton op-gl-icon-btn op-gl-delete-btn" data-action="deleteItem" data-item-id="{{id}}" aria-label="Remover {{name}}" title="Remover">×</button>
+            <button type="button" class="unbutton op-gl-icon-btn op-gl-delete-btn" data-action="deleteItem" data-item-id="{{id}}" aria-label="Remover {{name}}" data-tooltip="Remover">×</button>
           {{/if}}
         </div>
       </li>

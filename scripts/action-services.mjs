@@ -11,6 +11,8 @@ import {activeItemRules} from './item-rules.mjs';
 import {conditionSet,conditionModifiers} from './conditions.mjs';
 import {movementSpeeds,movementPlan,movementCounterPlan,underwaterBudget} from './mechanics.mjs';
 import {postNauticalNotice} from './nautical-chat-card.mjs';
+import {masteryStatuses} from './mastery-expanded-rules.mjs';
+import {masteryEffect,masteryParameter,assertMasteryActivity} from './mastery-rules.mjs';
 
 export const COMMON_ACTIONS=Object.freeze({help:'Ajudar',dash:'Disparada',hide:'Esconder',dodge:'Esquivar',study:'Estudar',influence:'Influenciar',ready:'Preparar',search:'Procurar',useObject:'Usar um objeto',improvise:'Ação improvisada',release:'Executar ação preparada'});
 export const COMMON_ACTION_SPECS=Object.freeze({
@@ -60,7 +62,7 @@ export const COMMON_ACTION_SPECS=Object.freeze({
   }
 });
 function allowed(actor,movement=false){
-  const conditions=conditionModifiers(conditionSet(actor.statuses,{...actor.system.vitality,dead:actor.system.vitalityState?.dead}),{});
+  const conditions=conditionModifiers(conditionSet(masteryStatuses(actor),{...actor.system.vitality,dead:actor.system.vitalityState?.dead}),{});
   if(actor.type==='ship')throw new Error('Use as ações de embarcação para este documento.');
   return conditions;
 }
@@ -72,11 +74,13 @@ export async function performCommonAction(actor,{action,useBonus=false,useBlessi
     const context=combatContext(game.combat,actor);
     let activation=action==='release'?'reaction':'action';
     if(useBonus)activation='bonus';
+    if(activation==='reaction')assertMasteryActivity({actor,system:{resolution:{}}},{activation:'reaction',powerCost:0});
     checkTechniqueAction(actor,context,activation,'common');
     const blessing=useBlessing?blessingBudget(actor,{activation},{type:'common'},context):null;
     const credit=useDiableCredit?blacklegCredit(actor):null;
-    const comfort=activation==='action'&&!useBlessing&&!useDiableCredit&&comfortCredit(actor,context,action);
-    const plan=activationPlan(actor.system.combat.state,{context,category:'common',activation:useBlessing||useDiableCredit?'other':activation});
+    const braveryCredit=activation==='action'&&!useBlessing&&!useDiableCredit&&masteryEffect(actor,'bravery-action')?.flags?.['oprpg-native']?.mastery?.action==='action'?masteryEffect(actor,'bravery-action'):null;
+    const comfort=!braveryCredit&&activation==='action'&&!useBlessing&&!useDiableCredit&&comfortCredit(actor,context,action);
+    const plan=activationPlan(actor.system.combat.state,{context,category:'common',activation:useBlessing||useDiableCredit||braveryCredit?'other':activation});
     if(comfort)plan.state.actionUsed=actor.system.combat.state.ownEpoch===context.ownEpoch&&actor.system.combat.state.actionUsed;
     plan.state=underwaterBudget(actor.system,plan.state,{context,kind:activation});
     if(action==='dash')plan.state.dashes=(plan.state.dashes??0)+1;
@@ -87,6 +91,7 @@ export async function performCommonAction(actor,{action,useBonus=false,useBlessi
     if(credit)leg.diableCredit={...credit,used:true};
     const sword=swordsmanLevel(actor.system)?{...swordsmanState(actor),worldPreparation:null}:null;
     await actor.update({'system.combat.state':plan.state,...(comfort?{'flags.oprpg-native.comfortEpoch':context.ownEpoch}:{}),...(leg?{'flags.oprpg-native.blackleg':leg}:{}),...(sword?{'flags.oprpg-native.swordsman':sword}:{}),...(blessing?{'flags.oprpg-native.karate':blessing}:{})});
+    if(braveryCredit)await braveryCredit.delete();
     await endWatch(actor);
     const activationLabel=comfort?'Ação adicional de Conforto':activation==='bonus'?'Ação Bônus':activation==='reaction'?'Reação':'Ação Comum';
     const spec=COMMON_ACTION_SPECS[action]??{summary:'Ação registrada.',details:''};
@@ -120,7 +125,8 @@ export function correctCombatCounters(actor,{values,reason}={}){
 export function trackMovement(actor,options){
   return actorCommand(actor,async()=>{
     if(options.amount>0)checkTechniqueAction(actor,combatContext(game.combat,actor),'move');
-    const plan=movementCounterPlan(actor.system.combat.state,{...options,context:combatContext(game.combat,actor),speeds:movementSpeeds(actor.system,[...actor.items],actor.statuses)});
+    const labaredaCap=masteryEffect(actor,'corpo-forjado-labareda')?masteryParameter(actor,'corpo-forjado-labareda','movement',6):null;
+    const plan=movementCounterPlan(actor.system.combat.state,{...options,context:combatContext(game.combat,actor),speeds:movementSpeeds(actor.system,[...actor.items],actor.statuses),cap:labaredaCap});
     await actor.update({'system.combat.state':plan.state});
     if(options.amount>0)await rangedMovement(actor);
     return plan;
@@ -129,16 +135,17 @@ export function trackMovement(actor,options){
 
 export function recordMovement(actor,options){
   return actorCommand(actor,async()=>{
-    allowed(actor,true);const statuses=conditionSet(actor.statuses,{...actor.system.vitality,dead:actor.system.vitalityState?.dead});
+    allowed(actor,true);const statuses=conditionSet(masteryStatuses(actor),{...actor.system.vitality,dead:actor.system.vitalityState?.dead});
     if(['paralyzed','unconscious','stunned'].some(status=>statuses.has(status)))throw new Error('A condição impede se mover.');
     if(options.stand&&!statuses.has('prone'))throw new Error('A criatura não está caída.');
     if(statuses.has('weakened')&&options.mode==='swimming')throw new Error('Enfraquecido impede nadar.');
     if(statuses.has('prone')&&!options.stand&&options.mode!=='distance')throw new Error('Enquanto estiver caído, rasteje ou levante antes de mudar o modo.');
     const rules=activeItemRules(actor.system,[...actor.items]);
     checkTechniqueAction(actor,combatContext(game.combat,actor),'move');
-    const plan=movementPlan(actor.system.combat.state,{...options,context:combatContext(game.combat,actor),speeds:movementSpeeds(actor.system,[...actor.items],actor.statuses),prone:statuses.has('prone'),shaken:statuses.has('shaken'),ignoreDifficult:blacklegLevel(actor.system)>=2||swordsmanAura(actor,'cavalo')||swordsmanPosture(actor,'rokutoryu')||statuses.has('empowered')||rules.some(rule=>rule.kind==='ignoreDifficultTerrain')});
+    const labaredaCap=masteryEffect(actor,'corpo-forjado-labareda')?masteryParameter(actor,'corpo-forjado-labareda','movement',6):null;
+    const plan=movementPlan(actor.system.combat.state,{...options,context:combatContext(game.combat,actor),speeds:movementSpeeds(actor.system,[...actor.items],actor.statuses),prone:statuses.has('prone'),shaken:statuses.has('shaken'),ignoreDifficult:blacklegLevel(actor.system)>=2||swordsmanAura(actor,'cavalo')||swordsmanPosture(actor,'rokutoryu')||statuses.has('empowered')||rules.some(rule=>rule.kind==='ignoreDifficultTerrain'),cap:labaredaCap});
     if(!options.stand)plan.state=underwaterBudget(actor.system,plan.state,{context:combatContext(game.combat,actor),kind:'swim'});
-    if(!options.stand&&options.distance>0){await bleedingBeforeMovement(actor);if(conditionSet(actor.statuses,{...actor.system.vitality,dead:actor.system.vitalityState?.dead}).has('unconscious'))throw new Error('O sangramento impediu o deslocamento.');}
+    if(!options.stand&&options.distance>0){await bleedingBeforeMovement(actor);if(conditionSet(masteryStatuses(actor),{...actor.system.vitality,dead:actor.system.vitalityState?.dead}).has('unconscious'))throw new Error('O sangramento impediu o deslocamento.');}
     const grabs=karateGrabs(actor),leg=blacklegLevel(actor.system)?blacklegState(actor):null,context=combatContext(game.combat,actor);
     if(!options.stand&&options.distance>0)await rangedMovement(actor);
     if(leg&&!options.stand&&options.distance>0){const epoch=context?.globalEpoch??`time:${game.time.worldTime}`;if(leg.movement?.epoch!==epoch)leg.movement={epoch,distance:0};leg.movement.distance+=options.distance;}

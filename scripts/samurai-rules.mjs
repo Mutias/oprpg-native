@@ -147,7 +147,7 @@ export function samuraiActivity(item,activity,resolution){
       notes.push('Punição · Shogun (-5 acerto, +10 dano)');
     }
     if(level>=7&&(concentration||sunacchi)&&item.type==='technique'&&activity.activation==='powerful'){
-      const grade=Math.max(0,Math.trunc(Number(item.system?.grade)||1));
+      const grade=Math.max(0,Math.trunc(Number(resolution.variantGrade??item.system?.grade)||1));
       const reduction=Math.floor(grade/2);
       if(reduction>0&&Number(activity.powerCost)>0){
         activity={...activity,powerCost:Math.max(0,Number(activity.powerCost)-reduction)};

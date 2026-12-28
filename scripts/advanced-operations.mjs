@@ -4,6 +4,8 @@ import {ATTRIBUTES} from './rules.mjs';
 import {hasIndividuality} from './individuality-rules.mjs';
 import {basicCommonDamage,basicMeleeRound,basicActivity,basicCriticalAllowed} from './basic-rules.mjs';
 import {expandedMasteryActivity,masteryStatuses} from './mastery-expanded-rules.mjs';
+import {expandedMasteryAfterUseInside,masteryDistance} from './mastery-expanded-runtime.mjs';
+import {assertMasteryActivity,masteryEffect,masteryParameter,masteryState,masteryTrait} from './mastery-rules.mjs';
 import {fruitPointActive} from './fruit-rules.mjs';
 import {hakiState,hakiEnabled,hakiParameter,hakiRank} from './haki-rules.mjs';
 import {blacklegKick,blacklegEffect} from './blackleg-rules.mjs';
@@ -35,11 +37,27 @@ export async function unarmedAttack(actor,{advantage=false,disadvantage=false,ra
  const authorized=consumeSheetRollToken(sheetToken);
  return actorCommand(actor,async()=>{
   const meleeRound=basicMeleeRound(actor);if(meleeRound&&actor.getFlag('oprpg-native','basicMeleeRound')===meleeRound)throw new Error('Mira Treinada permite somente um ataque comum corpo a corpo por rodada.');
+  const unarmedSource={actor,type:'weapon',flags:{},system:{identifier:'unarmed',tags:['unarmed'],weapon:{properties:[]},resolution:{kind:'attack'}}};
+  assertMasteryActivity(unarmedSource,{activation:'action',powerCost:0},{kind:'attack'});
   const conditions=conditionModifiers(conditionSet(masteryStatuses(actor),{...actor.system.vitality,dead:actor.system.vitalityState?.dead}),{kind:'attack',category:'weapon'});
   const context=combatContext(game.combat,actor),blessing=useBlessing?blessingBudget(actor,{activation:'action'},{type:'weapon'},context):null,plan=activationPlan(actor.system.combat.state,{context,category:'weapon',activation:useBlessing?'other':'action',attacksPerAction:actor.system.combat.attacksPerAction});
   plan.state=underwaterBudget(actor.system,plan.state,{context,kind:'action'});
+  let masteryRuntimeState=null;
+  const ensureMasteryState=()=>masteryRuntimeState??(masteryRuntimeState=masteryState(actor));
+  if(masteryEffect(actor,'corpo-forjado-labareda')&&context?.isOwnTurn){
+    const st=ensureMasteryState(),maxAtk=Math.max(1,masteryParameter(actor,'corpo-forjado-labareda','attacks',1));
+    const used=st.labaredaAttackEpoch===context.ownEpoch?(st.labaredaAttacks??0):0;
+    if(used>=maxAtk)throw new Error('Corpo Forjado: Labareda limita a '+maxAtk+' jogada(s) de ataque comum por turno.');
+    st.labaredaAttackEpoch=context.ownEpoch;st.labaredaAttacks=used+1;plan.state.attacksRemaining=0;
+  }
+  if(masteryEffect(actor,'corpo-forjado-ignicao')&&context?.isOwnTurn){
+    const st=ensureMasteryState();
+    if(st.ignitionAdvantageEpoch!==context.ownEpoch){advantage=true;st.ignitionAdvantageEpoch=context.ownEpoch;}
+    if(!useBlessing&&st.ignitionAttackEpoch!==context.ownEpoch){st.ignitionAttackEpoch=context.ownEpoch;plan.state.attacksRemaining=(plan.state.attacksRemaining??0)+masteryParameter(actor,'corpo-forjado-ignicao','attacks',1);}
+  }
   const numbers=actorNumbers(actor.system,actor.type),modifier=numbers.attributes.strength.modifier;
   const selectedTargets=[...(game.user?.targets??[])];if(selectedTargets.length===1&&karateEffect(selectedTargets[0].actor,'soshark')?.flags?.['oprpg-native']?.karate.sourceUUID===actor.uuid)advantage=true;
+  if(selectedTargets.length===1&&masteryTrait(selectedTargets[0].actor,'jigoku-dohyo')){const dist=masteryDistance(actor,selectedTargets[0].actor);if(dist!==null&&dist<=masteryParameter(selectedTargets[0].actor,'jigoku-dohyo','range',3))disadvantage=true;}
   advantage||=conditions.advantage;disadvantage||=conditions.disadvantage||Boolean(karateEffect(actor,'counter-disadvantage')||karateEffect(actor,'shizurase'));
   const giant=actor.items.some(item=>item.system.identifier==='guerreiro-nato'&&item.system.training?.state==='learned');
   const boost=racialBoostPlan(actor,{kind:racialBoost,alternative:racialAlternative,context,state:plan.state,resources:actor.system.resources.map(resource=>({...resource}))});
@@ -51,9 +69,10 @@ export async function unarmedAttack(actor,{advantage=false,disadvantage=false,ra
   const damageFormula=`${formula} + ${Math.max(0,modifier,fruitPointActive(actor,'kung-fu')?numbers.attributes.dexterity.modifier:0)}`;
   const umidaiko=karateFeature(actor,'umidaiko',10);
   const operation={epoch:context?.globalEpoch??`time:${game.time.worldTime}`,maximizeDamage:hakiMaximizesCommonDamage(actor,natural,natural===20),requestId:foundry.utils.randomID(),itemUUID:null,activity:{attribute:'strength',proficient:true,damageFormula},resolution:{kind:'attack',damageType:'bludgeoning',ignoreResistanceImmunity:umidaiko,ignoreReductions:umidaiko,bypassTemporaryHP:umidaiko,flatDamageReduction:karateEffect(actor,'shizurase')?10:0,structureMultiplier:karateEffect(actor,'giganteum')?2:1},attack:{natural,total:roll.total},damageFormula,extraDamageComponents:boost.components,unarmed:true};
-  const unarmedSource={actor,type:'weapon',flags:{},system:{identifier:'unarmed',tags:['unarmed'],weapon:{properties:[]}}};const mastery=expandedMasteryActivity(unarmedSource,{...operation.activity,unarmed:true,range:'Corpo a corpo'},operation.resolution);Object.assign(operation,mastery);operation.extraDamageComponents.push(...mastery.resolution.masteryComponents);operation.damageFormula=operation.activity.damageFormula;const haki=hakiActivity(unarmedSource,operation.activity,operation.resolution);Object.assign(operation,haki);operation.extraDamageComponents.push(...hakiDamageComponents(unarmedSource,operation.activity,operation.resolution));if(royal){operation.attack={...operation.attack,critical:true,automatic:true,hit:true};delete hakiRuntime.royalReady;}
+  const mastery=expandedMasteryActivity(unarmedSource,{...operation.activity,unarmed:true,range:'Corpo a corpo'},operation.resolution);Object.assign(operation,mastery);operation.extraDamageComponents.push(...mastery.resolution.masteryComponents);operation.damageFormula=operation.activity.damageFormula;const haki=hakiActivity(unarmedSource,operation.activity,operation.resolution);Object.assign(operation,haki);operation.extraDamageComponents.push(...hakiDamageComponents(unarmedSource,operation.activity,operation.resolution));if(royal){operation.attack={...operation.attack,critical:true,automatic:true,hit:true};delete hakiRuntime.royalReady;}
   const hb=basicActivity(unarmedSource,operation.activity,operation.resolution);Object.assign(operation,{activity:hb.activity,resolution:hb.resolution});operation.extraDamageComponents.push(...hb.components);if(!royal)operation.attack=attackResult({natural,total:roll.total,criticalThreshold:operation.resolution.criticalThreshold??20});const victim=selectedTargets.length===1?selectedTargets[0].actor:null;if(victim){operation.targetActorUUID=victim.uuid;if(!royal)operation.attack=attackResult({natural,total:roll.total,targetCR:victim.system.defense.rating,criticalThreshold:operation.resolution.criticalThreshold??20});}if(operation.attack.critical&&!basicCriticalAllowed(actor,victim))operation.attack.critical=false;
-  await actor.update({... (meleeRound?{'flags.oprpg-native.basicMeleeRound':meleeRound}:{}),... (blessing?{'flags.oprpg-native.karate':blessing}:{}),...(royal?{'flags.oprpg-native.hakiState':hakiRuntime}:{}),'system.combat.state':plan.state,'system.resources':boost.resources,...(boost.round?{'flags.oprpg-native.racialBoostRound':boost.round}:{}),'flags.oprpg-native.lastActivity':operation,'flags.oprpg-native.lastUnarmedActivity':{...operation,baseUnarmedFormula:formula},'system.rest.startedAt':null});
+  await actor.update({... (meleeRound?{'flags.oprpg-native.basicMeleeRound':meleeRound}:{}),... (blessing?{'flags.oprpg-native.karate':blessing}:{}),...(royal?{'flags.oprpg-native.hakiState':hakiRuntime}:{}),...(masteryRuntimeState?{'flags.oprpg-native.masteries':masteryRuntimeState}:{}),'system.combat.state':plan.state,'system.resources':boost.resources,...(boost.round?{'flags.oprpg-native.racialBoostRound':boost.round}:{}),'flags.oprpg-native.lastActivity':operation,'flags.oprpg-native.lastUnarmedActivity':{...operation,baseUnarmedFormula:formula},'system.rest.startedAt':null});
+  await expandedMasteryAfterUseInside(unarmedSource,operation);
   const shizurase=karateEffect(actor,'shizurase');if(shizurase)await actor.deleteEmbeddedDocuments('ActiveEffect',[shizurase.id]);
   const debuff=karateEffect(actor,'counter-disadvantage');if(debuff)await actor.deleteEmbeddedDocuments('ActiveEffect',[debuff.id]);
   const rollData={speaker:ChatMessage.getSpeaker({actor}),flavor:`Ataque desarmado · dano ${damageFormula}. Não ativa expertise de arma.`};

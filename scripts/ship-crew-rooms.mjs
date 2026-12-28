@@ -2,6 +2,17 @@
  * Pure Chapter 13 (Tripulação) & Chapter 14 (Cômodos e Motores) logic for OP-RPG Ships.
  * Deliberately free of Foundry document globals so it runs cleanly in both Foundry VTT and Node tests.
  */
+import { shipRoomProfessionBonus } from './profession-automation.mjs';
+export { shipRoomProfessionBonus };
+
+export function findActorShip(actor, actors = globalThis.game?.actors) {
+  if (!actor?.uuid || !actors) return null;
+  const list = Array.isArray(actors) ? actors : [...actors];
+  return list.find(s => s?.type === 'ship' && (
+    ['captainUUID', 'helmsmanUUID', 'carpenterUUID', 'engineerUUID', 'navigatorUUID'].some(k => s.system?.naval?.[k] === actor.uuid) ||
+    (Array.isArray(s.system?.crew?.roster) && s.system.crew.roster.some(m => m?.actorUuid === actor.uuid))
+  )) ?? null;
+}
 
 export const SHIP_STRUCTURE_LIMITS = Object.freeze({
   small: Object.freeze({
@@ -571,6 +582,20 @@ export function evaluateShipRooms(shipOrSystem) {
     warnings.push('Um navio suporta apenas 1 Gerador de Energia abastecido pelo movimento do mar (p.312).');
   }
 
+  const hasGeradorEnergia = hasActiveRoom('gerador-de-energia');
+  const hasMotherFlame = hasActiveRoom('centelha-de-mother-flame');
+  const dailyBatteryRecharge = hasMotherFlame ? 10 : hasGeradorEnergia ? 3 : 0;
+  const hasBiblioteca = hasActiveRoom('biblioteca');
+  const hasEnfermaria = hasActiveRoom('enfermaria');
+  const hasLaboratorio = hasActiveRoom('laboratorio');
+  const hasSalaFerramentas = hasActiveRoom('sala-de-ferramentas');
+  const activeProfessionRooms = [
+    ...(hasBiblioteca ? ['Biblioteca (+5 SAB · ½ tempo mapas)'] : []),
+    ...(hasEnfermaria ? ['Enfermaria (+5 Médico / CON pacientes)'] : []),
+    ...(hasLaboratorio ? ['Laboratório (+5 SAB ciência/ofício)'] : []),
+    ...(hasSalaFerramentas ? ['Sala de Ferramentas (+5 SAB/DES)'] : [])
+  ];
+
   return {
     sizeKey,
     limits,
@@ -589,6 +614,14 @@ export function evaluateShipRooms(shipOrSystem) {
     hasQuartoVigilancia: hasActiveRoom('quarto-de-vigilancia'),
     hasSalaDasMaquinas: activeRoomSlots('sala-das-maquinas') >= 3,
     salaDasMaquinasSlots: activeRoomSlots('sala-das-maquinas'),
+    hasGeradorEnergia,
+    hasMotherFlame,
+    dailyBatteryRecharge,
+    hasBiblioteca,
+    hasEnfermaria,
+    hasLaboratorio,
+    hasSalaFerramentas,
+    activeProfessionRooms,
     warnings
   };
 }
@@ -670,6 +703,18 @@ export function evaluateShipCrew(shipOrSystem, { resolveActor = null } = {}) {
   const captainActor = resolve(system.naval?.captainUUID)
     ?? members.find(m => m.roles.includes('captain') && m.actor)?.actor
     ?? null;
+  const carpenterActor = resolve(system.naval?.carpenterUUID)
+    ?? members.find(m => hasActorProfession(m.actor, 'carpinteiro'))?.actor
+    ?? null;
+  const engineerActor = resolve(system.naval?.engineerUUID)
+    ?? members.find(m => hasActorProfession(m.actor, 'engenheiro'))?.actor
+    ?? null;
+  const cookActor = members.find(m => hasActorProfession(m.actor, 'cozinheiro'))?.actor
+    ?? members.find(m => m.roles.includes('cook') && m.actor)?.actor
+    ?? null;
+  const botanistActor = members.find(m => hasActorProfession(m.actor, 'botanico'))?.actor ?? null;
+  const doctorActor = members.find(m => hasActorProfession(m.actor, 'medico'))?.actor ?? null;
+  const scientistActor = members.find(m => hasActorProfession(m.actor, 'cientista'))?.actor ?? null;
 
   const hasHelmsmanTimoneiro = hasActorProfession(helmsmanActor, 'timoneiro') || Boolean(system.naval?.helmsmanActive);
   const hasFreeTimeException = members.some(m => m.hasFreeTime);
@@ -913,6 +958,18 @@ export function evaluateShipCrew(shipOrSystem, { resolveActor = null } = {}) {
     captainName: captainActor?.name || '',
     helmsmanName: helmsmanActor?.name || '',
     navigatorName: navigatorActor?.name || '',
+    carpenterName: carpenterActor?.name || '',
+    engineerName: engineerActor?.name || '',
+    cookName: cookActor?.name || '',
+    botanistName: botanistActor?.name || '',
+    doctorName: doctorActor?.name || '',
+    scientistName: scientistActor?.name || '',
+    carpenterActor,
+    engineerActor,
+    cookActor,
+    botanistActor,
+    doctorActor,
+    scientistActor,
     sectors,
     sectorMap: Object.fromEntries(sectors.map(s => [s.id, s])),
     overallStatus,

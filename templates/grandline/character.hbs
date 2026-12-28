@@ -7,14 +7,14 @@
       <div class="tab-body op-body op-gl-tabs op-refsheet-tabs">
         {{> "systems/oprpg-native/templates/grandline/summary.hbs"}}
         {{> "systems/oprpg-native/templates/grandline/features.hbs"}}
-        <section data-op-tab="techniques" class="op-gl-tab-panel" aria-label="Técnicas" {{#unless active.techniques}}hidden{{/unless}}>
+        <section id="gl-panel-{{sheetUid}}-techniques" role="tabpanel" data-op-tab="techniques" class="op-gl-tab-panel" aria-labelledby="gl-tab-{{sheetUid}}-techniques" {{#unless active.techniques}}hidden{{/unless}}>
           {{> "systems/oprpg-native/templates/grandline/techniques.hbs"}}
         </section>
-        <section data-op-tab="inventory" class="op-gl-tab-panel op-gl-inventory-tab" aria-label="Inventário" {{#unless active.inventory}}hidden{{/unless}}>
+        <section id="gl-panel-{{sheetUid}}-inventory" role="tabpanel" data-op-tab="inventory" class="op-gl-tab-panel op-gl-inventory-tab" aria-labelledby="gl-tab-{{sheetUid}}-inventory" {{#unless active.inventory}}hidden{{/unless}}>
           {{#unless isShip}}
           <div class="op-gl-currency-bar">
             <div class="op-gl-currency-field">
-              <span class="op-gl-currency-badge" title="Bellies disponíveis">
+              <span class="op-gl-currency-badge" data-tooltip="Bellies disponíveis">
                 <svg class="op-gl-icon-svg" aria-hidden="true"><use href="systems/oprpg-native/ui/grandline/nautical.svg#belly"/></svg>
                 <span>Dinheiro</span>
               </span>
@@ -33,7 +33,7 @@
           {{/unless}}
           {{> "systems/oprpg-native/templates/grandline/groups.hbs" groups=inventoryGroups}}
         </section>
-        <section data-op-tab="powers" class="op-gl-tab-panel" aria-label="Haki" {{#unless active.powers}}hidden{{/unless}}>
+        <section id="gl-panel-{{sheetUid}}-powers" role="tabpanel" data-op-tab="powers" class="op-gl-tab-panel" aria-labelledby="gl-tab-{{sheetUid}}-powers" {{#unless active.powers}}hidden{{/unless}}>
           <div class="op-inline-haki">{{#with referenceHaki}}{{> "systems/oprpg-native/templates/legacy/haki-tree.hbs"}}{{/with}}</div>
           <details class="op-gl-disclosure op-haki-learned" data-sync="haki-learned">
             <summary>Usar talentos aprendidos e consultar itens</summary>
@@ -59,25 +59,25 @@
             </div>
           </details>
         </section>
-        <section data-op-tab="fruit" class="op-gl-tab-panel" aria-label="Akuma no Mi" {{#unless active.fruit}}hidden{{/unless}}>
+        <section id="gl-panel-{{sheetUid}}-fruit" role="tabpanel" data-op-tab="fruit" class="op-gl-tab-panel" aria-labelledby="gl-tab-{{sheetUid}}-fruit" {{#unless active.fruit}}hidden{{/unless}}>
           {{> "systems/oprpg-native/templates/legacy/fruit.hbs"}}
         </section>
-        <section data-op-tab="personal" class="op-gl-tab-panel" aria-label="Biografia" {{#unless active.personal}}hidden{{/unless}}>
+        <section id="gl-panel-{{sheetUid}}-personal" role="tabpanel" data-op-tab="personal" class="op-gl-tab-panel" aria-labelledby="gl-tab-{{sheetUid}}-personal" {{#unless active.personal}}hidden{{/unless}}>
           {{> "systems/oprpg-native/templates/grandline/biography.hbs"}}
         </section>
-        <section data-op-tab="masteries" class="op-gl-tab-panel" aria-label="Maestrias" {{#unless active.masteries}}hidden{{/unless}}>
+        <section id="gl-panel-{{sheetUid}}-masteries" role="tabpanel" data-op-tab="masteries" class="op-gl-tab-panel" aria-label="Maestrias" {{#unless active.masteries}}hidden{{/unless}}>
           {{> "systems/oprpg-native/templates/legacy/masteries.hbs"}}
         </section>
-        <section data-op-tab="individualities" class="op-gl-tab-panel" aria-label="Singularidades e Defeitos" {{#unless active.individualities}}hidden{{/unless}}>
+        <section id="gl-panel-{{sheetUid}}-individualities" role="tabpanel" data-op-tab="individualities" class="op-gl-tab-panel" aria-label="Singularidades e Defeitos" {{#unless active.individualities}}hidden{{/unless}}>
           {{> "systems/oprpg-native/templates/legacy/individualities.hbs"}}
         </section>
-        <section data-op-tab="training" class="op-gl-tab-panel" aria-label="Treinamentos" {{#unless active.training}}hidden{{/unless}}>
+        <section id="gl-panel-{{sheetUid}}-training" role="tabpanel" data-op-tab="training" class="op-gl-tab-panel" aria-label="Treinamentos" {{#unless active.training}}hidden{{/unless}}>
           {{> "systems/oprpg-native/templates/legacy/training.hbs"}}
         </section>
-        <section data-op-tab="professions" class="op-gl-tab-panel" aria-label="Profissões" {{#unless active.professions}}hidden{{/unless}}>
+        <section id="gl-panel-{{sheetUid}}-professions" role="tabpanel" data-op-tab="professions" class="op-gl-tab-panel" aria-label="Profissões" {{#unless active.professions}}hidden{{/unless}}>
           {{> "systems/oprpg-native/templates/legacy/professions.hbs"}}
         </section>
-        <section data-op-tab="effects" class="op-gl-tab-panel" aria-label="Efeitos" {{#unless active.effects}}hidden{{/unless}}>
+        <section id="gl-panel-{{sheetUid}}-effects" role="tabpanel" data-op-tab="effects" class="op-gl-tab-panel" aria-label="Efeitos" {{#unless active.effects}}hidden{{/unless}}>
           <nav class="op-gl-subnav" aria-label="Voltar à seção principal">
             <button type="button" class="op-gl-btn" data-action="selectTab" data-tab="features"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar para Características</button>
           </nav>
@@ -149,7 +149,7 @@
           </div>
         </section>
         {{#if showAssistant}}
-        <section data-op-tab="creation" class="op-gl-tab-panel" aria-label="Criação" {{#unless active.creation}}hidden{{/unless}}>
+        <section id="gl-panel-{{sheetUid}}-creation" role="tabpanel" data-op-tab="creation" class="op-gl-tab-panel" aria-label="Criação" {{#unless active.creation}}hidden{{/unless}}>
           <nav class="op-gl-subnav" aria-label="Voltar à seção principal">
             <button type="button" class="op-gl-btn" data-action="selectTab" data-tab="features"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar para Características</button>
           </nav>

@@ -101,7 +101,7 @@
   {{#each attributes}}
   <article class="op-imp-card" data-attribute="{{id}}">
     <div class="op-imp-left">
-      <button type="button" data-action="rollAttribute" data-attribute="{{id}}" aria-label="Teste de {{label}}: {{signedModifier}}" title="Rolar teste de {{label}}" class="unbutton op-imp-test-btn">
+      <button type="button" data-action="rollAttribute" data-attribute="{{id}}" aria-label="Teste de {{label}}: {{signedModifier}}" data-tooltip="Rolar teste de {{label}}" class="unbutton op-imp-test-btn">
         <span class="op-imp-head">
           <svg class="op-imp-ico" viewBox="0 0 28 28" aria-hidden="true"><use href="#op-imp-attr-{{id}}-{{@root.sheetUid}}"/></svg>
           <span>{{abbreviation}}</span>
@@ -111,14 +111,14 @@
       {{#if @root.editable}}
       <label class="op-imp-edit">
         <span class="sr-only">{{label}} base sem benefícios</span>
-        <input type="number" min="1" name="system.attributes.{{id}}.base" value="{{baseInput}}" autocomplete="off" title="Valor base sem benefícios">
+        <input type="number" min="1" name="system.attributes.{{id}}.base" value="{{baseInput}}" autocomplete="off" data-tooltip="Valor base sem benefícios">
       </label>
       {{else}}
-      <span class="op-imp-score" title="{{label}}: {{base}}">{{base}}</span>
+      <span class="op-imp-score" data-tooltip="{{label}}: {{base}}">{{base}}</span>
       {{/if}}
     </div>
     <div class="op-imp-right {{#if isSaveProficient}}is-prof{{/if}}">
-      <button type="button" class="unbutton op-imp-save-btn" data-action="rollAttribute" data-attribute="{{id}}" data-save="true" aria-label="Salvaguarda de {{label}}: {{signedSaveTotal}}" title="Rolar salvaguarda de {{label}}{{#if isSaveProficient}} (Proficiente){{/if}}">
+      <button type="button" class="unbutton op-imp-save-btn" data-action="rollAttribute" data-attribute="{{id}}" data-save="true" aria-label="Salvaguarda de {{label}}: {{signedSaveTotal}}" data-tooltip="Rolar salvaguarda de {{label}}{{#if isSaveProficient}} (Proficiente){{/if}}">
         <svg class="op-imp-shield-art" viewBox="0 0 80 88" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><use href="#op-imp-shield-{{#if isSaveProficient}}prof{{else}}std{{/if}}-{{@root.sheetUid}}"/></svg>
         <span class="op-imp-sheen" aria-hidden="true"></span>
         <span class="op-imp-save-text">
@@ -127,7 +127,7 @@
         </span>
       </button>
       {{#if @root.editable}}
-      <label class="op-imp-save-prof" title="{{#if grantedProficiency}}Proficiência concedida pela origem{{else}}Proficiência em salvaguarda de {{label}}{{/if}}">
+      <label class="op-imp-save-prof" data-tooltip="{{#if grantedProficiency}}Proficiência concedida pela origem{{else}}Proficiência em salvaguarda de {{label}}{{/if}}">
         {{#if grantedProficiency}}
         <input type="checkbox" checked disabled data-derived="true" aria-label="Proficiência em salvaguarda de {{label}} concedida pela origem">
         {{else}}

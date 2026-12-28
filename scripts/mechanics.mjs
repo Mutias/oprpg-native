@@ -1,5 +1,5 @@
 import {basicRetreatEligible} from './basic-rules.mjs';
-import {masteryStatuses} from './mastery-expanded-rules.mjs';
+import {masteryStatuses,masteryPrepared} from './mastery-expanded-rules.mjs';
 import {masteryDiscount,masteryParameter,masteryEffect} from './mastery-rules.mjs';
 import {rokushikiLevel,rokushikiEffect} from './rokushiki-rules.mjs';
 import {classParameter} from './class-effects.mjs';
@@ -34,7 +34,8 @@ export function activityCost(item,activity,system,items=[]){
   const masteryReduction=masteryDiscount(system.parent);
   const reduction=masteryReduction+discounts.reduce((sum,rule)=>sum+Math.max(0,rule.value),0)+karateDiscount(item,system,activity)+swordsmanDiscount(item,activity,system)+(activity.rokushikiReduction??0)+fruitDiscount(item,activity,system);
   // Different identical multipliers do not multiply one another; the most favorable source applies.
-  const factor=Math.min(basicRetreatEligible(system,item,activity)?.5:1,...rules.filter(rule=>rule.kind==='powerMultiplier').map(rule=>Math.max(0,rule.value)));
+  const coreDestroy=item.type==='technique'&&masteryPrepared(system.parent,'destruicao-de-nucleo')?masteryParameter(system.parent,'destruicao-de-nucleo','cost',.5):1;
+  const factor=Math.min(basicRetreatEligible(system,item,activity)?.5:1,coreDestroy,...rules.filter(rule=>rule.kind==='powerMultiplier').map(rule=>Math.max(0,rule.value)));
   const apogee=swordsmanApogee(item,activity,system,base-creationDiscount-limitedDiscount);
   const minimum=apogee.zero||base===0?0:Math.max(['technique','auxiliary'].includes(item.type)?1:0,masteryReduction>0?masteryParameter(system.parent,'energia-impetuosa','minimum',1):0);
   const free=['technique','auxiliary'].includes(item.type)&&activity.costFamily==='fruit'&&/instant/i.test(activity.duration)&&fruitEffect(system.parent,'free-technique')||activity.costFamily==='fruit'&&item.type==='technique'&&item.system.grade===1&&fruitEffect(system.parent,'prepared-technique');
@@ -51,7 +52,8 @@ export function movementSpeeds(system,items=[],statuses=[]){
   const raw=zoanProfile(system.fruit,system.movement,system.parent).speeds;
   const rules=activeItemRules(system,items);
   const weakened=new Set(statuses??[]).has('weakened');
-  const result={};
+  const furiaFree=Boolean(masteryEffect(system.parent,'furia')&&!weakened&&!new Set(statuses??[]).has('unconscious'));
+  const result={},prePenalty={};
   for(const mode of ['distance','swimming','climbing','flying']){
     let speed=raw[mode]??0;if(mode==='distance')speed=Math.max(speed,classParameter(system.parent,'black-leg','godspeed','movement',blacklegMovement(blacklegLevel(system))));
     const applicable=weakened?[]:rules;
@@ -61,11 +63,12 @@ export function movementSpeeds(system,items=[],statuses=[]){
     const expertise=system.parent?.getFlag?.('oprpg-native','expertise');if(expertise?.kind==='movement')speed+=6;
     if(mode==='distance'&&swordsmanAura(system.parent,'cavalo'))speed=Math.max(speed,15);
     if(mode==='distance')speed+=swordsmanEffect(system.parent,'sonson')?.flags['oprpg-native'].swordsman.meters??0;
+    prePenalty[mode]=Math.max(0,speed);
     result[mode]=movementFromConditions(Math.max(0,speed-1.5*(mode==='distance'&&swordsmanAura(system.parent,'cavalo')?0:swordsmanExhaustion(system))),conditionSet(masteryStatuses(system.parent,statuses),{...system.vitality,dead:system.vitalityState?.dead}));
-    if(expertise?.kind==='slowHalf')result[mode]/=2;
+    if(expertise?.kind==='slowHalf'||(!furiaFree&&masteryEffect(system.parent,'premeditated-half-move')))result[mode]/=2;
     if(guerrilheiroState(system.parent).safeStep&&activeAptitude(system.parent).includes('seguro'))result[mode]/=2;
     const sulong=system.parent?.getFlag?.('oprpg-native','lifecycle')?.sulong;if(sulong&&mode==='distance')result[mode]*=2;if(sulong&&mode==='flying')result[mode]=Math.max(result[mode],result.distance/2);
-    if(mode==='distance'&&masteryEffect(system.parent,'corpo-forjado-labareda'))result[mode]=Math.min(result[mode],masteryParameter(system.parent,'corpo-forjado-labareda','movement',6));
+    if(sulong)prePenalty[mode]=Math.max(prePenalty[mode],result[mode]);
     if(weakened&&mode==='swimming')result[mode]=0;
     if(weakened&&!system.environment?.submerged){
       if(hasLearnedTraining(system.parent,'resistencia-a-kairoseki-superior'))result[mode]=Math.max(0,result[mode]*2);
@@ -110,28 +113,33 @@ export function movementSpeeds(system,items=[],statuses=[]){
    if(effects.some(e=>e.movementImmune))result.distance=Math.max(result.distance,(raw.distance??0)+bonus);
    if(effects.some(e=>e.noMove||e.noMovement))for(const mode of Object.keys(result))result[mode]=0;
   }
+  if(furiaFree)for(const mode of Object.keys(result))result[mode]=Math.max(result[mode],prePenalty[mode]??0);
+  if(masteryEffect(system.parent,'corpo-forjado-labareda')){
+   const cap=masteryParameter(system.parent,'corpo-forjado-labareda','movement',6);
+   for(const mode of Object.keys(result))result[mode]=Math.min(result[mode],cap);
+  }
   return result;
 }
 
-export function movementCounter(state,{context,speeds,mode='distance'}={}){
+export function movementCounter(state,{context,speeds,mode='distance',cap=null}={}){
   if(!Object.hasOwn(speeds,mode))throw new Error('Modo de deslocamento inválido.');
   const current=state.ownEpoch===(context?.ownEpoch??null);
   const speed=['swimming','climbing'].includes(mode)&&speeds[mode]===0?speeds.distance:speeds[mode];
   const spent=current?state.movementSpent??0:0,dashes=current?state.dashes??0:0;
-  const maximum=speed*(1+dashes);
+  const rawMax=speed*(1+dashes),maximum=Number.isFinite(cap)&&cap!==null?Math.min(rawMax,cap):rawMax;
   return {speed,spent,dashes,maximum,remaining:Math.max(0,maximum-spent),exceeded:spent>maximum};
 }
 
-export function movementCounterPlan(state,{context,speeds,mode='distance',amount=0,replace=false,dashes=null}={}){
+export function movementCounterPlan(state,{context,speeds,mode='distance',amount=0,replace=false,dashes=null,cap=null}={}){
   if(!Number.isFinite(amount)||amount<0)throw new Error('Gasto de deslocamento inválido.');
   const next={...state};
   if(next.ownEpoch!==(context?.ownEpoch??null))Object.assign(next,{ownEpoch:context?.ownEpoch??null,actionUsed:false,powerfulUsed:false,bonusUsed:false,reactionUsed:false,attacksRemaining:0,specialAttacks:0,movementSpent:0,dashes:0,dodging:false,readyTrigger:''});
   if(dashes!==null){if(!Number.isInteger(dashes)||dashes<0)throw new Error('Quantidade de Disparadas inválida.');next.dashes=dashes;}
   next.movementSpent=replace?amount:(next.movementSpent??0)+amount;
-  return {state:next,...movementCounter(next,{context,speeds,mode})};
+  return {state:next,...movementCounter(next,{context,speeds,mode,cap})};
 }
 
-export function movementPlan(state,{context,speeds,mode='distance',distance=0,difficult=false,ignoreDifficult=false,prone=false,stand=false,shaken=false}){
+export function movementPlan(state,{context,speeds,mode='distance',distance=0,difficult=false,ignoreDifficult=false,prone=false,stand=false,shaken=false,cap=null}){
   if(!Object.hasOwn(speeds,mode)||!Number.isFinite(distance)||distance<0)throw new Error('Deslocamento inválido.');
   const next={...state};
   if(stand&&speeds.distance<=0)throw new Error('Sem deslocamento para se levantar.');
@@ -140,9 +148,10 @@ export function movementPlan(state,{context,speeds,mode='distance',distance=0,di
   const speed=fallback?speeds.distance:speeds[mode];
   const extra=(difficult&&!ignoreDifficult?1:0)+(prone&&!stand?1:0)+(fallback&&!stand?1:0)+(shaken&&!stand?1:0);
   const cost=stand?speeds.distance/2:distance*(1+extra);
-  if(speed<=0||cost+(next.movementSpent??0)>speed*(1+(next.dashes??0))+1e-8)throw new Error('Deslocamento insuficiente.');
+  const rawMax=speed*(1+(next.dashes??0)),maximum=Number.isFinite(cap)&&cap!==null?Math.min(rawMax,cap):rawMax;
+  if(speed<=0||cost+(next.movementSpent??0)>maximum+1e-8)throw new Error('Deslocamento insuficiente.');
   next.movementSpent=(next.movementSpent??0)+cost;
-  return {state:next,cost,remaining:Math.max(0,speed*(1+(next.dashes??0))-next.movementSpent)};
+  return {state:next,cost,remaining:Math.max(0,maximum-next.movementSpent)};
 }
 
 export function expertiseEligible({category,natural,proficient,resolutionKind='attack'}){

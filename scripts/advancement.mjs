@@ -255,15 +255,18 @@ export function genialidadePlan(options={}){
  const grade=rawGrade===undefined||rawGrade===null||rawGrade===''?1:Number(rawGrade);
  if(!Number.isInteger(grade)||grade<1||grade>maxGrade)throw new Error(kind==='point'?'Escolha um Point entre o 1º e o 5º nível.':'Escolha uma Técnica entre o 1º e o 7º Grau.');
  const family=kind==='point'?'fruit':(options?.genialidadeFamily==='fruit'?'fruit':'combat');
- return {kind,grade,family,...GENIALIDADE_TABLE[grade]};
+ const fruitOrigin=family==='fruit'&&(options?.genialidadeFruitId||options?.genialidadeFruitName||options?.genialidadeFruitCategory)
+  ?{originFruitId:String(options.genialidadeFruitId||''),originFruitName:String(options.genialidadeFruitName||''),category:String(options.genialidadeFruitCategory||'')}
+  :{};
+ return {kind,grade,family,...GENIALIDADE_TABLE[grade],...fruitOrigin};
 }
-export function trainingQuote(system,training,learned=[],{creation=false,tutor=false,partner=false,genialidadeKind,genialidadeGrade,genialidadeFamily}={}) {
+export function trainingQuote(system,training,learned=[],{creation=false,tutor=false,partner=false,genialidadeKind,genialidadeGrade,genialidadeFamily,genialidadeFruitId,genialidadeFruitName,genialidadeFruitCategory}={}) {
  const data=training.system.training; if(!data)throw new Error('Treinamento sem configuração de aprendizado.');
  if(!repeatableTraining(training)&&learned.some(item=>item.system.identifier===training.system.identifier&&['learned','inProgress'].includes(item.system.training?.state)))throw new Error('Treinamento já aprendido ou em andamento.');
  const lineage=system.identity?.species?.identifier||identifier(system.identity?.species?.name||'');
  const ancestors=system.identity?.species?.ancestries??[];
  if(data.species?.length&&!data.species.includes(lineage)&&!data.species.some(id=>ancestors.includes(id)))throw new Error('Este treinamento exige a espécie indicada ou um mestiço dela.');
- const genialidade=training.system.identifier==='genialidade-inusitada'?genialidadePlan({genialidadeKind,genialidadeGrade,genialidadeFamily}):null;
+ const genialidade=training.system.identifier==='genialidade-inusitada'?genialidadePlan({genialidadeKind,genialidadeGrade,genialidadeFamily,genialidadeFruitId,genialidadeFruitName,genialidadeFruitCategory}):null;
  let cost=genialidade?genialidade.cost:data.cost,days=genialidade?genialidade.days:data.days,ignoreRequirements=false,tutorRequired=data.tutorRequired;const sources=[];
  for(const item of learned.filter(item=>item.system.training?.state==='learned'))for(const rule of item.system.training.modifiers??[]) {
   if(rule.target!==training.system.identifier)continue;

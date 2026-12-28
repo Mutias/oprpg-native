@@ -9,11 +9,11 @@ const GL_TEMPLATE_BASE='systems/oprpg-native/templates/grandline';
 const GL_PRIMARY_TABS=new Set(['details','features','techniques','powers','inventory']);
 
 function glSkillProf(skill){
-  if(!skill?.proficient)return skill?.halfProficient?{profIcon:'prof_1.png',profLabel:'Meia proficiência (Versatilidade Humana)'}:{profIcon:'prof_0.png',profLabel:'Sem proficiência'};
+  if(!skill?.proficient)return skill?.halfProficient?{profIcon:'prof_1.webp',profLabel:'Meia proficiência (Versatilidade Humana)'}:{profIcon:'prof_0.webp',profLabel:'Sem proficiência'};
   const mult=Number(skill.effectiveMultiplier??skill.multiplier??1);
-  if(mult<=0.5)return {profIcon:'prof_1.png',profLabel:'Meia proficiência'};
-  if(mult>=1.5)return {profIcon:'prof_3.png',profLabel:'Especialização'};
-  return {profIcon:'prof_2.png',profLabel:'Proficiente'};
+  if(mult<=0.5)return {profIcon:'prof_1.webp',profLabel:'Meia proficiência'};
+  if(mult>=1.5)return {profIcon:'prof_3.webp',profLabel:'Especialização'};
+  return {profIcon:'prof_2.webp',profLabel:'Proficiente'};
 }
 
 export class GrandLineActorSheet extends OPRPGActorSheet {
@@ -48,7 +48,6 @@ export class GrandLineActorSheet extends OPRPGActorSheet {
         `${GL_TEMPLATE_BASE}/summary.hbs`,
         `${GL_TEMPLATE_BASE}/features.hbs`,
         `${GL_TEMPLATE_BASE}/cards.hbs`,
-        `${GL_TEMPLATE_BASE}/equipment.hbs`,
         `${GL_TEMPLATE_BASE}/techniques.hbs`,
         `${GL_TEMPLATE_BASE}/groups.hbs`,
         `${GL_TEMPLATE_BASE}/biography.hbs`,
@@ -105,6 +104,10 @@ export class GrandLineActorSheet extends OPRPGActorSheet {
     for(const details of priorElement.querySelectorAll('details[data-sync]')){
       state.glDetails[details.dataset.sync]=details.open;
     }
+    state.glDisclosures=state.glDisclosures??{};
+    for(const btn of priorElement.querySelectorAll('[data-gl-toggle]')){
+      state.glDisclosures[btn.dataset.glToggle]=btn.getAttribute('aria-expanded')==='true';
+    }
     for(const list of priorElement.querySelectorAll('[data-feature-scroll]')){
       state.scrollPositions.push([`[data-feature-scroll="${CSS.escape(list.dataset.featureScroll)}"]`,list.scrollTop,list.scrollLeft]);
     }
@@ -114,6 +117,15 @@ export class GrandLineActorSheet extends OPRPGActorSheet {
     for(const details of newElement.querySelectorAll('details[data-sync]')){
       const open=state.glDetails?.[details.dataset.sync]??state.details?.[details.dataset.sync];
       if(open!==undefined)details.open=open;
+    }
+    for(const btn of newElement.querySelectorAll('[data-gl-toggle]')){
+      const open=state.glDisclosures?.[btn.dataset.glToggle];
+      if(open===undefined)continue;
+      btn.setAttribute('aria-expanded',String(open));
+      const disc=btn.closest('[data-gl-disclosure]');
+      disc?.classList.toggle('is-open',open);
+      const panel=disc?.querySelector(':scope > [data-gl-panel]');
+      if(panel)panel.hidden=!open;
     }
     super._syncPartState(partId,newElement,priorElement,state);
     if(this._resetTabScroll){
@@ -151,24 +163,90 @@ export class GrandLineActorSheet extends OPRPGActorSheet {
     this._glController=new AbortController();
     const signal=this._glController.signal;
 
-    // Prevent clicks/keys inside summary action controls from toggling parent disclosures.
-    for(const box of this.element.querySelectorAll('[data-gl-stop-toggle]')){
-      box.addEventListener('click',event=>event.stopPropagation(),{signal});
-      box.addEventListener('keydown',event=>{
-        if(['Enter',' '].includes(event.key))event.stopPropagation();
-      },{signal});
+    // Toggle WAI-ARIA card disclosures without nesting interactive controls inside <summary>.
+    this.element.addEventListener('click',event=>{
+      const toggle=event.target?.closest?.('[data-gl-toggle]');
+      if(!toggle)return;
+      const open=toggle.getAttribute('aria-expanded')!=='true';
+      toggle.setAttribute('aria-expanded',String(open));
+      const disc=toggle.closest('[data-gl-disclosure]');
+      disc?.classList.toggle('is-open',open);
+      const panel=disc?.querySelector(':scope > [data-gl-panel]');
+      if(panel)panel.hidden=!open;
+    },{signal});
+
+    // Roving keyboard navigation (ArrowLeft/ArrowRight/Home/End) for WAI-ARIA tablists.
+    this.element.addEventListener('keydown',event=>{
+      if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
+      const current=event.target?.closest?.('[role="tab"]');
+      const tablist=current?.closest?.('[role="tablist"]');
+      if(!current||!tablist)return;
+      const tabs=[...tablist.querySelectorAll('[role="tab"]:not(:disabled)')].filter(tab=>tab.offsetParent!==null);
+      if(tabs.length<2)return;
+      const idx=tabs.indexOf(current);
+      if(idx<0)return;
+      let nextIdx=idx;
+      if(event.key==='ArrowRight')nextIdx=(idx+1)%tabs.length;
+      else if(event.key==='ArrowLeft')nextIdx=(idx-1+tabs.length)%tabs.length;
+      else if(event.key==='Home')nextIdx=0;
+      else if(event.key==='End')nextIdx=tabs.length-1;
+      event.preventDefault();
+      event.stopPropagation();
+      for(const tab of tabs)tab.setAttribute('tabindex',tab===tabs[nextIdx]?'0':'-1');
+      tabs[nextIdx].focus();
+    },{signal});
+
+    const resetPopoverStyle=panel=>{
+      if(!panel)return;
+      panel.style.position='';
+      panel.style.zIndex='';
+      panel.style.left='';
+      panel.style.top='';
+      panel.style.right='';
+      panel.style.bottom='';
+    };
+    const positionPopover=details=>{
+      const panel=details.querySelector('.op-gl-combat-menu,.op-gl-add-popover');
+      if(!panel)return;
+      if(!details.open){resetPopoverStyle(panel);return;}
+      const summary=details.querySelector('summary');
+      if(!summary)return;
+      const anchor=summary.getBoundingClientRect();
+      panel.style.position='fixed';
+      panel.style.zIndex='999';
+      panel.style.right='auto';
+      panel.style.bottom='auto';
+      panel.style.left='8px';
+      panel.style.top='8px';
+      const rect=panel.getBoundingClientRect();
+      const margin=8;
+      const left=Math.max(margin,Math.min(anchor.right-rect.width,window.innerWidth-rect.width-margin));
+      const fitsBelow=anchor.bottom+4+rect.height<=window.innerHeight-margin;
+      const top=fitsBelow
+        ?anchor.bottom+4
+        :Math.max(margin,anchor.top-4-rect.height);
+      panel.style.left=`${Math.round(left)}px`;
+      panel.style.top=`${Math.round(top)}px`;
+    };
+    for(const details of this.element.querySelectorAll('details.op-gl-combat-tools,details.op-gl-add-menu')){
+      details.addEventListener('toggle',()=>positionPopover(details),{signal});
     }
 
     const closeDropdowns=(except=null)=>{
-      for(const menu of this.element.querySelectorAll('details.op-gl-more[open],details.op-gl-combat-tools[open],details.op-gl-item-menu[open],details.op-gl-add-menu[open]')){
-        if(menu!==except)menu.open=false;
+      for(const menu of this.element.querySelectorAll('details.op-gl-more[open],details.op-gl-combat-tools[open],details.op-gl-add-menu[open]')){
+        if(menu!==except){
+          menu.open=false;
+          resetPopoverStyle(menu.querySelector('.op-gl-combat-menu,.op-gl-add-popover'));
+        }
       }
     };
+    this.element.querySelector('.op-gl-tabs')?.addEventListener('scroll',()=>closeDropdowns(),{passive:true,signal});
+    window.addEventListener('resize',()=>closeDropdowns(),{signal});
     this.element.addEventListener('click',event=>{
       const target=event.target;
-      const hitMenuButton=target?.closest?.('details.op-gl-more button[data-action],details.op-gl-item-menu button[data-action],details.op-gl-add-menu button[data-action],details.op-gl-combat-tools button[data-action]');
+      const hitMenuButton=target?.closest?.('details.op-gl-more button[data-action],details.op-gl-add-menu button[data-action],details.op-gl-combat-tools button[data-action]');
       if(hitMenuButton){closeDropdowns();return;}
-      const current=target?.closest?.('details.op-gl-more,details.op-gl-combat-tools,details.op-gl-item-menu,details.op-gl-add-menu');
+      const current=target?.closest?.('details.op-gl-more,details.op-gl-combat-tools,details.op-gl-add-menu');
       closeDropdowns(current);
     },{signal});
     this.element.addEventListener('keydown',event=>{

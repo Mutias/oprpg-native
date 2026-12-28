@@ -28,11 +28,23 @@ import {scalableFeatureForItem,setScalableFeatureValue} from '../scalable-featur
 import {availableTrainingPoints} from '../training-sources.mjs';
 import {collectProficiencyAndResistanceData} from '../proficiency-traits.mjs';
 
+const DESC_TEXT_CACHE=new Map();
+const DESC_CACHE_MAX=400;
+
 function descriptionText(html){
-  const document=new DOMParser().parseFromString(html??'','text/html');
+  const key=typeof html==='string'?html:'';
+  const cached=DESC_TEXT_CACHE.get(key);
+  if(cached!==undefined)return cached;
+  const document=new DOMParser().parseFromString(key,'text/html');
   for(const element of document.querySelectorAll('script,style,details'))element.remove();
   const highlights=[...document.querySelectorAll('.op-rule-highlights li')];
-  return (highlights.length?highlights.slice(0,2).map(element=>element.textContent).join(' '):document.body.textContent).replace(/\s+/g,' ').trim();
+  const text=(highlights.length?highlights.slice(0,2).map(element=>element.textContent).join(' '):document.body.textContent).replace(/\s+/g,' ').trim();
+  if(DESC_TEXT_CACHE.size>=DESC_CACHE_MAX){
+    const oldest=DESC_TEXT_CACHE.keys().next().value;
+    if(oldest!==undefined)DESC_TEXT_CACHE.delete(oldest);
+  }
+  DESC_TEXT_CACHE.set(key,text);
+  return text;
 }
 
 const byName=new Intl.Collator('pt-BR',{sensitivity:'base',numeric:true});
@@ -50,10 +62,11 @@ export function hasConfiguredAttack(item,activity,resolution){
 /** Presentation of existing documents; the reference images supply no character data. */
 export function referenceSheetContext(context,actor){
   const items=[...actor.items],system=actor.system;
+  const itemsById=new Map(items.map(item=>[item.id,item]));
   const receipts=new Map((system.progression?.receipts??[]).map(receipt=>[receipt.id,receipt]));
   const rules=activeItemRules(system,items);
   const cards=context.groups.flatMap(group=>group.items.map(row=>{
-    const item=items.find(item=>item.id===row.id),selected=item.system.activity?activityFor(item):{},{activity,resolution,attackBreakdown}=selected;
+    const item=itemsById.get(row.id),selected=item?.system.activity?activityFor(item):{},{activity,resolution,attackBreakdown}=selected;
     const extra=rules.filter(rule=>rule.kind==='attackBonus'&&(!rule.key||rule.key==='all'||rule.key===item.type||rule.key===item.system.identifier)).reduce((sum,rule)=>sum+rule.value,0);
     const rollTitle=attackBreakdown?.summary?`Origens (${resolution?.kind==='save'?'CD':'Acerto'}): ${attackBreakdown.summary}${attackBreakdown.notes?.length?` · ${attackBreakdown.notes.join(' · ')}`:''}`:'';
     const useStatus=featureUseStatus(item,actor),scalable=scalableFeatureForItem(item,actor);
@@ -66,18 +79,20 @@ export function referenceSheetContext(context,actor){
       styleFeature:item.system.tags?.some(tag=>tag.startsWith('style:')),
       passive:!activity||activity.activation==='passive'&&!item.system.tags?.includes('swordsman:maneuver')};
   }));
-  const attacks=cards.flatMap(card=>{
-    const item=items.find(item=>item.id===card.id);
-    return [...(card.attack?[card]:[]),...(item.system.variants??[]).filter(v=>hasConfiguredAttack(item,v.activity,v.resolution)).map(v=>{
+  const needCombat=!context.active||Boolean(context.active.combat);
+  const attacks=needCombat?cards.flatMap(card=>{
+    const item=itemsById.get(card.id);
+    return [...(card.attack?[card]:[]),...(item?.system.variants??[]).filter(v=>hasConfiguredAttack(item,v.activity,v.resolution)).map(v=>{
       const {activity,resolution,attackBreakdown}=activityFor(item,v.id);
       const rollTitle=attackBreakdown?.summary?`Origens (Acerto): ${attackBreakdown.summary}${attackBreakdown.notes?.length?` · ${attackBreakdown.notes.join(' · ')}`:''}`:'';
       return {...card,name:card.name+' · '+v.name,variantId:v.id,canUse:true,passive:false,range:activity.range||'—',roll:techniqueRollPreview(system,actor.type,{activity,resolution},card.attackExtra),rollTitle,rollSources:attackBreakdown?.summary??'',...damagePreview(item,v.id),hasDamage:Boolean(activity.damageFormula),cost:activity.powerCost};
     })];
-  });
-  const styleChoices=cards.filter(card=>card.origin==='level'&&!items.find(item=>item.id===card.id)?.system.identifier);
-  const features=cards.filter(card=>(['feature','species','background','personalization','legendary'].includes(card.type)||items.find(item=>item.id===card.id)?.flags?.['oprpg-native']?.rokushikiCore)&&!styleChoices.includes(card));
+  }):[];
+  const styleChoices=cards.filter(card=>card.origin==='level'&&!itemsById.get(card.id)?.system.identifier);
+  const styleChoiceIds=new Set(styleChoices.map(choice=>choice.id));
+  const features=cards.filter(card=>(['feature','species','background','personalization','legendary'].includes(card.type)||itemsById.get(card.id)?.flags?.['oprpg-native']?.rokushikiCore)&&!styleChoiceIds.has(card.id));
   const racial=card=>['species','background'].includes(card.type)||['species','background'].includes(card.origin);
-  const mastery=card=>Boolean(items.find(item=>item.id===card.id)?.flags?.['oprpg-native']?.mastery);
+  const mastery=card=>Boolean(itemsById.get(card.id)?.flags?.['oprpg-native']?.mastery);
   const style=card=>card.type!=='personalization'&&!card.basic&&!racial(card)&&!mastery(card)&&(card.styleFeature||card.origin==='level');
   const groups=[
     {label:'Características de estilo',items:features.filter(style)},
@@ -91,11 +106,27 @@ export function referenceSheetContext(context,actor){
   const names={details:'Resumo',personal:'Biografia'};
   const bannerStyle=context.styleSummary.find(style=>style.primary)?.identifier;
   const profTraits=collectProficiencyAndResistanceData(actor);
+  const referenceContentOnly=['features','masteries','individualities','techniques','powers','inventory','personal','effects','professions','creation','training','fruit'].some(id=>context.active?.[id]);
+  const needClassControls=!referenceContentOnly;
   return {
     ...playerEffectContext(actor,context.effects),
     hakiAffinities:[['armament','Armamento'],['observation','Observação'],['king','Rei']].map(([id,label])=>({id,label,selected:system.haki.affinity===id})),
-    rokushiki:rokushikiSheetContext(actor),cyborg:cyborgSheetContext(actor),guerrilheiro:guerrilheiroSheetContext(actor),atirador:atiradorSheetContext(actor),aventureiro:aventureiroSheetContext(actor),brutamontes:brutamontesSheetContext(actor),espadachim:espadachimSheetContext(actor),lutador:lutadorSheetContext(actor),ninja:ninjaSheetContext(actor),okama:okamaSheetContext(actor),samurai:samuraiSheetContext(actor),blacklegShoot:Boolean(blacklegShootPending(actor)),blackleg:blacklegSheetContext(actor),karate:karateSheetContext(actor),swordsman:swordsmanSheetContext(actor),
-    referenceContentOnly:['features','masteries','individualities','techniques','powers','inventory','personal','effects','professions','creation','training','fruit'].some(id=>context.active[id]),
+    rokushiki:needClassControls?rokushikiSheetContext(actor):null,
+    cyborg:needClassControls?cyborgSheetContext(actor):null,
+    guerrilheiro:needClassControls?guerrilheiroSheetContext(actor):null,
+    atirador:needClassControls?atiradorSheetContext(actor):null,
+    aventureiro:needClassControls?aventureiroSheetContext(actor):null,
+    brutamontes:needClassControls?brutamontesSheetContext(actor):null,
+    espadachim:needClassControls?espadachimSheetContext(actor):null,
+    lutador:needClassControls?lutadorSheetContext(actor):null,
+    ninja:needClassControls?ninjaSheetContext(actor):null,
+    okama:needClassControls?okamaSheetContext(actor):null,
+    samurai:needClassControls?samuraiSheetContext(actor):null,
+    blacklegShoot:needClassControls?Boolean(blacklegShootPending(actor)):false,
+    blackleg:needClassControls?blacklegSheetContext(actor):null,
+    karate:needClassControls?karateSheetContext(actor):null,
+    swordsman:needClassControls?swordsmanSheetContext(actor):null,
+    referenceContentOnly,
     attributes:['strength','dexterity','constitution','wisdom','will','presence'].map(id=>({...context.attributes.find(attribute=>attribute.id===id),medallion:{strength:'fa-hand-fist',dexterity:'fa-person-running',constitution:'fa-shield-heart',wisdom:'fa-eye',will:'fa-fire-flame-curved',presence:'fa-crown'}[id]})),
     skillGroups:context.skillGroups.map(group=>({...group,abbreviation:{strength:'FOR',dexterity:'DES',constitution:'CON',wisdom:'SAB',will:'VON',presence:'PRE'}[group.attribute??skillAttribute(group.skills[0]?.id,system.skills?.[group.skills[0]?.id])],skills:group.skills.map(skill=>({...skill,icon:{athletics:'fa-person-running',acrobatics:'fa-person-falling',stealth:'fa-user-ninja',sleightOfHand:'fa-hand-sparkles',history:'fa-book',investigation:'fa-magnifying-glass',medicine:'fa-kit-medical',nature:'fa-leaf',survival:'fa-campground',haki:'fa-hand-fist',insight:'fa-eye',perception:'fa-binoculars',supernatural:'fa-star',luck:'fa-dice',performance:'fa-masks-theater',deception:'fa-mask',intimidation:'fa-skull',persuasion:'fa-comments',provocation:'fa-fire'}[skill.id]??'fa-diamond',signedTotal:Number.isFinite(skill.total)?(skill.total>=0?'+':'')+skill.total:'—'}))})),
     referenceMainTabs:main.flatMap(id=>context.tabs.filter(tab=>tab.id===id).map(tab=>({...tab,label:names[id]??tab.label,active:tab.active||(id==='features'&&['masteries','individualities','training','professions','effects','creation'].some(id=>context.active[id]))}))),
@@ -103,13 +134,13 @@ export function referenceSheetContext(context,actor){
     referenceMasteryOwnedCount:items.filter(item=>item.flags?.['oprpg-native']?.mastery?.kind==='trait').length,
     referenceMoreTabs:context.tabs.filter(tab=>!main.includes(tab.id)),
     referenceFeatureGroups:groups.map(group=>({...group,items:alphabeticalCards(groupFeatureCards(group.items,items,receipts,system))})).filter(group=>group.items.length),
-    referenceCombatGroups:[{label:'Ataques',items:attacks,icon:'fa-solid fa-crosshairs'},{label:'Características de estilo',items:features.filter(style),icon:'fa-solid fa-gear'},{label:'Maestrias',items:features.filter(mastery),icon:'fa-solid fa-star',mastery:true},{label:'Habilidades básicas',items:features.filter(card=>card.basic),icon:'fa-solid fa-hand-fist'},{label:'Espécie e antecedente',items:features.filter(racial),icon:'fa-solid fa-users'}].map(group=>({...group,items:group.label==='Ataques'?group.items:groupFeatureCards(group.items,items,receipts,system)})).filter(group=>group.items.length||group.mastery),
-    referenceTechniques:cards.filter(card=>['technique','auxiliary'].includes(card.type)&&items.find(i=>i.id===card.id)?.system.activity?.costFamily!=='fruit'),
-    referenceFruit:cards.filter(card=>card.type==='fruit'||items.find(i=>i.id===card.id)?.system.activity?.costFamily==='fruit'),
-    referenceEquipment:cards.filter(card=>['weapon','equipment'].includes(card.type)&&!items.find(i=>i.id===card.id)?.flags?.['oprpg-native']?.fruit?.pointActivity),
+    referenceCombatGroups:needCombat?[{label:'Ataques',items:attacks,icon:'fa-solid fa-crosshairs'},{label:'Características de estilo',items:features.filter(style),icon:'fa-solid fa-gear'},{label:'Maestrias',items:features.filter(mastery),icon:'fa-solid fa-star',mastery:true},{label:'Habilidades básicas',items:features.filter(card=>card.basic),icon:'fa-solid fa-hand-fist'},{label:'Espécie e antecedente',items:features.filter(racial),icon:'fa-solid fa-users'}].map(group=>({...group,items:group.label==='Ataques'?group.items:groupFeatureCards(group.items,items,receipts,system)})).filter(group=>group.items.length||group.mastery):[],
+    referenceTechniques:cards.filter(card=>['technique','auxiliary'].includes(card.type)&&itemsById.get(card.id)?.system.activity?.costFamily!=='fruit'),
+    referenceFruit:cards.filter(card=>card.type==='fruit'||itemsById.get(card.id)?.system.activity?.costFamily==='fruit'),
+    referenceEquipment:cards.filter(card=>['weapon','equipment'].includes(card.type)&&!itemsById.get(card.id)?.flags?.['oprpg-native']?.fruit?.pointActivity),
     referenceFeaturePreview:features.slice(0,6),
     referenceStyleChoices:groupFeatureCards(styleChoices,items,receipts,system).flatMap(group=>group.children??[group]),
-    featureGroups:context.featureGroups.map(group=>({...group,items:group.items.filter(row=>!styleChoices.some(choice=>choice.id===row.id))})).filter(group=>group.items.length),
+    featureGroups:context.featureGroups.map(group=>({...group,items:group.items.filter(row=>!styleChoiceIds.has(row.id))})).filter(group=>group.items.length),
     referenceHakiShield:system.haki.active.includes('endurecimento-defensivo'),
     referenceShieldPercent:Math.max(0,Math.min(100,100*system.haki.shield/(system.haki.shieldMax||1))),
     referenceConditions:[...conditionSet(actor.statuses,{...system.vitality,dead:system.vitalityState?.dead})].map(id=>({id,label:CONDITIONS[id]??id})),
@@ -130,18 +161,34 @@ export function referenceSheetContext(context,actor){
 export function bindReferenceLists(sheet){
   sheet._referenceController?.abort();sheet._referenceController=new AbortController();
   sheet._referenceListObserver?.disconnect();
-  const lists=[...sheet.element.querySelectorAll('.op-bounded-cards')];
-  // Nested descriptions stay bounded; top-level groups share a fixed reading area.
-  sheet._referenceListObserver=new ResizeObserver(()=>{
-    for(const list of lists){
-      if(list.parentElement.matches('[data-feature-group]')){list.style.maxHeight='none';continue;}
-      const rows=[...list.children].filter(row=>!row.hidden).slice(0,4);
-      const gap=parseFloat(getComputedStyle(list).rowGap)||0;
-      const height=rows.reduce((sum,row)=>sum+row.getBoundingClientRect().height,0)+gap*Math.max(0,rows.length-1)+4;
-      if(height>4)list.style.maxHeight=`${Math.ceil(Math.min(420,height))}px`;
+  const isGrandLine=sheet.element?.classList?.contains('op-grandline')||Boolean(sheet.element?.closest?.('.op-grandline'));
+  // Grand Line bounds card lists purely via CSS; avoid JS ResizeObserver layout thrashing there.
+  if(!isGrandLine){
+    const allLists=[...sheet.element.querySelectorAll('.op-bounded-cards')];
+    const nestedLists=[];
+    for(const list of allLists){
+      if(list.parentElement?.matches('[data-feature-group]'))list.style.maxHeight='none';
+      else nestedLists.push(list);
     }
-  });
-  for(const list of lists)for(const row of list.children)sheet._referenceListObserver.observe(row);
+    if(nestedLists.length){
+      let rafId=0;
+      const measure=()=>{
+        rafId=0;
+        const writes=[];
+        for(const list of nestedLists){
+          const rows=[...list.children].filter(row=>!row.hidden).slice(0,4);
+          const gap=parseFloat(getComputedStyle(list).rowGap)||0;
+          const height=rows.reduce((sum,row)=>sum+row.getBoundingClientRect().height,0)+gap*Math.max(0,rows.length-1)+4;
+          if(height>4)writes.push([list,`${Math.ceil(Math.min(420,height))}px`]);
+        }
+        for(const [list,value] of writes)list.style.maxHeight=value;
+      };
+      sheet._referenceListObserver=new ResizeObserver(()=>{
+        if(!rafId)rafId=requestAnimationFrame(measure);
+      });
+      for(const list of nestedLists)for(const row of list.children)sheet._referenceListObserver.observe(row);
+    }
+  }
 
   // Foundry does not treat SUMMARY as an input; keep its native keys away from world shortcuts.
   for(const type of ['keydown','keyup'])sheet.element.addEventListener(type,event=>{
@@ -181,7 +228,7 @@ export function bindReferenceLists(sheet){
   for(const list of sheet.element.querySelectorAll('[data-reference-list]')){
     const key=list.dataset.referenceList,state=sheet._referenceSearch.get(key)??{query:'',kind:'all'};
     sheet._referenceSearch.set(key,state);
-    const search=list.querySelector('[data-reference-search]'),rows=[...list.querySelectorAll('[data-item-id].op-refsheet-item,[data-item-id].op-refsheet-equipment-row,[data-item-id].op-gl-item,[data-item-id].op-gl-equip-row')];
+    const search=list.querySelector('[data-reference-search]'),rows=[...list.querySelectorAll('[data-item-id].op-refsheet-item,[data-item-id].op-refsheet-equipment-row,[data-item-id].op-gl-item')];
     const refresh=()=>{
       const words=normalizedText(state.query).split(/\s+/).filter(Boolean);let count=0;
       for(const row of rows){row.hidden=!words.every(word=>normalizedText(row.dataset.itemName).includes(word))||(state.kind!=='all'&&state.kind!==row.dataset.itemType);if(!row.hidden)count++;}

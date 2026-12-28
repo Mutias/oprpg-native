@@ -2,15 +2,31 @@ import {actorCommand} from './services.mjs';
 import {hakiRank,hakiState,hakiTalent,hakiParameter} from './haki-rules.mjs';
 import {hakiResourceId,useHakiTalent} from './haki-use.mjs';
 import {nativePrompt} from './dialog-ui.mjs';
-import {replaceD20Data,videnteDialog} from './mastery-vidente.mjs';
+import {replaceD20Data,videnteDialog,videnteValues} from './mastery-vidente.mjs';
 import {masteryTrait} from './mastery-rules.mjs';
 import {activityCardHTML} from './activity-chat.mjs';
 import {postNauticalNotice} from './nautical-chat-card.mjs';
 const esc=value=>foundry.utils.escapeHTML(String(value??''));
 export async function hakiRestInside(actor,kind){
+ const rank=hakiRank(actor,'vidente');
+ if(masteryTrait(actor,'visao-mistica')&&rank){
+  if(kind==='long'||(kind==='short'&&rank>=2)){
+   const values=videnteValues(actor),recovery=rank>=2?'shortOrLong':'long';
+   const resources=structuredClone(actor.toObject().system.resources),before=JSON.stringify(resources);
+   for(const number of values){
+    const id='mastery:vidente:'+number;
+    let row=resources.find(r=>r.id===id);
+    if(!row){row={id,name:'Vidente · '+number,value:1,max:1,recovery};resources.push(row);}
+    else{row.value=1;row.max=1;row.recovery=recovery;}
+   }
+   if(JSON.stringify(resources)!==before)await actor.update({'system.resources':resources});
+   await postNauticalNotice(actor,{title:'Visão Mística · Vidente',text:`Valores fixos disponíveis: ${values.join(', ')}.`,category:'haki'});
+  }
+  if(kind!=='long')return;
+ }
  if(kind!=='long')return;
  const restState=hakiState(actor);if(restState.royalExhaustionRemaining){restState.royalExhaustionRemaining=Math.max(0,restState.royalExhaustionRemaining-1);await actor.update({'flags.oprpg-native.hakiState':restState});}
- const rank=hakiRank(actor,'vidente');if(!rank)return;
+ if(!rank||masteryTrait(actor,'visao-mistica'))return;
  const values=[];for(let i=0;i<hakiParameter(actor,'vidente','uses:vidente',rank>=2?2:1);i++){const roll=await new Roll('1d20').evaluate();values.push({value:roll.total,used:false});}
  const state=hakiState(actor);state.vidente=values;
  await actor.update({'flags.oprpg-native.hakiState':state});

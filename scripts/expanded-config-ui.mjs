@@ -40,7 +40,9 @@ const guarded=handler=>async function(...args){try{return await handler.apply(th
 const modes={distance:'Caminhada',swimming:'Natação',climbing:'Escalada',flying:'Voo'};
 export const expandedConfigurationActions={
   openSheetConfiguration:guarded(async function(){
-    const choice=await navigationDialog('Configurações da ficha',[{id:'movement',name:'Deslocamentos'},{id:'mitigation',name:'Defesas contra dano'},{id:'traits',name:'Tamanho, sentidos e idiomas'},{id:'art',name:'Imagem do cabeçalho'},{id:'portrait',name:'Enquadramento do retrato'},{id:'rules',name:'Outras operações · avançado'}],'<p class="op-hint">Abra a configuração que deseja consultar ou ajustar.</p>');
+    const options=[...(this.actor.type==='npc'?[{id:'resources',name:'Pontos de Vida e de Poder'}]:[]),{id:'movement',name:'Deslocamentos'},{id:'mitigation',name:'Defesas contra dano'},{id:'traits',name:'Tamanho, sentidos e idiomas'},{id:'art',name:'Imagem do cabeçalho'},{id:'portrait',name:'Enquadramento do retrato'},{id:'rules',name:'Outras operações · avançado'}];
+    const choice=await navigationDialog('Configurações da ficha',options,'<p class="op-hint">Abra a configuração que deseja consultar ou ajustar.</p>');
+    if(choice==='resources')return this.options.actions?.configureResources?.call(this);
     if(choice==='movement')return expandedConfigurationActions.configureMovement.call(this);
     if(choice==='mitigation')return expandedConfigurationActions.configureMitigation.call(this);
     if(choice==='traits')return expandedConfigurationActions.configureReferenceTraits.call(this);

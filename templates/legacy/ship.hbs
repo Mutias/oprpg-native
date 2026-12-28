@@ -15,6 +15,9 @@
         <span class="op-status-pill">Fortificação: {{navalSummary.fortificationLabel}}</span>
         {{#if system.naval.kairoseki}}<span class="op-status-pill is-good">Casco de Kairoseki</span>{{/if}}
         {{#if system.naval.klabautermann}}<span class="op-status-pill is-good">Klabautermann</span>{{/if}}
+        {{#if combatSummary.resinActive}}<span class="op-status-pill is-sea">Bolha de Resina {{combatSummary.resinHP}}/{{combatSummary.resinMax}}</span>{{/if}}
+        {{#if combatSummary.voyage.forecastAdvantage}}<span class="op-status-pill is-good">Previsão Marítima (Vant.)</span>{{/if}}
+        {{#if combatSummary.voyage.routeMapped}}<span class="op-status-pill is-accent">Mapa da Rota</span>{{/if}}
         <span class="op-status-pill {{navalSummary.conditionClass}}">{{navalSummary.condition.label}}</span>
         <button type="button" class="op-status-pill {{#if system.naval.anchorDown}}is-anchor-down{{/if}}" data-action="shipToggleAnchor" {{#unless canUse}}disabled{{/unless}}>
           <i class="fa-solid fa-anchor" aria-hidden="true"></i>
@@ -122,12 +125,8 @@
   <div class="op-ship-body op-body">
     <section data-op-tab="details" {{#unless active.details}}hidden{{/unless}}>
       <div class="op-ship-ops-bar">
-        <button type="button" data-action="openRulesPanel" data-operation="naval" {{#unless canUse}}disabled{{/unless}}>Manobras Navais</button>
-        <button type="button" data-action="openRulesPanel" data-operation="cannon" {{#unless canUse}}disabled{{/unless}}>Disparo / Ritmo de Combate</button>
-        <button type="button" data-action="openRulesPanel" data-operation="shipDamage" {{#unless canUse}}disabled{{/unless}}>Dano / Dados de Manobra / Reparo</button>
-        <button type="button" data-action="openRulesPanel" data-operation="collision" {{#unless canUse}}disabled{{/unless}}>Colisão / Investida</button>
+        <button type="button" data-action="selectTab" data-tab="combat">Abrir Aba de Combate</button>
         <button type="button" data-action="openRulesPanel" data-operation="navalNavigation" {{#unless canUse}}disabled{{/unless}}>Navegação / Desastre</button>
-        <button type="button" data-action="openRulesPanel" data-operation="protect" {{#unless canUse}}disabled{{/unless}}>Proteger Navio</button>
         <button type="button" data-action="openRulesPanel" data-operation="shipConfig" {{#unless canUse}}disabled{{/unless}}>Armamento e Casco</button>
       </div>
 
@@ -229,6 +228,309 @@
       </div>
     </section>
 
+    <section data-op-tab="combat" {{#unless active.combat}}hidden{{/unless}}>
+      <div class="op-ship-phase-rail" role="tablist" aria-label="Fases do turno naval">
+        <button type="button" class="op-ship-phase-btn" role="tab" aria-selected="{{combatSummary.isHelm}}" data-action="shipCombatPhase" data-phase="helm">
+          <span class="op-ship-phase-num">1</span>
+          <span class="op-ship-phase-text">
+            <strong>Leme &amp; Manobras</strong>
+            <small>{{combatSummary.remainingManoeuvres}}/{{combatSummary.maxManoeuvres}} restantes · {{combatSummary.currentKnots}} nós · {{combatSummary.headingLabel}}°</small>
+          </span>
+        </button>
+        <button type="button" class="op-ship-phase-btn" role="tab" aria-selected="{{combatSummary.isArtillery}}" data-action="shipCombatPhase" data-phase="artillery">
+          <span class="op-ship-phase-num">2</span>
+          <span class="op-ship-phase-text">
+            <strong>Artilharia &amp; Fogo</strong>
+            <small>{{navalSummary.readyCannons}}/{{navalSummary.totalCannons}} prontos · Alvo {{combatSummary.distance}} m</small>
+          </span>
+        </button>
+        <button type="button" class="op-ship-phase-btn" role="tab" aria-selected="{{combatSummary.isDefense}}" data-action="shipCombatPhase" data-phase="defense">
+          <span class="op-ship-phase-num">3</span>
+          <span class="op-ship-phase-text">
+            <strong>Casco, Colisão &amp; Testes</strong>
+            <small>CR {{system.defense.rating}} · {{system.naval.parallelHP}} PVP · {{combatSummary.maxManeuverDice}} DM</small>
+          </span>
+        </button>
+      </div>
+
+      {{#unless combatSummary.isOwnTurn}}
+      <div class="op-ship-turn-notice">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        <span><strong>{{combatSummary.turnStatusLabel}}:</strong> as ações oficiais de manobra e disparo no Foundry exigem o turno ativo desta embarcação no combate.</span>
+      </div>
+      {{/unless}}
+
+      <div class="op-ship-combat-layout">
+        <div class="op-ship-combat-main">
+          {{#if combatSummary.isHelm}}
+          <section class="op-refsheet-paper">
+            <div class="op-ship-phase-head">
+              <h3><i class="fa-solid fa-compass" aria-hidden="true"></i> Fase 1 · Leme, Velocidade &amp; Manobras do Turno</h3>
+              <span class="op-pips" title="{{combatSummary.remainingManoeuvres}} de {{combatSummary.maxManoeuvres}} manobras restantes">
+                {{#each combatSummary.manoeuvrePips}}<span class="op-pip {{#if filled}}is-filled{{/if}}"></span>{{/each}}
+              </span>
+            </div>
+            <div class="op-ship-phase-grid">
+              <article class="op-ship-action-tile">
+                <div>
+                  <h4><span>Alterar Proa</span><span class="op-status-pill is-paper">1 manobra</span></h4>
+                  <p>Gira o navio em incrementos de 45°. Proa atual: <strong>{{combatSummary.headingLabel}}°</strong>.</p>
+                </div>
+                <div class="op-ship-btn-row">
+                  <button type="button" data-action="shipManoeuvre" data-manoeuvre="port" {{#unless canUse}}disabled{{else}}{{#unless combatSummary.remainingManoeuvres}}disabled{{/unless}}{{/unless}}>Bombordo (−45°)</button>
+                  <button type="button" data-action="shipManoeuvre" data-manoeuvre="starboard" {{#unless canUse}}disabled{{else}}{{#unless combatSummary.remainingManoeuvres}}disabled{{/unless}}{{/unless}}>Boreste (+45°)</button>
+                </div>
+              </article>
+
+              <article class="op-ship-action-tile">
+                <div>
+                  <h4><span>Ajustar Velocidade</span><span class="op-status-pill is-paper">1 manobra</span></h4>
+                  <p>Até 6 nós por manobra (entre 2 e {{combatSummary.speedMaximum}} nós). Atual: <strong>{{combatSummary.currentKnots}} nós ({{navalSummary.meters}} m/turno)</strong>.</p>
+                </div>
+                <div class="op-ship-btn-row is-cols-3">
+                  <button type="button" data-action="shipManoeuvre" data-manoeuvre="speed" data-delta="-4" {{#unless canUse}}disabled{{else}}{{#unless combatSummary.canAdjustSpeed}}disabled{{/unless}}{{/unless}}>−4 nós</button>
+                  <button type="button" data-action="shipManoeuvre" data-manoeuvre="speed" data-delta="-2" {{#unless canUse}}disabled{{else}}{{#unless combatSummary.canAdjustSpeed}}disabled{{/unless}}{{/unless}}>−2 nós</button>
+                  <button type="button" class="is-primary" data-action="shipManoeuvre" data-manoeuvre="speed" data-delta="4" {{#unless canUse}}disabled{{else}}{{#unless combatSummary.canAdjustSpeed}}disabled{{/unless}}{{/unless}}>+4 nós</button>
+                </div>
+              </article>
+
+              <article class="op-ship-action-tile">
+                <div>
+                  <h4><span>Impulso (Timoneiro)</span><span class="op-status-pill is-sea">3 manobras</span></h4>
+                  <p>Soma <strong>+6 nós temporários</strong> neste turno sem alterar a velocidade base. Ideal para ultrapassar 14 nós antes de uma Investida.</p>
+                </div>
+                <button type="button" class="is-sea" data-action="shipManoeuvre" data-manoeuvre="impulse" {{#unless canUse}}disabled{{else}}{{#unless combatSummary.canImpulse}}disabled{{/unless}}{{/unless}}>Ativar Impulso (+6 nós)</button>
+              </article>
+
+              <article class="op-ship-action-tile">
+                <div>
+                  <h4><span>Surf Naval (Timoneiro)</span><span class="op-status-pill is-sea">4 manobras</span></h4>
+                  <p>Manobra evasiva nas ondas por 1 minuto: ataques de canhão inimigos contra o navio sofrem <strong>desvantagem</strong>.</p>
+                </div>
+                <button type="button" class="is-sea" data-action="shipManoeuvre" data-manoeuvre="surf" {{#unless canUse}}disabled{{else}}{{#unless combatSummary.canSurf}}disabled{{/unless}}{{/unless}}>{{#if combatSummary.surfActive}}Surf Naval Ativo (renovar){{else}}Ativar Surf Naval{{/if}}</button>
+              </article>
+            </div>
+            <div class="op-ship-phase-foot">
+              <button type="button" data-action="shipManoeuvre" data-manoeuvre="anchor" {{#unless canUse}}disabled{{else}}{{#unless combatSummary.remainingManoeuvres}}disabled{{/unless}}{{/unless}}>
+                <i class="fa-solid fa-anchor" aria-hidden="true"></i>
+                {{#if combatSummary.anchorDown}}Recolher Âncora (1 man.){{else}}Baixar Âncora (1 man.){{/if}}
+              </button>
+              <button type="button" class="is-sea" data-action="shipManoeuvre" data-manoeuvre="rideCurrent" {{#unless canUse}}disabled{{else}}{{#unless combatSummary.hasHelmsman}}disabled{{/unless}}{{/unless}}>{{#if combatSummary.rideCurrentActive}}Cavalgar Correntes (ativo){{else}}Cavalgar Correntes (+4 nós){{/if}}</button>
+              {{#if combatSummary.hasJetEngine}}<button type="button" class="is-primary" data-action="shipManoeuvre" data-manoeuvre="jetBurst" {{#unless canUse}}disabled{{/unless}}>Propulsão a Jato (2 bat.)</button>{{/if}}
+              <button type="button" class="is-primary" data-action="shipCombatPhase" data-phase="artillery">Avançar para Artilharia →</button>
+            </div>
+          </section>
+          {{/if}}
+
+          {{#if combatSummary.isArtillery}}
+          <section class="op-refsheet-paper">
+            <div class="op-ship-phase-head">
+              <h3><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> Fase 2 · Artilharia &amp; Ritmo de Combate</h3>
+              <span class="op-status-pill {{#if combatSummary.rhythmActive}}is-good{{else}}is-paper{{/if}}">{{navalSummary.readyCannons}}/{{navalSummary.totalCannons}} prontos{{#if combatSummary.masterAtArmsBonus}} · Homem das Armas +3{{/if}}</span>
+            </div>
+
+            <div class="op-ship-firing-bar">
+              <label>Navio Alvo
+                <select data-ship-combat="targetUuid" data-op-list-control>
+                  {{#each combatSummary.targetShips}}
+                    <option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}} (CR {{cr}} · {{hp}} PV)</option>
+                  {{else}}
+                    <option value="">Nenhum outro navio</option>
+                  {{/each}}
+                </select>
+              </label>
+              <label>Distância (m)
+                <input type="number" min="0" step="5" value="{{combatSummary.distance}}" data-ship-combat="distance" data-op-list-control>
+              </label>
+              <label>Munição
+                <select data-ship-combat="ammoId" data-op-list-control>
+                  {{#each combatSummary.ammoOptions}}
+                    <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} ({{quantity}})</option>
+                  {{else}}
+                    <option value="">Sem munição</option>
+                  {{/each}}
+                </select>
+              </label>
+              <label>Estratégia
+                <select data-ship-combat="strategy" data-op-list-control>
+                  <option value="attack" {{#if combatSummary.isStrategyAttack}}selected{{/if}}>Ataque</option>
+                  <option value="test" {{#if combatSummary.isStrategyTest}}selected{{/if}}>Tiros de Teste (+3)</option>
+                  <option value="bombardment" {{#if combatSummary.isStrategyBombardment}}selected{{/if}}>Bombardeio (½)</option>
+                </select>
+              </label>
+              <label>Des. Atirador
+                <input type="number" step="1" value="{{combatSummary.effectiveGunnerDex}}" data-ship-combat="gunnersDex" data-op-list-control>
+              </label>
+            </div>
+
+            <div class="op-ship-firing-hint">
+              <span>Faixa calculada para <strong>{{combatSummary.distance}} m</strong>{{#if combatSummary.targetSurf}} · Alvo em Surf Naval (desvantagem){{/if}}{{#if combatSummary.testBonus}} · Tiros de Teste: +{{combatSummary.testBonus}}{{/if}}{{#if combatSummary.rhythmActive}} · Ritmo ativo ({{combatSummary.firedCount}}/{{combatSummary.maxVolley}}){{/if}}</span>
+              {{#if combatSummary.hasEnergyCannon}}
+              <label class="op-checkbox" style="margin:0;cursor:pointer;font-weight:700;">
+                <input type="checkbox" data-ship-combat="energyPrepared" data-op-list-control {{#if combatSummary.energyPrepared}}checked{{/if}}> Energia pronta (10 min)
+              </label>
+              {{/if}}
+            </div>
+
+            <div class="op-ship-firing-list">
+              {{#each combatSummary.cannons}}
+              <div class="op-ship-firing-row {{#if destroyed}}is-destroyed{{else}}{{#if firedThisTurn}}is-fired{{/if}}{{/if}}">
+                <div>
+                  <strong>#{{number}} · {{name}}</strong>
+                  <small>{{damageLabel}} · PV {{hp}}{{#if isEnergy}} · {{batteries}} bat.{{/if}}</small>
+                </div>
+                <strong class="op-ship-hit-mod">{{attackLabel}}</strong>
+                <span class="op-status-pill {{range.statusClass}}">{{range.label}}</span>
+                <span class="op-status-pill {{#if destroyed}}is-danger{{else}}{{#if firedThisTurn}}is-warn{{else}}is-good{{/if}}{{/if}}">{{statusLabel}}</span>
+                <div class="op-ship-firing-actions">
+                  <button type="button" class="is-primary" data-action="shipCombatFire" data-cannon-index="{{index}}" {{#unless @root.canUse}}disabled{{else}}{{#unless canFire}}disabled{{/unless}}{{/unless}}>Disparar</button>
+                  <button type="button" data-action="shipReloadCannon" data-cannon-index="{{index}}" {{#unless @root.canUse}}disabled{{/unless}}>{{#if destroyed}}Rep.{{else}}Av.{{/if}}</button>
+                </div>
+              </div>
+              {{else}}
+              <div class="op-refsheet-empty">Nenhum canhão instalado. Adicione artilharia na aba Detalhes → Convés de Canhões.</div>
+              {{/each}}
+            </div>
+
+            <div class="op-ship-phase-foot">
+              <button type="button" data-action="shipCombatPhase" data-phase="helm">← Voltar ao Leme</button>
+              <button type="button" class="is-primary" data-action="shipCombatPhase" data-phase="defense">Ir para Defesa &amp; Colisão →</button>
+            </div>
+          </section>
+          {{/if}}
+
+          {{#if combatSummary.isDefense}}
+          <section class="op-refsheet-paper">
+            <div class="op-ship-phase-head">
+              <h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Fase 3 · Mitigação do Casco, Proteção, Colisão &amp; Testes</h3>
+              <span class="op-status-pill is-paper">{{navalSummary.woodLabel}} −{{navalSummary.woodResistance}}{{#if combatSummary.damagePreview.isTempered}} · Aço Temperado ½{{/if}}</span>
+            </div>
+
+            <div class="op-ship-phase-grid">
+              <article class="op-ship-action-tile op-span-all">
+                <div>
+                  <h4><span>Calculadora de Dano ao Casco</span><span class="op-status-pill is-sea">Dados de Manobra: {{combatSummary.maxManeuverDice}}</span></h4>
+                  <p>Aplica redução por Dados de Manobra (Timoneiro), metade por Aço Temperado (quando instalado), resistência da madeira (−{{navalSummary.woodResistance}}) e absorção em PV Paralelos.</p>
+                </div>
+                <div class="op-ship-damage-controls">
+                  <label>Dano bruto recebido
+                    <input type="number" min="0" step="1" value="{{combatSummary.damageAmount}}" data-ship-combat="damageAmount" data-op-list-control>
+                  </label>
+                  <label>Dados Manobra (d10)
+                    <input type="number" min="0" step="1" max="{{combatSummary.maxManeuverDice}}" value="{{combatSummary.maneuverDice}}" data-ship-combat="maneuverDice" data-op-list-control>
+                  </label>
+                  <button type="button" class="is-primary" data-action="shipCombatApplyDamage" {{#unless canUse}}disabled{{/unless}}>Aplicar Dano</button>
+                  <button type="button" class="is-good" data-action="shipEmergencyRepair" {{#unless canUse}}disabled{{/unless}}>Reparo Emerg.</button>
+                  <button type="button" data-action="shipStructuralRepair" data-advanced="false" {{#unless canUse}}disabled{{/unless}}>Conserto Madeira</button>
+                  <button type="button" data-action="shipStructuralRepair" data-advanced="true" {{#unless canUse}}disabled{{/unless}}>Conserto Avançado</button>
+                  <button type="button" class="is-sea" data-action="shipToggleResin" {{#unless canUse}}disabled{{/unless}}>{{#if combatSummary.resinActive}}Remover Resina{{else}}Bolha de Resina{{/if}}</button>
+                </div>
+                <div class="op-ship-mitigation-preview">
+                  <div><span>Após Fortificação</span><strong data-combat-preview="afterFort">{{combatSummary.damagePreview.afterFort}}</strong></div>
+                  <div><span>Após {{navalSummary.woodLabel}} (−{{navalSummary.woodResistance}})</span><strong data-combat-preview="afterWood">{{combatSummary.damagePreview.afterWood}}</strong></div>
+                  <div><span>Absorvido PVP</span><strong data-combat-preview="absorbed">{{combatSummary.damagePreview.absorbedParallel}}</strong></div>
+                  <div><span>Estimativa no Casco</span><strong class="is-loss" data-combat-preview="finalHull">−{{combatSummary.damagePreview.finalHull}} PV</strong></div>
+                </div>
+              </article>
+
+              <article class="op-ship-action-tile">
+                <div>
+                  <h4><span>Proteger o Navio</span><span class="op-status-pill is-good">+{{combatSummary.protectorBonus}}/+3 CR</span></h4>
+                  <p>Tripulantes nível 8+ que pulam o próprio turno adicionam +1 CR cada até o início do próximo turno.</p>
+                </div>
+                {{#if combatSummary.activeProtectors.length}}
+                <div class="op-ship-protectors-list">
+                  {{#each combatSummary.activeProtectors}}
+                  <span class="op-status-pill is-good">
+                    {{name}}
+                    <button type="button" class="op-ship-pill-remove" data-action="shipRemoveProtector" data-effect-id="{{effectId}}" aria-label="Remover proteção de {{name}}" {{#unless @root.canUse}}disabled{{/unless}}>×</button>
+                  </span>
+                  {{/each}}
+                </div>
+                {{/if}}
+                <div class="op-ship-protect-bar">
+                  <select data-ship-combat="protectorUuid" data-op-list-control aria-label="Selecionar protetor nível 8+">
+                    {{#each combatSummary.protectorCandidates}}
+                      <option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}} (Nv. {{level}})</option>
+                    {{else}}
+                      <option value="">Sem tripulantes nv. 8+ disponíveis</option>
+                    {{/each}}
+                  </select>
+                  <button type="button" class="is-good" data-action="shipCombatProtect" {{#unless canUse}}disabled{{else}}{{#unless combatSummary.protectorCanAdd}}disabled{{/unless}}{{/unless}}>Proteger (+1 CR)</button>
+                </div>
+              </article>
+
+              <article class="op-ship-action-tile">
+                <div>
+                  <h4><span>Colisão, Investida &amp; Testes</span><span class="op-status-pill {{#if combatSummary.canCollide}}is-good{{else}}is-warn{{/if}}">{{combatSummary.currentKnots}} nós {{#if combatSummary.canCollide}}(apto){{else}}(≤14){{/if}}</span></h4>
+                  <p>Colisão exige &gt;14 nós. Investida do Timoneiro testa FOR/SAB contra o CR do alvo para reduzir seu dano a 3d10.</p>
+                </div>
+                <label class="op-ship-inline-select">Atributo da Investida
+                  <select data-ship-combat="ramAttribute" data-op-list-control>
+                    <option value="strength" {{#if combatSummary.isRamStrength}}selected{{/if}}>Força</option>
+                    <option value="wisdom" {{#if combatSummary.isRamWisdom}}selected{{/if}}>Sabedoria</option>
+                  </select>
+                </label>
+                <div class="op-ship-btn-row">
+                  <button type="button" class="is-primary" data-action="shipCombatCollision" data-ramming="true" {{#unless canUse}}disabled{{else}}{{#unless combatSummary.canCollide}}disabled{{/unless}}{{/unless}}>Investida (Timoneiro)</button>
+                  <button type="button" data-action="shipCombatCollision" data-ramming="false" {{#unless canUse}}disabled{{else}}{{#unless combatSummary.canCollide}}disabled{{/unless}}{{/unless}}>Colisão Direta</button>
+                  <button type="button" data-action="openRulesPanel" data-operation="navalNavigation" {{#unless canUse}}disabled{{/unless}}>Navegação / Desastre</button>
+                  <button type="button" data-action="openRulesPanel" data-operation="structure" {{#unless canUse}}disabled{{/unless}}>Salv. Estrutura</button>
+                  <button type="button" class="is-sea" data-action="shipVoyageAction" data-voyage-action="forecast" {{#unless canUse}}disabled{{/unless}}>{{#if combatSummary.voyage.forecastAdvantage}}Previsão (ativa){{else}}Previsão Marítima{{/if}}</button>
+                  <button type="button" data-action="shipVoyageAction" data-voyage-action="instinctiveReaction" {{#unless canUse}}disabled{{else}}{{#if combatSummary.voyage.instinctiveUsed}}disabled{{/if}}{{/unless}}>Reação Instintiva</button>
+                  <button type="button" data-action="shipVoyageAction" data-voyage-action="pressureControl" {{#unless canUse}}disabled{{else}}{{#if combatSummary.voyage.pressureControlUsed}}disabled{{/if}}{{/unless}}>Controle Sob Pressão</button>
+                  <button type="button" data-action="shipVoyageAction" data-voyage-action="toggleRouteMap" {{#unless canUse}}disabled{{/unless}}>{{#if combatSummary.voyage.routeMapped}}Rota Mapeada{{else}}Mapa da Rota{{/if}}</button>
+                  <button type="button" data-action="shipVoyageAction" data-voyage-action="newVoyage" {{#unless canUse}}disabled{{/unless}}>Nova Viagem</button>
+                </div>
+              </article>
+            </div>
+
+            <div class="op-ship-phase-foot">
+              <button type="button" data-action="shipCombatPhase" data-phase="artillery">← Voltar à Artilharia</button>
+              <button type="button" data-action="openRulesPanel" data-operation="anchorMotion" {{#unless canUse}}disabled{{/unless}}>Âncora Baixada</button>
+            </div>
+          </section>
+          {{/if}}
+        </div>
+
+        <aside class="op-ship-combat-sidebar">
+          <div class="op-ship-summary-box">
+            <h4>Resumo do Turno</h4>
+            <div class="op-ship-kv"><span>Situação</span><strong>{{combatSummary.turnStatusLabel}}</strong></div>
+            <div class="op-ship-kv"><span>Deslocamento</span><strong>{{navalSummary.meters}} m/turno</strong></div>
+            <div class="op-ship-kv"><span>Alvo travado</span><strong>{{#if combatSummary.selectedTarget}}{{combatSummary.selectedTarget.name}} ({{combatSummary.selectedTarget.hp}} PV){{else}}Nenhum{{/if}}</strong></div>
+            <div class="op-ship-kv"><span>Acerto base</span><strong>{{combatSummary.baseAttackSigned}} + canhão</strong></div>
+            <div class="op-ship-kv"><span>Tiros de Teste</span><strong>{{#if combatSummary.testBonus}}+{{combatSummary.testBonus}} pronto{{else}}0{{/if}}</strong></div>
+            <div class="op-ship-kv"><span>Bombardeio</span><strong>{{#if combatSummary.hadHit}}Liberado{{else}}Aguarda acerto{{/if}}</strong></div>
+            <div class="op-ship-kv"><span>Ritmo de Combate</span><strong>{{combatSummary.firedCount}} / {{combatSummary.maxVolley}}</strong></div>
+            <div class="op-ship-kv"><span>Protetores</span><strong>+{{combatSummary.protectorBonus}} / +3 CR</strong></div>
+          </div>
+
+          <div class="op-ship-summary-box">
+            <h4>Postos de Combate</h4>
+            <div class="op-ship-kv"><span>Capitão</span><strong>{{combatSummary.crewOfficers.captainName}}</strong></div>
+            <div class="op-ship-kv"><span>Timoneiro</span><strong>{{combatSummary.crewOfficers.helmsmanName}}</strong></div>
+            <div class="op-ship-kv"><span>Homem das Armas</span><strong>{{#if combatSummary.crewOfficers.hasMasterAtArms}}+3 acerto{{else}}—{{/if}}</strong></div>
+            <div class="op-ship-kv"><span>Bombardeador</span><strong>{{#if combatSummary.crewOfficers.hasBombardeador}}+{{combatSummary.crewOfficers.bombardeadorBonus}}{{else}}—{{/if}}</strong></div>
+            <div class="op-ship-kv"><span>Carpinteiro</span><strong>{{combatSummary.crewOfficers.carpenterName}}</strong></div>
+            <div class="op-ship-kv"><span>Engenheiro</span><strong>{{combatSummary.crewOfficers.engineerName}}</strong></div>
+            <div class="op-ship-kv"><span>Navegador</span><strong>{{combatSummary.crewOfficers.navigatorName}}</strong></div>
+            <div class="op-ship-kv"><span>Cozinheiro</span><strong>{{combatSummary.crewOfficers.cookName}}</strong></div>
+            <div class="op-ship-kv"><span>Botânico</span><strong>{{combatSummary.crewOfficers.botanistName}}</strong></div>
+            <div class="op-ship-kv"><span>Médico</span><strong>{{combatSummary.crewOfficers.doctorName}}</strong></div>
+            <div class="op-ship-kv"><span>Cientista</span><strong>{{combatSummary.crewOfficers.scientistName}}</strong></div>
+            {{#if combatSummary.crewOfficers.surfActive}}<div class="op-ship-kv"><span>Efeito</span><strong style="color:#7ed6f0;">Surf Naval ativo</strong></div>{{/if}}
+          </div>
+          {{#if combatSummary.activeProfessionRooms.length}}
+          <div class="op-ship-summary-box">
+            <h4>Cômodos Ativos (+5)</h4>
+            {{#each combatSummary.activeProfessionRooms}}<div class="op-ship-kv"><span>{{this}}</span></div>{{/each}}
+          </div>
+          {{/if}}
+        </aside>
+      </div>
+    </section>
+
     <section data-op-tab="crew" {{#unless active.crew}}hidden{{/unless}}>
       <div class="op-crew-status-banner">
         <div class="op-crew-status-metrics">
@@ -237,7 +539,11 @@
           <span>Combatentes (auto &lt; 3 funções): <strong>{{crewSummary.combatantCount}}</strong></span>
           <span>Capitão: <strong>{{#if crewSummary.captainName}}{{crewSummary.captainName}}{{else}}Não definido{{/if}}</strong></span>
         </div>
-        <button type="button" class="unbutton" style="border:1px solid #8e693b;padding:4px 10px;border-radius:3px;color:#fff2dc;background:#2f251c;" data-action="openRulesPanel" data-operation="navalNavigation" {{#unless canUse}}disabled{{/unless}}>Teste de Navegação</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="unbutton" style="border:1px solid #8e693b;padding:4px 10px;border-radius:3px;color:#fff2dc;background:#2f251c;" data-action="shipVoyageAction" data-voyage-action="serveCrewChefMeal" {{#unless canUse}}disabled{{/unless}}>Servir Refeição do Chef</button>
+          {{#if system.naval.klabautermann}}<button type="button" class="unbutton" style="border:1px solid #5ca679;padding:4px 10px;border-radius:3px;color:#e6fff0;background:#1f4731;" data-action="shipVoyageAction" data-voyage-action="klabautermannRepair" {{#unless canUse}}disabled{{/unless}}>Auto-Reparo Klabautermann</button>{{/if}}
+          <button type="button" class="unbutton" style="border:1px solid #8e693b;padding:4px 10px;border-radius:3px;color:#fff2dc;background:#2f251c;" data-action="openRulesPanel" data-operation="navalNavigation" {{#unless canUse}}disabled{{/unless}}>Teste de Navegação</button>
+        </div>
       </div>
 
       {{#if crewSummary.alerts.length}}
@@ -389,7 +695,7 @@
           <span>Cômodos instalados: <strong>{{roomsSummary.totalCount}}</strong></span>
           <span>Despesas semanais totais: <strong>{{roomsSummary.totalWeeklyUpkeepFormatted}} ฿</strong></span>
         </div>
-        <span style="font-size:12px;color:#d6be9c;">Quarto de Vigilância = 0 do limite de espaços</span>
+        {{#if roomsSummary.dailyBatteryRecharge}}<button type="button" class="unbutton" style="border:1px solid #5ca679;padding:4px 10px;border-radius:3px;color:#e6fff0;background:#1f4731;" data-action="shipVoyageAction" data-voyage-action="rechargeBatteries" {{#unless canUse}}disabled{{/unless}}>Recarregar Baterias (+{{roomsSummary.dailyBatteryRecharge}}/dia)</button>{{else}}<span style="font-size:12px;color:#d6be9c;">Quarto de Vigilância = 0 do limite de espaços</span>{{/if}}
       </div>
 
       {{#if roomsSummary.warnings.length}}

@@ -5,10 +5,12 @@ import {actorNumbers} from './actor-numbers.mjs';
 import {conditionSet,conditionModifiers} from './conditions.mjs';
 import {combatContext} from './combat-rules.mjs';
 import {classParameter} from './class-effects.mjs';
+import {masteryStatuses} from './mastery-expanded-rules.mjs';
+import {masteryEffect} from './mastery-rules.mjs';
 import {consumeSheetRollToken,issueSheetRollToken,createAuthorizedChatMessage,isAuthenticatedChatMessage} from './chat-auth.mjs';
 export const lifecycleOf=actor=>structuredClone(actor.getFlag('oprpg-native','lifecycle')??{timers:[]});
 export const copyData=value=>JSON.parse(JSON.stringify(value));
-export function canConcentrate(actor){const statuses=new Set(actor.statuses);
+export function canConcentrate(actor){const statuses=new Set(masteryStatuses(actor));
  if(statuses.has('paralyzed')){
   const sources=[...(actor.effects??[])].filter(e=>!e.disabled&&!e.isSuppressed&&e.statuses?.has('paralyzed'));
   if(sources.length&&sources.every(e=>e.flags?.['oprpg-native']?.techniqueRule?.maintainKanashibari))statuses.delete('paralyzed');
@@ -39,8 +41,9 @@ export async function checkConcentration(actor,damage,{force=false,requestId=nul
  }
  let success=false,roll=null;
  if(canConcentrate(actor)){
-  const numbers=actorNumbers(actor.system,actor.type),modifiers=conditionModifiers(conditionSet(actor.statuses,actor.system.vitality),{kind:'save',attribute:'constitution'});
-  if(!modifiers.automaticFailure){
+  const numbers=actorNumbers(actor.system,actor.type),modifiers=conditionModifiers(conditionSet(masteryStatuses(actor),actor.system.vitality),{kind:'save',attribute:'constitution'});
+  if(masteryEffect(actor,'furia')&&!actor.statuses?.has('weakened')&&!actor.statuses?.has('unconscious'))success=true;
+  else if(!modifiers.automaticFailure){
    let bonus=0;
    if(basicAbility(actor,'concentracao-inabalavel')){
     if(actor.getFlag?.('oprpg-native','basicConcentrationReady')){success=true;await actor.update({'flags.oprpg-native.basicConcentrationReady':false});}

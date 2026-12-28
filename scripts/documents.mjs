@@ -25,6 +25,8 @@ import {limitResourceChanges,boundPreparedResources} from './resource-limits.mjs
 import {recalculateShipStructure} from './naval.mjs';
 import {atiradorReliableTalent} from './atirador-rules.mjs';
 import {samuraiTotalConcentrationActive} from './samurai-rules.mjs';
+import {masteryStatuses} from './mastery-expanded-rules.mjs';
+import {masteryEffect} from './mastery-rules.mjs';
 export class OPRPGActor extends foundry.documents.Actor {
   async _preUpdate(changes,options,user){
     if(await super._preUpdate(changes,options,user)===false)return false;
@@ -54,9 +56,10 @@ export class OPRPGActor extends foundry.documents.Actor {
     // Core already prepares the type model. Recheck bounds after final-phase effects.
     boundPreparedResources(this.system,this._source.system);
     if(this.type!=='ship'){
-      for(const status of individualityImmunities(this))if(status!=='frightened'||![...this.effects].some(effect=>!effect.disabled&&effect.flags?.['oprpg-native']?.mastery?.sovereignFear))this.statuses.delete(status);
-      for(const rule of activeItemRules(this.system,[...(this.items??[])]))if(rule.kind==='conditionImmunity'&&rule.value>0)this.statuses.delete(rule.key);
-      for(const status of this._source?.system?.damageMitigation?.conditionImmunities??[])this.statuses.delete(status);
+      const hasSovereignFear=[...this.effects].some(effect=>!effect.disabled&&(effect.flags?.['oprpg-native']?.mastery?.sovereignFear||effect.flags?.['oprpg-native']?.haki?.sovereignFear));
+      for(const status of individualityImmunities(this))if(status!=='frightened'||!hasSovereignFear)this.statuses.delete(status);
+      for(const rule of activeItemRules(this.system,[...(this.items??[])]))if(rule.kind==='conditionImmunity'&&rule.value>0&&(rule.key!=='frightened'||!hasSovereignFear))this.statuses.delete(rule.key);
+      for(const status of this._source?.system?.damageMitigation?.conditionImmunities??[])if(status!=='frightened'||!hasSovereignFear)this.statuses.delete(status);
       const defense=defenseProfile(this);this.system.defense.rating=defense.rating;this.system.defense.breakdown=defense;
       if(hakiEffect(this,'movement-zero')||hakiEffect(this,'authority-limited')){this.system.effectiveMovement=0;for(const key of Object.keys(this.system.movementModes))this.system.movementModes[key]=0;}
       const virtual=cyborgState(this).virtual;if(virtual)this.system.vitality.virtualValue=virtual.value;
@@ -108,8 +111,11 @@ export class OPRPGActor extends foundry.documents.Actor {
     if (!Object.hasOwn(ATTRIBUTES, id)) throw new Error("Atributo desconhecido.");
     const authorized=consumeSheetRollToken(sheetToken);
     const numbers=actorNumbers(this.system,this.type);const attribute = numbers.attributes[id];
-    const modifiers=conditionModifiers(conditionSet(this.statuses,{...this.system.vitality,dead:this.system.vitalityState.dead}),{kind:save?"save":"attribute",attribute:id,usesSight,usesHearing,fearSourceVisible});
+    const modifiers=conditionModifiers(conditionSet(masteryStatuses(this),{...this.system.vitality,dead:this.system.vitalityState.dead}),{kind:save?"save":"attribute",attribute:id,usesSight,usesHearing,fearSourceVisible});
     const individuality=individualityRollModifiers(this,save?'save':'attribute',id);modifiers.automaticFailure||=individuality.automaticFailure;disadvantage||=individuality.disadvantage;
+    if(save&&masteryEffect(this,'furia')&&['strength','dexterity','constitution'].includes(id)&&!this.statuses?.has('weakened')&&!this.statuses?.has('unconscious')){const data={speaker:ChatMessage.getSpeaker({actor:this}),content:`Salvaguarda de ${ATTRIBUTES[id]}: sucesso automático por Fúria.`};ChatMessage.applyRollMode(data,game.settings.get("core","rollMode"));return authorized?createAuthorizedChatMessage(data):ChatMessage.create(data);}
+    if(!save&&usesHearing&&masteryEffect(this,'percepcao-verdadeira')){const data={speaker:ChatMessage.getSpeaker({actor:this}),content:`Teste de ${ATTRIBUTES[id]} (audição): sucesso automático por Percepção Verdadeira.`};ChatMessage.applyRollMode(data,game.settings.get("core","rollMode"));return authorized?createAuthorizedChatMessage(data):ChatMessage.create(data);}
+    if(save){const eclipse=masteryEffect(this,'eclipse-next-save');if(eclipse){disadvantage=true;await eclipse.delete();}}
     if(modifiers.automaticFailure){const data={speaker:ChatMessage.getSpeaker({actor:this}),content:`Falha automática por condição: ${save?"salvaguarda":"teste"} de ${ATTRIBUTES[id]}.`};ChatMessage.applyRollMode(data,game.settings.get("core","rollMode"));return authorized?createAuthorizedChatMessage(data):ChatMessage.create(data);}
     if(save&&id==='dexterity'&&this.getFlag('oprpg-native','expertise')?.kind==='autoDexSave'){await this.update({'flags.oprpg-native.expertise':null});const data={speaker:ChatMessage.getSpeaker({actor:this}),content:'Salvaguarda de Destreza: sucesso automático por expertise.'};return authorized?createAuthorizedChatMessage(data):ChatMessage.create(data);}
     if(save)({advantage,disadvantage}=await applySaveEffects(this,id,{advantage,disadvantage}));
@@ -178,7 +184,7 @@ export class OPRPGActor extends foundry.documents.Actor {
     const individuality=individualityRollModifiers(this,'skill',id);disadvantage||=individuality.disadvantage;
     if(individuality.automaticFailure){const data={speaker:ChatMessage.getSpeaker({actor:this}),content:`Falha automática em ${SKILLS[id].label} pelo defeito ativo.`};ChatMessage.applyMode(data);return authorized?createAuthorizedChatMessage(data):ChatMessage.create(data);}
     const attrKey=skillAttribute(id,this.system.skills[id]);
-    const modifiers=conditionModifiers(conditionSet(this.statuses,{...this.system.vitality,dead:this.system.vitalityState.dead}),{kind:"attribute",attribute:attrKey});
+    const modifiers=conditionModifiers(conditionSet(masteryStatuses(this),{...this.system.vitality,dead:this.system.vitalityState.dead}),{kind:"attribute",attribute:attrKey});
     advantage||=itemRuleAdvantage(this.system,[...(this.items??[])],"skillAdvantage",id);
     const environment=underwaterContext(this.system);if(id==='perception'&&environment.submerged&&!environment.aquatic)disadvantage=true;
     advantage||=modifiers.advantage;disadvantage||=modifiers.disadvantage;

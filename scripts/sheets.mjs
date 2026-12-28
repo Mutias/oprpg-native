@@ -24,6 +24,7 @@ import {contentArtwork} from './content-art.mjs';
 import {hasFruit,techniqueSections,bindTechniqueList,techniqueRollPreview} from './presentation/technique-list.mjs';
 import {useHakiTalent,learnedHakiSummary,renewHakiShield} from './haki-use.mjs';
 import {configureFruit,choosePath,chooseProfession} from './subsystem-ui.mjs';
+import {fruitLocked,isNightChild} from './fruit-rules.mjs';
 import {bindItemLists} from './presentation/item-lists.mjs';
 import {longRestDialog,shortRestDialog} from './classic-dialogs.mjs';
 import {sheetSummary,itemSummary} from './sheet-summary.mjs';
@@ -59,7 +60,7 @@ const guarded = handler => async function (...args) {
 };
 const selectOptions = (map, selected) => Object.entries(map).map(([value, label]) => ({value, label, selected: value === selected}));
 const escape=value=>foundry.utils.escapeHTML(String(value));
-const readOnlyActorActions=new Set(['selectTab','editItem','viewOrigin','openFeatureUses','openPowers','openFruit','toggleSidebar','hakiFocus','hakiNode','hakiZoom','hakiInspect','hakiFit','openHakiControls']);
+const readOnlyActorActions=new Set(['selectTab','shipCombatPhase','editItem','viewOrigin','openFeatureUses','openPowers','openFruit','toggleSidebar','hakiFocus','hakiNode','hakiZoom','hakiInspect','hakiFit','openHakiControls']);
 const readOnlyItemActions=new Set(['selectItemTab','selectActivityTab','selectActivitySection','selectVariant','openActivityEditor','openActivityDrawer','closeActivityDrawer','selectDrawerSection','jumpBlueprint']);
 async function actorEffect(actor,target){
  const effect=target.dataset.effectUuid?await fromUuid(target.dataset.effectUuid):actor.effects.get(target.dataset.effectId);
@@ -209,10 +210,13 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const reference=await contentPicker(type,'Adicionar '+CATEGORIES[type]);if(!reference)return;
         const source=await resolveContent(reference);const data=source.toObject?source.toObject():structuredClone(source);
         for(const key of ['_id','id','uuid','folder','ownership','_stats'])delete data[key];
-        if(type==='fruit'&&data.flags?.['oprpg-native']?.fruitPreset&&this.actor.type!=='ship'){
-          const {applyFruitPreset}=await import('./fruit-services.mjs');
-          const created=await applyFruitPreset(this.actor,data);
-          return created[0]?.sheet?.render({force:true});
+        if(type==='fruit'&&this.actor.type!=='ship'){
+          if(fruitLocked(this.actor.system)&&!isNightChild(this.actor.system))throw new Error('Este personagem já consumiu sua Akuma no Mi permanentemente e não pode adicionar ou trocar outra.');
+          if(data.flags?.['oprpg-native']?.fruitPreset){
+            const {applyFruitPreset}=await import('./fruit-services.mjs');
+            const created=await applyFruitPreset(this.actor,data);
+            return created[0]?.sheet?.render({force:true});
+          }
         }
         const [created]=await this.actor.createEmbeddedDocuments('Item',[data]);return created.sheet.render({force:true});
       }),
@@ -391,6 +395,7 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         if (!this.actor.isOwner) throw new Error("Sem permissão de edição.");
         const type = target.dataset.type;
         if (!Object.hasOwn(CATEGORIES, type) || ["species","style"].includes(type)) throw new Error("Raças e estilos são escolhidos no catálogo oficial.");
+        if (type === "fruit" && this.actor.type !== "ship" && fruitLocked(this.actor.system) && !isNightChild(this.actor.system)) throw new Error("Este personagem já consumiu sua Akuma no Mi permanentemente e não pode adicionar ou trocar outra.");
         if (type === "legendary" && (!game.user.isGM || this.actor.type !== "npc")) throw new Error("Ações lendárias são configuradas pelo mestre em NPCs nesta versão.");
         const [item] = await this.actor.createEmbeddedDocuments("Item", [{name: `Nova ${CATEGORIES[type]}`, type}]);
         return item.sheet.render({force: true});
@@ -407,16 +412,26 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       try{const mod=await import('./progression-ui.mjs');if(item.type==='style')await mod.advanceDialog(this.actor,item.uuid);else if(item.type==='training')await mod.trainingDialog(this.actor,item.uuid);else await mod.chooseOrigin(this.actor,item.type,item.uuid);}catch(error){ui.notifications.error(error.message);}
       return null;
     }
-    if(item.type==='fruit'&&item.flags?.['oprpg-native']?.fruitPreset&&this.actor.type!=='ship'){
-      try{
-        if(this.actor.system.fruit?.category&&this.actor.system.fruit.category!=='none'){
-          const ok=await dialog().confirm({window:{title:'Substituir Akuma no Mi?'},content:`<p>Este personagem já possui o perfil <strong>${escape(this.actor.system.fruit.name||this.actor.system.fruit.category)}</strong>. Aplicar <strong>${escape(item.name)}</strong> mesmo assim?</p>`});
-          if(!ok)return null;
-        }
-        const {applyFruitPreset}=await import('./fruit-services.mjs');
-        await applyFruitPreset(this.actor,item);
-      }catch(error){ui.notifications.error(error.message);}
-      return null;
+    if(item.type==='fruit'&&this.actor.type!=='ship'){
+      const locked=fruitLocked(this.actor.system),night=isNightChild(this.actor.system);
+      if(locked&&!night){
+        ui.notifications.error('Este personagem já consumiu sua Akuma no Mi permanentemente e não pode trocar nem adicionar outra.');
+        return null;
+      }
+      if(item.flags?.['oprpg-native']?.fruitPreset){
+        try{
+          if(locked&&night){
+            const ok=await dialog().confirm({window:{title:'Consumir nova Akuma no Mi?'},content:`<p><strong>Filho da Noite:</strong> adicionar <strong>${escape(item.name)}</strong> como nova Akuma no Mi consumida permanentemente? Os espaços de poderes da p. 32 continuam compartilhados.</p>`});
+            if(!ok)return null;
+          }else if(this.actor.system.fruit?.category&&this.actor.system.fruit.category!=='none'){
+            const ok=await dialog().confirm({window:{title:'Substituir Akuma no Mi?'},content:`<p>Este personagem já possui o perfil <strong>${escape(this.actor.system.fruit.name||this.actor.system.fruit.category)}</strong>. Aplicar <strong>${escape(item.name)}</strong> mesmo assim?</p>`});
+            if(!ok)return null;
+          }
+          const {applyFruitPreset}=await import('./fruit-services.mjs');
+          await applyFruitPreset(this.actor,item);
+        }catch(error){ui.notifications.error(error.message);}
+        return null;
+      }
     }
     return super._onDropItem(event,item);
   }
@@ -439,7 +454,7 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if(!context.canUse)for(const button of this.element.querySelectorAll('.op-body button[data-action],.op-sidebar button[data-action],.op-refsheet-character button[data-action],.op-gl-character button[data-action]'))if(!readOnlyActorActions.has(button.dataset.action))button.disabled=true;
     bindItemLists(this);bindTechniqueList(this);bindInlineFeatureUses(this);
     for(const button of this.element.querySelectorAll('[data-action="rollInitiative"],[data-action="rollAttribute"],[data-action="rollSkill"],[data-action="useItem"]'))button.disabled=!context.canUse;
-    for(const portrait of this.element.querySelectorAll('.op-portrait img[data-fallback]')) {
+    for(const portrait of this.element.querySelectorAll('.op-portrait img[data-fallback], .op-npc-portrait img[data-fallback]')) {
       const fallback=()=>{if(portrait.dataset.fallbackUsed)return;portrait.dataset.fallbackUsed="true";portrait.src=portrait.dataset.fallback;};
       portrait.addEventListener("error",fallback,{once:true});
       if(portrait.complete&&!portrait.naturalWidth)fallback();
@@ -452,12 +467,14 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const fruitAvailable=hasFruit(system,[...this.actor.items]);
     if(this.activeTab==='fruit'&&!fruitAvailable&&this.actor.type!=='character')this.activeTab='details';
     const showAssistant = game.settings.get("oprpg-native", "creationAssistant") && this.actor.type === "character";
-    if ((this.activeTab === "creation" && !showAssistant)||(this.actor.type==="ship"&&!['details','crew','rooms','inventory','effects'].includes(this.activeTab))) this.activeTab = "details";
+    if ((this.activeTab === "creation" && !showAssistant)||(this.actor.type==="ship"&&!['details','combat','crew','rooms','inventory','effects'].includes(this.activeTab))) this.activeTab = "details";
     const tab = this.activeTab ?? "details";
-    const groups=Object.entries(CATEGORIES).filter(([type])=>type!=="species"&&(type!=="legendary"||(game.user.isGM&&this.actor.type==="npc"))).map(([type,label])=>({type,label,canCreate:!['species','style'].includes(type),allowHomebrewFilter:!['species','style'].includes(type),canAddLibrary:['weapon','equipment','feature','technique','auxiliary','hakiTalent','fruit','personalization'].includes(type),items:this.actor.items.filter(item=>item.type===type).map(item=>({id:item.id,img:contentArtwork(item),name:item.name,needsReview:item.system.rulesReviewed===false,favorite:(system.favorites??[]).includes(item.id),grade:item.type==="technique"?item.system.grade:null,homebrew:item.system.origin==="homebrew",consumable:item.system.equipment?.consumable,trainingProgress:item.type==="training"?(item.system.training?.state==="learned"?"Aprendido":item.system.training?.state==="inProgress"?`Em andamento · ${item.system.training.completedDays}/${item.system.training.requiredDays} dias`:"Não iniciado"):null,inTraining:item.system.training?.state==="inProgress",quantity:item.system.equipment?.quantity,weight:item.system.equipment?.weight,equipped:equippedCount(item)>0,isEquipment:["weapon","equipment"].includes(item.type),isDial:Boolean(item.system.dial?.model),canUse:Boolean(item.system.activity)&&item.system.activity.activation!=="passive",activation:ACTIVATIONS[item.system.activity?.activation],...itemSummary(item,system,[...this.actor.items]),hasDamage:Boolean(item.system.activity?.damageFormula),...damagePreview(item)}))}));
+    const isNpcActor=this.actor.type==="npc";
+    const needsGroups=!isNpcActor||tab==="effects";
+    const groups=needsGroups?Object.entries(CATEGORIES).filter(([type])=>type!=="species"&&(type!=="legendary"||(game.user.isGM&&isNpcActor))).map(([type,label])=>({type,label,canCreate:!['species','style'].includes(type),allowHomebrewFilter:!['species','style'].includes(type),canAddLibrary:['weapon','equipment','feature','technique','auxiliary','hakiTalent','fruit','personalization'].includes(type),items:this.actor.items.filter(item=>item.type===type).map(item=>({id:item.id,img:contentArtwork(item),name:item.name,needsReview:item.system.rulesReviewed===false,favorite:(system.favorites??[]).includes(item.id),grade:item.type==="technique"?item.system.grade:null,homebrew:item.system.origin==="homebrew",consumable:item.system.equipment?.consumable,trainingProgress:item.type==="training"?(item.system.training?.state==="learned"?"Aprendido":item.system.training?.state==="inProgress"?`Em andamento · ${item.system.training.completedDays}/${item.system.training.requiredDays} dias`:"Não iniciado"):null,inTraining:item.system.training?.state==="inProgress",quantity:item.system.equipment?.quantity,weight:item.system.equipment?.weight,equipped:equippedCount(item)>0,isEquipment:["weapon","equipment"].includes(item.type),isDial:Boolean(item.system.dial?.model),canUse:Boolean(item.system.activity)&&item.system.activity.activation!=="passive",activation:ACTIVATIONS[item.system.activity?.activation],...itemSummary(item,system,[...this.actor.items]),hasDamage:Boolean(item.system.activity?.damageFormula),...damagePreview(item)}))})):[];
     const groupList=types=>groups.filter(group=>types.includes(group.type));
     const summary=sheetSummary(system,[...this.actor.items]);
-    for(const profession of summary.professions)profession.description=await foundry.applications.ux.TextEditor.implementation.enrichHTML(profession.description,{secrets:this.actor.isOwner,relativeTo:this.actor});
+    if(!isNpcActor)for(const profession of summary.professions)profession.description=await foundry.applications.ux.TextEditor.implementation.enrichHTML(profession.description,{secrets:this.actor.isOwner,relativeTo:this.actor});
     return {...context,...summary,areaEvasionActive:areaEvasionActive(this.actor),learnedHaki:learnedHakiSummary(this.actor), actor: this.actor, system, editable: this.actor.isOwner&&this.editMode!==false, canUse:this.actor.isOwner, isShip:this.actor.type==="ship", isNPC: this.actor.type === "npc", isGM: game.user.isGM,
       canChooseProfessions:true,
       portraitImage:system.appearance?.portraitMode==="token"?(this.actor.token?.texture?.src??this.actor.prototypeToken?.texture?.src??this.actor.img):this.actor.img,
@@ -478,21 +495,21 @@ export class OPRPGActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       hitDicePercent:Math.max(0,Math.min(100,100*(system.hitDice?.available??0)/(system.hitDice?.max||1))),healthPercent:Math.max(0,Math.min(100,100*system.vitality.value/(system.vitality.max||1))),powerPercent:system.power?Math.max(0,Math.min(100,100*system.power.value/(system.power.max||1))):0,
       showAssistant, detailsActive: tab === "details", contentActive: tab === "content", creationActive: tab === "creation",
       hasFruit:fruitAvailable,
-      compactTechniqueSections:techniqueSections([...this.actor.items],item=>{
+      compactTechniqueSections:isNpcActor?[]:techniqueSections([...this.actor.items],item=>{
         const selected=activityFor(item);
         const extra=activeItemRules(system,[...this.actor.items]).filter(rule=>rule.kind==='attackBonus'&&(!rule.key||rule.key==='all'||rule.key===item.type||rule.key===item.system.identifier)).reduce((sum,rule)=>sum+rule.value,0);
         const rollTitle=selected.attackBreakdown?.summary?`Origens (${selected.resolution?.kind==='save'?'CD':'Acerto'}): ${selected.attackBreakdown.summary}${selected.attackBreakdown.notes?.length?` · ${selected.attackBreakdown.notes.join(' · ')}`:''}`:'Usar técnica; conferir custos e condições';
         return {...selected,...damagePreview(item),roll:techniqueRollPreview(system,this.actor.type,selected,extra),rollTitle,rollSources:selected.attackBreakdown?.summary??''};
       },system.favorites??[]),
-      tabs:SHEET_TABS.filter(item=>(item.id!=='combat'||this.actor.type==='character')&&(item.id!=='masteries'||this.actor.type==='character')&&(item.id!=='individualities'||this.actor.type==='character')&&(item.id!=="fruit"||fruitAvailable||this.actor.type==="character")&&(item.id!=="creation"||showAssistant)&&(item.id!=="crew"&&item.id!=="rooms"||this.actor.type==="ship")&&(this.actor.type!=="ship"||["details","crew","rooms","inventory","effects"].includes(item.id))).map(item=>({...item,active:item.id===tab})),
+      tabs:SHEET_TABS.filter(item=>(item.id!=='combat'||this.actor.type==='character'||this.actor.type==='ship')&&(item.id!=='masteries'||this.actor.type==='character')&&(item.id!=='individualities'||this.actor.type==='character')&&(item.id!=="fruit"||fruitAvailable||this.actor.type==="character")&&(item.id!=="creation"||showAssistant)&&(item.id!=="crew"&&item.id!=="rooms"||this.actor.type==="ship")&&(this.actor.type!=="ship"||["details","combat","crew","rooms","inventory","effects"].includes(item.id))).map(item=>({...item,active:item.id===tab})),
       active:Object.fromEntries(SHEET_TABS.map(item=>[item.id,item.id===tab])),
       attributes: numbers?['strength','dexterity','constitution','will','wisdom','presence'].map(id=>({id,...numbers.attributes[id],abbreviation:{strength:"FOR",dexterity:"DES",constitution:"CON",wisdom:"SAB",presence:"PRE",will:"VON"}[id]})):[],
       skills:system.skills?Object.entries(SKILLS).map(([id,config])=>({id,...config,...system.skills[id],attribute:skillAttribute(id,system.skills[id])})):[],
       skillGroups:system.skills?['strength','dexterity','constitution','will','wisdom','presence'].map(attribute=>({attribute,label:ATTRIBUTES[attribute],abbreviation:{strength:"FOR",dexterity:"DES",constitution:"CON",wisdom:"SAB",presence:"PRE",will:"VON"}[attribute],skills:Object.entries(SKILLS).filter(([id])=>skillAttribute(id,system.skills[id])===attribute).map(([id,config])=>({id,...config,...system.skills[id],attribute,calculation:summary.skillDetails[id],abbreviation:{strength:"FOR",dexterity:"DES",constitution:"CON",wisdom:"SAB",presence:"PRE",will:"VON"}[attribute]}))})).filter(group=>group.skills.length>0):[],
-      checklist: this.actor.type==="ship"?[]:creationChecklist(system),
+      checklist: (this.actor.type==="ship"||isNpcActor)?[]:creationChecklist(system),
       inventoryGroups:groupList(["weapon","equipment"]),featureGroups:groupList(["feature","style","species","background","personalization","legendary"]),techniqueGroups:groupList(["technique","auxiliary"]),trainingGroups:groupList(["training"]),professionGroups:groupList(["profession"]),powerGroups:groupList(["hakiTalent"]),fruitGroups:groupList(["fruit"]),
       effects:[...(this.actor.allApplicableEffects?.()??this.actor.effects??[])].map(effect=>({id:effect.id,uuid:effect.uuid,name:effect.name,img:effect.img,disabled:effect.disabled,active:effect.active,editable:effect.isOwner,status:effect.disabled?"Desativado":effect.isSuppressed?"Suprimido / expirado":"Ativo",origin:effect.parent!==this.actor?effect.parent.name:null,duration:effect.isTemporary?effect.duration?.label??"":"Sem duração fixa"})),
-      species: game.items.filter(item => item.type === "species" && item.testUserPermission(game.user, "OBSERVER")).map(item => ({id: item.id, name: item.name, homebrew: item.system.origin === "homebrew"})),
+      species: isNpcActor?[]:game.items.filter(item => item.type === "species" && item.testUserPermission(game.user, "OBSERVER")).map(item => ({id: item.id, name: item.name, homebrew: item.system.origin === "homebrew"})),
       groups
     };
   }

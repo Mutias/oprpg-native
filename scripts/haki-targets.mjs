@@ -4,8 +4,14 @@ import {hakiEffectData} from './haki-use.mjs';
 import {hakiRank,hakiTalent,hakiEnabled,hakiParameter,hakiEffect} from './haki-rules.mjs';
 import {timedBoundary} from './lifecycle.mjs';
 import {individualityImmunities} from './individuality-rules.mjs';
-import {fruitActivity} from './mastery-rules.mjs';
-export function royalSusceptible(source,target,{fear=false}={}){return !hakiTalent(target,'rei')&&!target.system.haki?.kingAllowed&&!(target.system.npcHaki?.kingStage&&target.system.npcHaki.kingStage!=='none')&&!(target.system.legendaryActions?.max>0)&&!individualityImmunities(target).includes('frightened')&&!/amedrontad|frightened/i.test(String(target.system.conditionImmunities??''))&&target.system.attributes.will.base<source.system.attributes.will.base&&(fear||target.system.attributes.will.base<18);}
+import {fruitActivity,masteryTrait,masteryParameter} from './mastery-rules.mjs';
+import {activeItemRules} from './item-rules.mjs';
+export function royalSusceptible(source,target,{fear=false,deific=false}={}){
+ if(hakiTalent(target,'rei')||target.system.haki?.kingAllowed||(target.system.npcHaki?.kingStage&&target.system.npcHaki.kingStage!=='none')||(target.system.legendaryActions?.max>0))return false;
+ if(deific)return true;
+ const immuneFear=individualityImmunities(target).includes('frightened')||/amedrontad|frightened/i.test(String(target.system.conditionImmunities??''))||(target.system.damageMitigation?.conditionImmunities??[]).includes('frightened')||activeItemRules(target.system,[...(target.items??[])]).some(r=>r.kind==='conditionImmunity'&&r.value>0&&(r.key==='frightened'||/amedrontad/i.test(r.key)));
+ return !immuneFear&&target.system.attributes.will.base<source.system.attributes.will.base&&(fear||target.system.attributes.will.base<18);
+}
 export function sourceFruitEffect(effect){const uuid=effect.origin??effect.flags?.['oprpg-native']?.sourceItem;if(typeof uuid!=='string'||!uuid)return false;try{return Boolean(fruitActivity(fromUuidSync(uuid)));}catch{return false;}}
 export async function applyHakiControl(item,control,{targetUUID,effectId,outcome='frightened',penalty='attack'}={}){
  const actor=item.actor,id=control.key,rank=control.rank;
@@ -24,15 +30,17 @@ export async function applyHakiControl(item,control,{targetUUID,effectId,outcome
    const boundary=timedBoundary(game.combat,target,{point:id==='antecipar-movimentos'?'start':'end'}),timer=boundary?{boundary}:{seconds:6};
    if(id==='antecipar-movimentos'){await target.createEmbeddedDocuments('ActiveEffect',[hakiEffectData(item,'movement-zero',{...timer})]);return;}
    const baseRoyalDc=8+actor.system.proficiency.bonus+actor.system.attributes.will.modifier;
+   const deific=id==='soberania-do-rei'&&Boolean(masteryTrait(actor,'emissao-deifica'));
    let dc=id==='emissao-de-autoridade'?hakiParameter(actor,id,'dc',18):(hakiTalent(actor,'autoridade-do-rei')?hakiParameter(actor,'autoridade-do-rei','dc',baseRoyalDc):baseRoyalDc);
-   if(id!=='emissao-de-autoridade'&&!royalSusceptible(actor,target,{fear:outcome==='frightened'}))return;
+   if(deific)dc+=masteryParameter(actor,'emissao-deifica','sovereigntyDC',3);
+   if(id!=='emissao-de-autoridade'&&!royalSusceptible(actor,target,{fear:outcome==='frightened',deific}))return;
    const save=await savingThrowInside(target,'will',dc);
    if(id==='emissao-de-autoridade'){
     const kind=save.success?'authority-disadvantage':'authority-limited';
     const rules=save.success?Object.keys(target.system.attributes).flatMap(key=>penalty==='attribute'?[{kind:'attributeDisadvantage',key,amount:1}]:penalty==='save'?[{kind:'saveDisadvantage',key,amount:1}]:[]):[];
     await target.createEmbeddedDocuments('ActiveEffect',[hakiEffectData(item,kind,{...timer,rules,penalty})]);
-   }else if(!save.success)await target.createEmbeddedDocuments('ActiveEffect',[hakiEffectData(item,'royal-condition',{...(outcome==='unconscious'?{seconds:300}:(id==='soberania-do-rei'?{seconds:180}:timer)),statuses:[outcome],wakeOnDamage:outcome==='unconscious'})]);
-   else if(id==='soberania-do-rei'&&royalSusceptible(actor,target)){
+   }else if(!save.success)await target.createEmbeddedDocuments('ActiveEffect',[hakiEffectData(item,'royal-condition',{...(outcome==='unconscious'?{seconds:300}:(id==='soberania-do-rei'?{seconds:180}:timer)),statuses:[outcome],wakeOnDamage:outcome==='unconscious',sovereignFear:deific})]);
+   else if(id==='soberania-do-rei'&&royalSusceptible(actor,target,{deific})){
     const aura=hakiEffect(actor,'soberania-do-rei');if(aura)await target.createEmbeddedDocuments('ActiveEffect',[hakiEffectData(item,'royal-pressure',{seconds:Math.max(0,aura.flags['oprpg-native'].haki.until-game.time.worldTime),auraUUID:aura.uuid,radius:aura.flags['oprpg-native'].haki.radius})]);
    }
   });

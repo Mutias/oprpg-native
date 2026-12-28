@@ -1,4 +1,5 @@
 // Regras de consulta e modos de uso do Jogador 2.1, pp.231–242.
+import {masteryEffect,masteryParameter} from './mastery-rules.mjs';
 export const REVIEW={
  'ataque-infuso':{effects:'Ignorar Intangibilidade e proteções sobrenaturais aplicáveis; formas de ataque comuns escolhidas e salvas.'},
  'endurecimento-defensivo':{effects:'Reserva máxima 20/40/60; 80 com Armadura Suprema avançada. Resistências pertencem somente ao escudo.'},
@@ -77,7 +78,7 @@ export function controlsFor(talent,rank,{armored=false,supreme=false}={}){
  if(id==='superacao-majestosa')return [limited(id,talent.name,r===1?1:2,'Ação bônus',0,'long',{detail:'Recuperar 1 uso de outra característica'})];
  if(id==='vontade-do-rei')return [row(id,talent.name,{kind:'use',detail:`Recuperar PV e metade dos PP após ${r>=3?2:5} turnos inconsciente; consequências em 2 minutos`})];
  if(id==='soberania-do-rei')return [toggle(id,talent.name,{action:'Ação',duration:60,detail:`Aura ${ranks([15,30,60],r)} m · até 1 minuto`})];
- if(id==='presenca-esmagadora')return [row(id,talent.name,{detail:'Passivo · 2d6 Psíquico em hostis elegíveis a 3 m'}),...(r>=3?[limited(id+':dados','Presença Esmagadora · dados extras',1,'',0,'long',{detail:'Dados iguais ao ND · técnica de alvo único'})]:[])];
+ if(id==='presenca-esmagadora'){const abyssal=Boolean(talent.actor&&masteryEffect(talent.actor,'aura-abissal'));const dmg=abyssal?masteryParameter(talent.actor,'aura-abissal','damage','6d6'):'2d6',rng=abyssal?masteryParameter(talent.actor,'aura-abissal','range',9):3;return [row(id,talent.name,{detail:`Passivo · ${dmg} Psíquico em hostis elegíveis a ${rng} m${abyssal?' (Aura Abissal)':''}`}),...(r>=3?[limited(id+':dados','Presença Esmagadora · dados extras',1,'',0,'long',{detail:'Dados iguais ao ND · técnica de alvo único'})]:[])];}
  if(id==='armamento-do-rei')return [row(id,talent.name,{kind:'use',pp:3,detail:'Crítico comum e dados máximos · 1/turno'})];
  if(id==='emissao-de-autoridade')return [row(id,talent.name,{kind:'use',action:'Ação',detail:'VON CD 18 · alcance 120 m'})];
  return [row(id,talent.name,{detail:REVIEW[id]?.effects??'Consulte a regra deste talento.'})];

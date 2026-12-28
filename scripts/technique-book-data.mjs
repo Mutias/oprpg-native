@@ -823,7 +823,8 @@ const bookTechniques = {
       "damageType": "bludgeoning",
       "kind": "save",
       "saveAttribute": "dexterity",
-      "onSave": "none"
+      "onSave": "none",
+      "structureMultiplier": 2
     },
     "page": 60
   },
@@ -1095,7 +1096,8 @@ const bookTechniques = {
       "saveAttribute": "constitution",
       "addAttributeToAttack": true,
       "secondarySaveAttribute": "constitution",
-      "secondaryStatus": "prone"
+      "secondaryStatus": "prone",
+      "pushMaximumTargetSize": "large"
     },
     "page": 88
   },
@@ -1476,7 +1478,10 @@ const bookTechniques = {
       "requirements": "Ação Poderosa",
       "powerCost": 14,
       "activation": "powerful",
-      "concentration": true
+      "concentration": true,
+      "area": {
+        "shape": "none"
+      }
     },
     "resolution": {
       "kind": "utility"
@@ -1891,7 +1896,11 @@ const bookTechniques = {
       "powerCost": 9,
       "damageFormula": "12d8",
       "activation": "powerful",
-      "concentration": false
+      "concentration": false,
+      "area": {
+        "shape": "emanation",
+        "distance": 1.5
+      }
     },
     "resolution": {
       "damageType": "piercing",
@@ -1916,7 +1925,8 @@ const bookTechniques = {
       "damageType": "slashing",
       "kind": "attack",
       "addAttributeToAttack": true,
-      "status": "bleeding"
+      "status": "bleeding",
+      "bleedingMultiplier": 2
     },
     "page": 112
   },

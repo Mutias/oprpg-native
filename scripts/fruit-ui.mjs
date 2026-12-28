@@ -1,8 +1,8 @@
 import {CONDITIONS} from './conditions.mjs';
 import {nativePrompt,navigationDialog,searchText} from './dialog-ui.mjs';
-import {fruitMetadata,fruitAllowances,fruitAwake,fruitItem,fruitState,fruitParameter,fruitAwakeningBenefit} from './fruit-rules.mjs';
+import {fruitMetadata,fruitAllowances,fruitAwake,fruitItem,fruitState,fruitParameter,fruitAwakeningBenefit,fruitLocked,isNightChild,consumedFruits,hasZoanFruit} from './fruit-rules.mjs';
 import {FRUIT_POINTS,FRUIT_MANIFESTATIONS,FRUIT_ASPECTS} from './fruit-catalog.mjs';
-import {configureFruitProfile,chooseFruitAspect,chooseFruitTraits,learnFruitPoint,learnFruitManifestation,pointTechnique,fruitAreaTechnique,setFruitForm,toggleFruitAwakening,useFruitPower} from './fruit-services.mjs';
+import {configureFruitProfile,lockFruitProfile,consumeAdditionalFruit,unlockFruitProfile,chooseFruitAspect,chooseFruitTraits,learnFruitPoint,learnFruitManifestation,pointTechnique,fruitAreaTechnique,setFruitForm,toggleFruitAwakening,useFruitPower} from './fruit-services.mjs';
 import {ZOAN_TRAITS} from './zoan-traits.mjs';
 import {DAMAGE_TYPES,SKILLS} from './engine.mjs';
 import {ATTRIBUTES} from './rules.mjs';
@@ -10,21 +10,93 @@ import {postItemDescription} from './item-description.mjs';
 import {effectEditor} from './effect-editor.mjs';
 import {tokenFromSheetSession} from './chat-auth.mjs';
 const esc=v=>foundry.utils.escapeHTML(String(v??''));
+const catLabels={none:'Nenhuma',logia:'Logia',paramecia:'Paramecia',zoan:'Zoan'};
+const modeLabels={simple:'Simples',advanced:'Avançado'};
+const subtypeLabels={common:'Comum',ancestral:'Ancestral',mythical:'Mítica'};
 const options=(map,value)=>Object.entries(map).map(([id,name])=>`<option value="${id}" ${id===value?'selected':''}>${esc(name)}</option>`).join('');
+const fruitOriginSelect=(fruits,selected='')=>fruits.length>1?`<label>Akuma no Mi de origem<select name="originFruitId">${fruits.map(fr=>`<option value="${esc(fr.id)}" ${fr.id===selected?'selected':''}>${esc(fr.name||catLabels[fr.category]||fr.category)} (${catLabels[fr.category]||fr.category})</option>`).join('')}</select></label>`:'';
 const prompt=opts=>nativePrompt({classes:['oprpg-native','op-dialog','op-flow'],position:{width:680},...opts});
 export async function fruitConfiguration(actor){
  const f=actor.toObject().system.fruit;
- const result=await prompt({window:{title:'Configurar Akuma no Mi'},content:`<label>Nome do fruto<input name="name" value="${esc(f.name)}"></label><div class="op-grid"><label>Categoria<select name="category">${options({none:'Nenhuma',logia:'Logia',paramecia:'Paramecia',zoan:'Zoan'},f.category)}</select></label><label>Tipo de usuário · Logia/Paramecia<select name="mode">${options({'':'Escolher perfil',simple:'Simples',advanced:'Avançado'},f.mode)}</select></label><label>Tipo de Zoan<select name="subtype">${options({common:'Comum',ancestral:'Ancestral',mythical:'Mítica'},f.subtype)}</select></label><label>Categoria do fruto<select name="rarity">${options({'':'Não definida',S:'S',A:'A',B:'B',C:'C'},f.rarity)}</select></label></div><label class="op-checkbox"><input name="awakened" type="checkbox" ${f.awakened?'checked':''}> Despertar adquirido</label><p class="op-hint">Adquirir o despertar não ativa o estágio. O botão na ficha controla a entrada e a manutenção em PP. A aprovação do despertar continua com a mesa.</p><label>Tipo de despertar · Logia/Paramecia<select name="awakeningType">${options({'':'Escolher tipo',enhancer:'Aprimorador',transmuter:'Transmutador',holist:'Holista'},f.awakeningType)}</select></label><label>Atributo fixo de Controle Supremo · Holista<select name="supremeAttribute">${options({'':'Escolher atributo',...ATTRIBUTES},f.supremeAttribute)}</select></label><label>Efeito Variável · Holista / Zoan Mítica<select name="variableEffect">${options({'':'Escolher efeito',body:'Corpo Aprimorado',sustainable:'Transformação Sustentável',broad:'Técnicas Abrangentes',area:'Área Afetada'},f.variableEffect)}</select></label><label>Estágio e observações anteriores<textarea name="notes">${esc(f.notes)}${f.stage?'\nEstágio registrado anteriormente: '+esc(f.stage):''}</textarea></label>`,ok:{label:'Salvar perfil',callback:(_e,_b,app)=>{const f=app.element.querySelector('form').elements;return {name:f.name.value.trim(),category:f.category.value,mode:f.mode.value,subtype:f.subtype.value,rarity:f.rarity.value,awakened:f.awakened.checked,awakeningType:f.awakeningType.value,supremeAttribute:f.supremeAttribute.value,variableEffect:f.variableEffect.value,notes:f.notes.value};}}});
+ const locked=fruitLocked(actor.system);
+ const lockZoan=locked&&(f.category==='zoan'||hasZoanFruit(actor.system));
+ const lockMode=locked&&Boolean(f.mode);
+ const lockRarity=locked&&Boolean(f.rarity);
+ const lockBanner=locked?'<p class="op-hint"><strong>Akuma no Mi travada permanentemente:</strong> nome, categoria e perfil já definidos não podem ser alterados. Você ainda pode editar Despertar e observações.</p>':'';
+ const result=await prompt({window:{title:'Configurar Akuma no Mi'},content:`${lockBanner}<label>Nome do fruto<input name="name" value="${esc(f.name)}" ${locked&&f.name?.trim()?'disabled':''}></label><div class="op-grid"><label>Categoria<select name="category" ${locked?'disabled':''}>${options({none:'Nenhuma',logia:'Logia',paramecia:'Paramecia',zoan:'Zoan'},f.category)}</select></label><label>Tipo de usuário · Logia/Paramecia<select name="mode" ${lockMode?'disabled':''}>${options({'':'Escolher perfil',simple:'Simples',advanced:'Avançado'},f.mode)}</select></label><label>Tipo de Zoan<select name="subtype" ${lockZoan?'disabled':''}>${options({common:'Comum',ancestral:'Ancestral',mythical:'Mítica'},f.subtype)}</select></label><label>Categoria do fruto<select name="rarity" ${lockRarity?'disabled':''}>${options({'':'Não definida',S:'S',A:'A',B:'B',C:'C'},f.rarity)}</select></label></div><label class="op-checkbox"><input name="awakened" type="checkbox" ${f.awakened?'checked':''}> Despertar adquirido</label><p class="op-hint">Adquirir o despertar não ativa o estágio. O botão na ficha controla a entrada e a manutenção em PP. A aprovação do despertar continua com a mesa.</p><label>Tipo de despertar · Logia/Paramecia<select name="awakeningType">${options({'':'Escolher tipo',enhancer:'Aprimorador',transmuter:'Transmutador',holist:'Holista'},f.awakeningType)}</select></label><label>Atributo fixo de Controle Supremo · Holista<select name="supremeAttribute">${options({'':'Escolher atributo',...ATTRIBUTES},f.supremeAttribute)}</select></label><label>Efeito Variável · Holista / Zoan Mítica<select name="variableEffect">${options({'':'Escolher efeito',body:'Corpo Aprimorado',sustainable:'Transformação Sustentável',broad:'Técnicas Abrangentes',area:'Área Afetada'},f.variableEffect)}</select></label><label>Estágio e observações anteriores<textarea name="notes">${esc(f.notes)}${f.stage?'\nEstágio registrado anteriormente: '+esc(f.stage):''}</textarea></label>`,ok:{label:'Salvar perfil',callback:(_e,_b,app)=>{const els=app.element.querySelector('form').elements;return {name:els.name.value.trim(),category:els.category.value,mode:els.mode.value,subtype:els.subtype.value,rarity:els.rarity.value,awakened:els.awakened.checked,awakeningType:els.awakeningType.value,supremeAttribute:els.supremeAttribute.value,variableEffect:els.variableEffect.value,notes:els.notes.value};}}});
  if(result)return configureFruitProfile(actor,result);
 }
-export async function fruitAspectPicker(actor){
- const f=actor.system.fruit,entries=Object.entries(FRUIT_ASPECTS).filter(([id,a])=>a.category===f.category||id==='alternative'&&f.category==='zoan'&&f.subtype==='mythical').map(([id,a])=>({id,name:a.name}));
- const id=await navigationDialog('Aspecto Inato',[...entries,{id:'extra-mp',name:'Trocar por uma MP criada'},{id:'custom',name:'Criar Aspecto único'}]);if(!id)return;
- let custom;if(id==='custom')custom=await authorFruitRule('Aspecto Inato',false);if(id==='custom'&&!custom)return;
- const result=await chooseFruitAspect(actor,id,custom);return result;
+export async function fruitLockDialog(actor){
+ const f=actor.system.fruit;
+ if(!f.category||f.category==='none'||!f.name?.trim()||(['logia','paramecia'].includes(f.category)&&!['simple','advanced'].includes(f.mode))){
+  ui.notifications?.warn?.('Preencha nome, categoria e tipo de usuário (para Logia/Paramecia) antes de consumir/travar a Akuma no Mi.');
+  return fruitConfiguration(actor);
+ }
+ const detail=f.category==='zoan'?`Zoan ${subtypeLabels[f.subtype]||f.subtype}`:`${catLabels[f.category]} · ${modeLabels[f.mode]||f.mode}`;
+ const nightNote=isNightChild(actor.system)?'<p class="op-hint"><strong>Filho da Noite:</strong> esta fruta ficará registrada permanentemente, mas você poderá consumir outras Akuma no Mi depois seguindo os espaços compartilhados da p. 32.</p>':'<p class="op-hint"><strong>Atenção:</strong> após confirmar, esta Akuma no Mi ficará travada permanentemente nesta ficha. Não será possível trocá-la nem adicionar outra (somente o Narrador poderá destravar em caso de erro).</p>';
+ const confirmed=await prompt({window:{title:'Consumir / Travar Akuma no Mi'},content:`<div class="op-flow-summary"><span>Fruto <b>${esc(f.name)}</b></span><span>Perfil <b>${esc(detail)}</b></span>${f.rarity?`<span>Raridade <b>${esc(f.rarity)}</b></span>`:''}</div>${nightNote}`,ok:{label:'Confirmar e travar',callback:()=>true}});
+ if(confirmed)return lockFruitProfile(actor);
 }
-async function authorFruitRule(title,manifestation=false,pointGrade=null){
- return prompt({window:{title},content:`<label>Nome<input name="title" required></label><label>Regra completa<textarea name="description" rows="6" required></textarea></label>${manifestation?`<label>Ativação<select name="activation">${options({passive:'Passiva · 3 PV',other:'Inação · 5 PV',bonus:'Ação bônus · 8 PV',reaction:'Reação · 8 PV',powerful:'Ação poderosa · 9 PV'},'bonus')}</select></label><label>Custo bruto dos efeitos em Pontos Virtuais<input name="virtualPoints" type="number" min="0" max="12" value="0"></label><label>Pontos Virtuais adicionais por reduções válidas<input name="reduction" type="number" min="0" value="0"></label><p class="op-hint">As MPs não consomem PP. Dano direto, aumento de dano e recuperação de PP são proibidos. Cura exige limite; aumentar CR exige ação poderosa. O custo bruto nunca ultrapassa 12 PV; Técnica Rápida/Demorada não são permitidas. Configure efeitos e atividades no item criado.</p>`:pointGrade?`<label>PP virtuais dos traços realçados<input name="virtualPoints" type="number" min="0" max="${pointGrade===1?0:pointGrade*2}" value="0"></label><p class="op-hint">O custo dos traços deve ser descontado do orçamento da técnica interna. Configure a técnica e os efeitos no editor após criar.</p>`:'<p class="op-hint">O Aspecto personalizado poderá receber atividades e efeitos no editor do item.</p>'}`,ok:{label:'Criar',callback:(_e,_b,app)=>{const f=app.element.querySelector('form').elements;return {name:f.title.value.trim(),description:f.description.value,activation:f.activation?.value,virtualPoints:Number(f.virtualPoints?.value??0),reduction:Number(f.reduction?.value??0)};}}});
+export async function fruitConsumeAdditionalDialog(actor){
+ if(!isNightChild(actor.system))throw new Error('Apenas personagens com a variação rara Filho da Noite podem consumir mais de uma Akuma no Mi.');
+ const existing=consumedFruits(actor.system);
+ const result=await prompt({
+  window:{title:'Consumir nova Akuma no Mi · Filho da Noite'},
+  content:`<p class="op-hint"><strong>Filho da Noite (p. 32):</strong> ao consumir um novo fruto, os espaços de Aspecto, MPs, Traços, Técnicas/Points e Auxiliares continuam compartilhados. Você pode criar ou substituir elementos indicando o fruto de origem.</p>${existing.length?`<p class="op-hint">Frutos já consumidos: <strong>${existing.map(fr=>esc(fr.name||catLabels[fr.category])).join(', ')}</strong>.</p>`:''}<label>Nome do novo fruto<input name="name" required></label><div class="op-grid"><label>Categoria<select name="category">${options({logia:'Logia',paramecia:'Paramecia',zoan:'Zoan'},'paramecia')}</select></label><label>Tipo de usuário · Logia/Paramecia<select name="mode">${options({'':'Escolher perfil',simple:'Simples',advanced:'Avançado'},'simple')}</select></label><label>Tipo de Zoan<select name="subtype">${options({common:'Comum',ancestral:'Ancestral',mythical:'Mítica'},'common')}</select></label><label>Categoria do fruto<select name="rarity">${options({'':'Não definida',S:'S',A:'A',B:'B',C:'C'},'')}</select></label></div><label>Observações<textarea name="notes" rows="3"></textarea></label>`,
+  ok:{label:'Consumir fruto',callback:(_e,_b,app)=>{const els=app.element.querySelector('form').elements;return {name:els.name.value.trim(),category:els.category.value,mode:els.category.value==='zoan'?'':els.mode.value,subtype:els.subtype.value,rarity:els.rarity.value,notes:els.notes.value};}},
+  validate:v=>{if(!v.name)throw new Error('Informe o nome da nova Akuma no Mi.');if(['logia','paramecia'].includes(v.category)&&!['simple','advanced'].includes(v.mode))throw new Error('Escolha o tipo de usuário (Simples ou Avançado).');}
+ });
+ if(!result)return;
+ const added=await consumeAdditionalFruit(actor,result);
+ ui.notifications?.info?.(`${added.name} registrada. Você já pode substituir ou criar Técnicas/Points indicando a Akuma no Mi de origem.`);
+ return added;
+}
+export async function fruitGMUnlockDialog(actor){
+ if(!globalThis.game?.user?.isGM)throw new Error('Apenas o Narrador pode destravar ou redefinir uma Akuma no Mi.');
+ const fruits=consumedFruits(actor.system);
+ const items=[
+  {id:'unlock',name:'Destravar perfil para edição (liberar nome/categoria/troca)'},
+  ...(fruits.length>1?fruits.map(fr=>({id:'remove:'+fr.id,name:`Remover apenas "${fr.name||catLabels[fr.category]}" (${catLabels[fr.category]})`})):[]),
+  {id:'reset',name:'Redefinir Akuma no Mi (limpar perfil e lista consumida)'}
+ ];
+ const choice=await navigationDialog('Mestre · Gerenciar Akuma no Mi',items,'<p>Use apenas para corrigir erros de registro ou ajustes aprovados pela mesa. Itens e técnicas já criados não são apagados automaticamente.</p>');
+ if(!choice)return;
+ if(choice==='unlock'){
+  const ok=await prompt({window:{title:'Destravar Akuma no Mi'},content:'<p>Confirmar o destravamento do perfil da Akuma no Mi nesta ficha?</p>',ok:{label:'Destravar',callback:()=>true}});
+  if(ok)return unlockFruitProfile(actor,{mode:'unlock'});
+  return;
+ }
+ if(choice==='reset'){
+  const ok=await prompt({window:{title:'Redefinir Akuma no Mi'},content:'<p><strong>Atenção:</strong> o perfil e os frutos consumidos serão limpos desta ficha (técnicas/itens criados permanecem para revisão manual).</p>',ok:{label:'Redefinir',callback:()=>true}});
+  if(ok)return unlockFruitProfile(actor,{mode:'reset'});
+  return;
+ }
+ if(choice.startsWith('remove:')){
+  const fruitId=choice.slice(7),target=fruits.find(fr=>fr.id===fruitId);
+  if(!target)return;
+  const ok=await prompt({window:{title:'Remover fruto consumido'},content:`<p>Remover <strong>${esc(target.name||catLabels[target.category])}</strong> da lista de Akuma no Mi consumidas?</p>`,ok:{label:'Remover fruto',callback:()=>true}});
+  if(ok)return unlockFruitProfile(actor,{mode:'remove-consumed',fruitId});
+ }
+}
+export async function fruitAspectPicker(actor){
+ const fruits=consumedFruits(actor.system),night=isNightChild(actor.system);
+ const entries=Object.entries(FRUIT_ASPECTS).filter(([id,a])=>fruits.some(fr=>fr.category===a.category||(id==='alternative'&&fr.category==='zoan'&&fr.subtype==='mythical'))).map(([id,a])=>({id,name:a.name}));
+ const id=await navigationDialog('Aspecto Inato',[...entries,{id:'extra-mp',name:'Trocar por uma MP criada'},{id:'custom',name:'Criar Aspecto único'}]);if(!id)return;
+ let custom=null;
+ if(id==='custom')custom=await authorFruitRule('Aspecto Inato',false,null,night?fruits:[]);
+ if(id==='custom'&&!custom)return;
+ if(night&&id!=='custom'&&id!=='extra-mp'){
+  const eligible=fruits.filter(fr=>id==='elemental'?fr.category==='logia':id==='vigor'?fr.category==='zoan':(fr.category==='paramecia'||(fr.category==='zoan'&&fr.subtype==='mythical')));
+  if(eligible.length>1){
+   const originFruitId=await navigationDialog('Akuma no Mi de origem',eligible.map(fr=>({id:fr.id,name:`${fr.name||catLabels[fr.category]} (${catLabels[fr.category]})`})));
+   if(!originFruitId)return;
+   custom={originFruitId};
+  }
+ }
+ return chooseFruitAspect(actor,id,custom);
+}
+async function authorFruitRule(title,manifestation=false,pointGrade=null,originFruits=[]){
+ return prompt({window:{title},content:`${fruitOriginSelect(originFruits)}<label>Nome<input name="title" required></label><label>Regra completa<textarea name="description" rows="6" required></textarea></label>${manifestation?`<label>Ativação<select name="activation">${options({passive:'Passiva · 3 PV',other:'Inação · 5 PV',bonus:'Ação bônus · 8 PV',reaction:'Reação · 8 PV',powerful:'Ação poderosa · 9 PV'},'bonus')}</select></label><label>Custo bruto dos efeitos em Pontos Virtuais<input name="virtualPoints" type="number" min="0" max="12" value="0"></label><label>Pontos Virtuais adicionais por reduções válidas<input name="reduction" type="number" min="0" value="0"></label><p class="op-hint">As MPs não consomem PP. Dano direto, aumento de dano e recuperação de PP são proibidos. Cura exige limite; aumentar CR exige ação poderosa. O custo bruto nunca ultrapassa 12 PV; Técnica Rápida/Demorada não são permitidas. Configure efeitos e atividades no item criado.</p>`:pointGrade?`<label>PP virtuais dos traços realçados<input name="virtualPoints" type="number" min="0" max="${pointGrade===1?0:pointGrade*2}" value="0"></label><p class="op-hint">O custo dos traços deve ser descontado do orçamento da técnica interna. Configure a técnica e os efeitos no editor após criar.</p>`:'<p class="op-hint">O Aspecto personalizado poderá receber atividades e efeitos no editor do item.</p>'}`,ok:{label:'Criar',callback:(_e,_b,app)=>{const els=app.element.querySelector('form').elements;return {name:els.title.value.trim(),description:els.description.value,activation:els.activation?.value,virtualPoints:Number(els.virtualPoints?.value??0),reduction:Number(els.reduction?.value??0),originFruitId:els.originFruitId?.value??''};}}});
 }
 export async function fruitTraitsPicker(actor){
  const f=actor.toObject().system.fruit,l=fruitAllowances(actor.system,{active:fruitAwake(actor)}),extra=actor.getFlag('oprpg-native','fruitAwakenedTrait')??'',selected=[...f.traits];if(extra){const i=selected.lastIndexOf(extra);if(i>=0)selected.splice(i,1);}
@@ -58,6 +130,9 @@ export async function fruitTraitsPicker(actor){
  };
  const countSummaryPills=visibleCategories.map(cat=>`<span class="op-zoan-counter-pill" data-zoan-summary-pill="${cat}">${categoryMeta[cat].badge}: <strong data-zoan-count="${cat}">0</strong> / <b data-zoan-max="${cat}">${categoryMeta[cat].limit}</b></span>`).join('');
  const filterButtons=[['all','Todos'],...visibleCategories.map(cat=>[cat,categoryMeta[cat].badge+'s'])].map(([id,label],idx)=>`<button type="button" class="op-zoan-filter-btn" data-zoan-filter="${id}" aria-pressed="${idx===0?'true':'false'}">${label}</button>`).join('');
+ const hintText=l.nightChild
+  ? `Filho da Noite (p. 32): até 1 comum, 1 específico${l.ancestral?' e 1 ancestral':''}.${l.mythic?' Após adquirir o despertar da Mítica, +1 específico ou ancestral permanente.':''}`
+  : (l.mythic?'Mítica: até 2 comuns, 2 específicos e 1 ancestral. Após adquirir o despertar, +1 específico ou ancestral permanente.':'Até 3 comuns; Predador + até 3 específicos ou até 5 específicos. Ancestral: 1 ancestral e troca de até 3 específicos por ancestrais.');
  return nativePrompt({
   classes:['oprpg-native','op-dialog','op-flow','op-zoan-traits-dialog'],
   position:{width:760},
@@ -67,9 +142,9 @@ export async function fruitTraitsPicker(actor){
      <div class="op-zoan-counters">${countSummaryPills}</div>
      <span class="op-zoan-status" data-zoan-status></span>
     </div>
-    <p class="op-zoan-rule-hint">${l.mythic?'Mítica: até 2 comuns, 2 específicos e 1 ancestral. Após adquirir o despertar, +1 específico ou ancestral permanente.':'Até 3 comuns; Predador + até 3 específicos ou até 5 específicos. Ancestral: 1 ancestral e troca de até 3 específicos por ancestrais.'} Configure escolhas adicionais dentro do card selecionado.</p>
+    <p class="op-zoan-rule-hint">${hintText} Configure escolhas adicionais dentro do card selecionado.</p>
    </div>
-   ${!l.mythic?`<label class="op-zoan-predator-card"><input name="predator" type="checkbox" data-zoan-predator ${f.predator?'checked':''}><span><strong>Predador</strong><small>Carrega instinto de caça: ajusta o limite de traços específicos de 5 para 3.</small></span></label>`:''}
+   ${!l.mythic?`<label class="op-zoan-predator-card"><input name="predator" type="checkbox" data-zoan-predator ${f.predator?'checked':''}><span><strong>Predador</strong><small>${l.nightChild?'Registra instinto de caça na Zoan.':'Carrega instinto de caça: ajusta o limite de traços específicos de 5 para 3.'}</small></span></label>`:''}
    <div class="op-zoan-toolbar">
     <div class="op-zoan-search" role="search">
      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -113,7 +188,7 @@ export async function fruitTraitsPicker(actor){
      if(Object.hasOwn(totals,cat))totals[cat]+=qty;
      grandTotal+=qty;
     }
-    const maxMap={common:liveLimits.common,specific:liveLimits.specific,ancestral:liveLimits.ancestral+(f.subtype==='ancestral'?3:0)};
+    const maxMap={common:liveLimits.common,specific:liveLimits.specific,ancestral:liveLimits.ancestral+(!liveLimits.nightChild&&f.subtype==='ancestral'?3:0)};
     let allValid=true;
     for(const cat of visibleCategories){
      const countNode=root.querySelector(`[data-zoan-count="${cat}"]`);
@@ -121,10 +196,10 @@ export async function fruitTraitsPicker(actor){
      const pillNode=root.querySelector(`[data-zoan-summary-pill="${cat}"]`);
      const maxVal=cat==='ancestral'?maxMap.ancestral:liveLimits[cat];
      if(countNode)countNode.textContent=String(totals[cat]);
-     if(maxNode)maxNode.textContent=cat==='specific'&&!l.mythic?String(liveLimits.specific):String(maxVal);
+     if(maxNode)maxNode.textContent=String(maxVal);
      const over=cat==='ancestral'
       ? totals.ancestral>maxMap.ancestral
-      : (cat==='specific'&&f.subtype==='ancestral'
+      : (cat==='specific'&&!liveLimits.nightChild&&f.subtype==='ancestral'
         ? totals.specific+Math.max(0,totals.ancestral-1)>liveLimits.specific
         : totals[cat]>liveLimits[cat]);
      if(over)allValid=false;
@@ -190,16 +265,21 @@ export async function fruitTraitsPicker(actor){
  });
 }
 export async function fruitPointPicker(actor,grade){
- const choice=await prompt({window:{title:`${grade}º espaço · escolher Point`},content:`<div class="op-picker"><input data-op-search type="search" placeholder="Buscar Point" aria-label="Buscar Point"><span data-op-search-status></span>${FRUIT_POINTS.map(p=>`<details class="op-pick-entry"><summary><label class="op-checkbox"><input type="radio" name="point" value="${p.id}" required> ${p.name} · ${p.minimum?'técnica a partir do nível '+p.minimum:'traço realçado'}</label></summary><p class="op-fruit-book-rule">${esc(p.rules)}</p></details>`).join('')}<label class="op-pick-entry op-checkbox"><input name="point" type="radio" value="custom"> Criar Point próprio</label></div><p class="op-hint">Os modelos especiais podem ser escolhidos em qualquer ordem. As técnicas internas respeitam seus níveis mínimos.</p>`,ok:{label:'Aprender Point',callback:(_e,_b,app)=>app.element.querySelector('form').elements.point.value}});if(!choice)return;
- const custom=choice==='custom'?await authorFruitRule('Criar Point',false,grade):null;if(choice==='custom'&&!custom)return;
- const item=await learnFruitPoint(actor,choice,grade,custom);if(custom)return item.sheet.render({force:true});return item;
+ const zoanFruits=consumedFruits(actor.system).filter(fr=>fr.category==='zoan');
+ const picked=await prompt({window:{title:`${grade}º espaço · escolher Point`},content:`${fruitOriginSelect(zoanFruits)}<div class="op-picker"><input data-op-search type="search" placeholder="Buscar Point" aria-label="Buscar Point"><span data-op-search-status></span>${FRUIT_POINTS.map(p=>`<details class="op-pick-entry"><summary><label class="op-checkbox"><input type="radio" name="point" value="${p.id}" required> ${p.name} · ${p.minimum?'técnica a partir do nível '+p.minimum:'traço realçado'}</label></summary><p class="op-fruit-book-rule">${esc(p.rules)}</p></details>`).join('')}<label class="op-pick-entry op-checkbox"><input name="point" type="radio" value="custom"> Criar Point próprio</label></div><p class="op-hint">Os modelos especiais podem ser escolhidos em qualquer ordem. As técnicas internas respeitam seus níveis mínimos.</p>`,ok:{label:'Aprender Point',callback:(_e,_b,app)=>{const els=app.element.querySelector('form').elements;return {choice:els.point.value,originFruitId:els.originFruitId?.value??(zoanFruits[0]?.id??'')};}}});if(!picked?.choice)return;
+ const custom=picked.choice==='custom'?await authorFruitRule('Criar Point',false,grade,zoanFruits):null;if(picked.choice==='custom'&&!custom)return;
+ const originFruitId=custom?.originFruitId||picked.originFruitId;
+ const item=await learnFruitPoint(actor,picked.choice,grade,custom,{originFruitId});if(custom)return item.sheet.render({force:true});return item;
 }
 export async function fruitManifestationPicker(actor,slot){
  const allowance=fruitAllowances(actor.system,{active:fruitAwake(actor)}).mpSlots.find(s=>s.id===slot);if(!allowance)throw new Error('Espaço de manifestação indisponível.');
+ const fruits=consumedFruits(actor.system),night=isNightChild(actor.system);
  const mode=allowance.createdOnly?'create':await navigationDialog('Nova Manifestação de Poder',[{id:'special',name:'Escolher uma manifestação especial'},{id:'create',name:'Montar uma manifestação'}]);if(!mode)return;
- if(mode==='create'){const custom=await authorFruitRule('Montar Manifestação de Poder',true);if(!custom)return;const item=await learnFruitManifestation(actor,'custom',slot,custom);return item.sheet.render({force:true});}
- const {fruitSpecialAllowed}=await import('./fruit-rules.mjs');const choices=FRUIT_MANIFESTATIONS.map(m=>({...m,allowed:fruitSpecialAllowed(m.id,actor.system.fruit,allowance)}));
- const id=await prompt({window:{title:'Manifestações especiais'},content:`<div class="op-picker"><input data-op-search type="search" placeholder="Buscar manifestação" aria-label="Buscar manifestação"><span data-op-search-status></span>${choices.map(m=>`<details class="op-pick-entry"><summary><label class="op-checkbox"><input name="manifestation" type="radio" value="${m.id}" ${m.allowed?'required':'disabled'}> ${m.name}${m.allowed?'':' · perfil/categoria incompatível'}</label></summary><p class="op-fruit-book-rule">${esc(m.rules)}</p></details>`).join('')}</div>`,ok:{label:'Escolher',callback:(_e,_b,app)=>app.element.querySelector('form').elements.manifestation.value}});if(!id)return;const item=await learnFruitManifestation(actor,id,slot);if(['extremo','invulnerabilidade','potencializador'].includes(id))await fruitPowerConfiguration(item);return item;
+ if(mode==='create'){const custom=await authorFruitRule('Montar Manifestação de Poder',true,null,night?fruits:[]);if(!custom)return;const item=await learnFruitManifestation(actor,'custom',slot,custom,{originFruitId:custom.originFruitId||''});return item.sheet.render({force:true});}
+ const {fruitSpecialAllowed}=await import('./fruit-rules.mjs');
+ const choices=FRUIT_MANIFESTATIONS.map(m=>({...m,allowed:night?fruits.some(fr=>fruitSpecialAllowed(m.id,fr,allowance)):fruitSpecialAllowed(m.id,actor.system.fruit,allowance)}));
+ const picked=await prompt({window:{title:'Manifestações especiais'},content:`${night?fruitOriginSelect(fruits):''}<div class="op-picker"><input data-op-search type="search" placeholder="Buscar manifestação" aria-label="Buscar manifestação"><span data-op-search-status></span>${choices.map(m=>`<details class="op-pick-entry"><summary><label class="op-checkbox"><input name="manifestation" type="radio" value="${m.id}" ${m.allowed?'required':'disabled'}> ${m.name}${m.allowed?'':' · perfil/categoria incompatível'}</label></summary><p class="op-fruit-book-rule">${esc(m.rules)}</p></details>`).join('')}</div>`,ok:{label:'Escolher',callback:(_e,_b,app)=>{const els=app.element.querySelector('form').elements;return {id:els.manifestation.value,originFruitId:els.originFruitId?.value??''};}}});if(!picked?.id)return;
+ const item=await learnFruitManifestation(actor,picked.id,slot,null,{originFruitId:picked.originFruitId});if(['extremo','invulnerabilidade','potencializador'].includes(picked.id))await fruitPowerConfiguration(item);return item;
 }
 export async function fruitPowerConfiguration(item){
  const c=item.getFlag('oprpg-native','fruitConfig')??{},id=fruitMetadata(item).id;
@@ -208,11 +288,12 @@ export async function fruitPowerConfiguration(item){
 export async function fruitPowerMenu(actor,item,{sheetSession=null}={}){
  const mintToken=()=>tokenFromSheetSession(sheetSession);
  const m=fruitMetadata(item);if(!m)return item.sheet.render({force:true});let entries=[];
+ const fruits=consumedFruits(actor.system),hasZoan=hasZoanFruit(actor.system),hasMythic=fruits.some(fr=>fr.category==='zoan'&&fr.subtype==='mythical'),hasNonZoanSimple=fruits.some(fr=>fr.category!=='zoan'&&fr.mode==='simple');
  if(m.kind==='point')entries=[{id:'transform',name:'Assumir este Point'},...(FRUIT_POINTS.find(p=>p.id===m.id)?.pp?[{id:'technique',name:'Usar técnica interna'}]:[]),...(m.id==='guard'&&actor.system.progression.level>=12?[{id:'defense',name:'Heavy Defense · 10 PP'}]:[]),...(m.id==='brain'?[{id:'scope-technique',name:'Scope · técnica única'}]:[]),...(m.id==='tail'?[{id:'sweep',name:'Cauda Selvagem · ataque comum em quem estiver a 1,5 m'}]:[]),...(m.id==='scale'?[{id:'projectile',name:'Dragon Lance · ação bônus'}]:[]),...(m.id==='kung-fu'?[{id:'cobra',name:'Estilo da Cobra · 3 usos/descanso longo'}]:[]),...(m.id==='battle'?[{id:'warcry',name:'Warcry · ação bônus (5 usos/descanso curto ou longo)'}]:[]),...(m.id==='corpse'?[{id:'fall-apart',name:'Fall Apart · ataque da parte separada (1d8 + 3)'}]:[]),...(m.id==='hungry'?[{id:'brains',name:'Brains... · ativar frenesi (1 minuto)'},{id:'brains-bite',name:'Brains... · ataque de mordida (4d6 + FOR)'}]:[]),...(m.id==='walking-dead'?[{id:'night-stalker',name:'Night Stalker · teleporte e vantagem no próximo ataque'}]:[]),...(m.id==='prehistoric'&&actor.system.progression.level>=9?[{id:'area',name:'Tempuraudon · Área (Linha 9 m × 1,5 m · 8d8)'}]:[]),...(m.id==='immortal'?[{id:'eternity-survive',name:'Eternity · reação retornar a 1 PV'},{id:'eternity-revive',name:'Eternity · retornar após 30 min (metade PV + 1 exaustão)'}]:[]),...(m.id==='trunk'?[{id:'trunk-boost',name:'Arma de Tromba · +2 dados na próxima técnica'}]:[])];
  if(m.kind==='manifestation')entries=m.id==='orbes'?[{id:'create',name:'Criar orbe · sem ação'},{id:'dismiss',name:'Desfazer orbe · sem ação'},{id:'defensive',name:'Forma Defensiva · reação / 1 orbe'},{id:'offensive',name:'Forma Ofensiva · ação bônus / 1 orbe'},{id:'spatial',name:'Forma Espacial · ação bônus'},{id:'strategic',name:'Forma Estratégica · ação bônus / 1 orbe'}]:m.id==='potencializador'?[{id:'bonus',name:'Preparar dano · ação bônus'},{id:'free',name:'Preparar dano · alternativa sem ação / 5 usos'}]:m.id==='refinada'?[{id:'advantage',name:'Vantagem no ataque da técnica'},{id:'disadvantage',name:'Desvantagem na salvaguarda'},{id:'targets',name:'Escolher criaturas marcadas pela mira'}]:m.id==='elemental'?[{id:'cone',name:'Aumentar cone em 6 m'},{id:'sphere',name:'Aumentar raio em 3 m'},{id:'line',name:'Aumentar comprimento em 12 m'},{id:'width',name:'Aumentar largura em 1,5 m'},{id:'dice',name:'Adicionar um dado de dano'},{id:'condition',name:'Condição elemental · aplicar pela resolução'}]:[];
  if(m.kind==='aspect')entries=m.id==='vigor'?[{id:'heal',name:'Recuperar PV · 1/descanso longo'},{id:'exhaustion',name:'Remover um nível de exaustão · mesma reserva'}]:[{id:'activate',name:'Ativar '+item.name}];
  if(m.kind==='profile'&&m.id==='simple')entries=[{id:'activate',name:'Técnica Preparada · usar isenção de PP'}];
- if(m.kind==='awakening')entries=[{id:'stage',name:fruitAwake(actor)?'Sair do estágio':'Entrar no estágio'},...(!(actor.system.fruit.category==='zoan'&&actor.system.fruit.subtype==='mythical')?[{id:'explosion',name:'Explosão de Poder · recuperar 10 PP'}]:[]),...(actor.system.fruit.category==='zoan'?[{id:'monstrous',name:'Recuperação Monstruosa · d20 ao cair a 0 PV'}]:[]),...(actor.system.fruit.mode==='simple'&&actor.system.fruit.category!=='zoan'?[{id:'forced',name:'Recuperação Forçada · ação bônus / 10 PP'}]:[]),{id:'impetus',name:'Ímpeto Desperto · 3 usos/descanso longo'}];
+ if(m.kind==='awakening')entries=[{id:'stage',name:fruitAwake(actor)?'Sair do estágio':'Entrar no estágio'},...(!(hasMythic&&fruits.length===1)?[{id:'explosion',name:'Explosão de Poder · recuperar 10 PP'}]:[]),...(hasZoan?[{id:'monstrous',name:'Recuperação Monstruosa · d20 ao cair a 0 PV'}]:[]),...(hasNonZoanSimple?[{id:'forced',name:'Recuperação Forçada · ação bônus / 10 PP'}]:[]),{id:'impetus',name:'Ímpeto Desperto · 3 usos/descanso longo'}];
  if(m.kind==='awakening'&&fruitAwakeningBenefit(actor,'area'))entries.push({id:'area-offensive',name:'Transformação Ofensiva · 5d8 / 1 uso'},{id:'area-varied',name:'Transformação Variada · condição / 1 uso'},{id:'area-spatial',name:'Execução Espacial · 1 uso de Área Afetada'},{id:'area-defense',name:'Transformação Defensiva · +3 CR aos marcados / 1 uso'});
  if(m.id==='custom')entries=[...(item.system.activity.activation!=='passive'?[{id:'native:primary',name:'Usar '+item.name}]:[]),...(item.system.variants??[]).map(v=>({id:'native:'+v.id,name:v.name}))];
  const action=await navigationDialog(item.name,[...entries,{id:'post',name:'Enviar regra completa ao chat'},{id:'effects',name:'Editar efeitos'},{id:'edit',name:'Abrir item'},...(['extremo','invulnerabilidade','potencializador','elemental'].includes(m.id)?[{id:'configure',name:'Configurar padrão'}]:[])],`<p>${m.id==='orbes'?`${fruitState(actor).orbs??0} / ${fruitParameter(actor,'orbes','maximum',0)} orbes`:item.system.source}</p>`);if(!action)return;

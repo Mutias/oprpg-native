@@ -13,7 +13,7 @@ export function swordReserve(resources,key,name,max,recovery='long'){
 export function swordEffectData(actor,kind,{name=kind,seconds=null,boundary=null,startBoundary=null,statuses=[],changes=[],concentrationId=null,...extra}={}){
   return {name,img:'icons/skills/melee/weapons-crossed-swords-purple.webp',statuses,system:{changes},...(seconds!==null?{duration:{value:seconds,units:'seconds'},start:foundry.documents.ActiveEffect.getEffectStart()}:{}),flags:{'oprpg-native':{swordsman:{kind,...(seconds!==null?{until:game.time.worldTime+seconds}:{}),boundary,startBoundary,...extra},...(concentrationId?{concentrationSource:actor.uuid,concentrationId}:{})}}};
 }
-function requireFeature(actor,id,level=1){if(swordsmanLevel(actor.system)<level||!swordsmanLearned(actor,id))throw new Error('Esta característica não foi aprendida ou seu nível é insuficiente.');return actor.items.find(item=>item.system.identifier===id&&item.system.tags?.includes(`style:${SWORDSMAN}`));}
+function requireFeature(actor,id,level=1){const gifted=actor.items.find(item=>item.system.identifier===id&&item.getFlag?.('oprpg-native','masteryGift')==='aptidao-sensorial');if(gifted&&swordsmanLearned(actor,id))return gifted;if(swordsmanLevel(actor.system)<level||!swordsmanLearned(actor,id))throw new Error('Esta característica não foi aprendida ou seu nível é insuficiente.');return actor.items.find(item=>item.system.identifier===id&&item.system.tags?.includes(`style:${SWORDSMAN}`));}
 function once(state,key,epoch){if(state[key]===epoch)throw new Error('Esta característica já foi usada nesta janela.');state[key]=epoch;}
 export async function performSwordsman(actor,action,options={}){
  const requestId=options.requestId??foundry.utils.randomID();

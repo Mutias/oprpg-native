@@ -1,7 +1,7 @@
 import {armamentFlameDamageOptions,armamentFlameDamageType,hakiOffensiveFormula,hakiInfusedForms} from './haki-effects.mjs';
 import {DAMAGE_TYPES} from './engine.mjs';
 import {actorCommand} from './services.mjs';
-import {assertMasteryActivity,masteryTrait,masteryParameter} from './mastery-rules.mjs';
+import {assertMasteryActivity,masteryTrait,masteryParameter,masteryDiscount} from './mastery-rules.mjs';
 import {activationPlan,combatContext} from './combat-rules.mjs';
 import {timedBoundary,lifecycleOf} from './lifecycle.mjs';
 import {controlsFor,needsConfirmation} from './haki-controls-rules.mjs';
@@ -12,7 +12,7 @@ export const hakiResourceId=(item,key=item.system.identifier)=>'haki:'+item.id+(
 export function hakiControls(item){
  const actor=item.actor,rank=Math.min(item.system.hakiTalent.maxRank??3,Math.max(1,item.system.hakiTalent.rank??0));
  return controlsFor(item,rank,{armored:hakiRank(actor,'corpo-armadurado')>=3&&actor.system.haki.active.includes('corpo-armadurado'),supreme:hakiRank(actor,'armadura-suprema')>=3}).map(control=>{
-  const reserve=actor.system.resources.find(row=>row.id===hakiResourceId(item,control.key)),max=control.uses?Math.max(0,hakiParameter(actor,item.system.identifier,'uses:'+control.key,control.uses)):0,cost=control.pp?Math.max(0,hakiParameter(actor,item.system.identifier,'cost:'+control.key,control.pp)):0;
+  const reserve=actor.system.resources.find(row=>row.id===hakiResourceId(item,control.key)),max=control.uses?Math.max(0,hakiParameter(actor,item.system.identifier,'uses:'+control.key,control.uses)):0,rawCost=control.pp?Math.max(0,hakiParameter(actor,item.system.identifier,'cost:'+control.key,control.pp)):0,discount=rawCost>0?masteryDiscount(actor):0,cost=rawCost>0&&discount>0?Math.max(masteryParameter(actor,'energia-impetuosa','minimum',1),rawCost-discount):rawCost;
   if(!Number.isSafeInteger(max)||!Number.isSafeInteger(cost)||max>1000||cost>1000)throw new Error('Custos e usos de Haki precisam ser inteiros entre 0 e 1000. Edite o efeito do talento.');
   let detail=control.detail;const id=item.system.identifier;
   if(id==='endurecimento-defensivo')detail=hakiShieldMax(actor)+' PE · resistência do escudo';
@@ -21,6 +21,8 @@ export function hakiControls(item){
   if(id==='endurecimento-ofensivo')detail='+'+hakiOffensiveFormula(actor,rank)+' de dano comum';
   if(id==='chama-do-armamento'&&actor.system.haki.active.includes(id))detail+=` · Dano: ${DAMAGE_TYPES[armamentFlameDamageType(actor)]??'Fogo'}`;
   if(id==='ataque-infuso'){const labels={melee:'Arma corpo a corpo',unarmed:'Desarmado',ranged:'À distância'};detail='Formas: '+hakiInfusedForms(actor).map(f=>labels[f]??f).join(', ');}
+  if(id==='soberania-do-rei'&&masteryTrait(actor,'emissao-deifica'))detail+=' · +'+masteryParameter(actor,'emissao-deifica','sovereigntyDC',3)+' CD (Emissão Deífica)';
+  if(id==='emissao-de-autoridade'&&masteryTrait(actor,'emissao-deifica')){const km=masteryParameter(actor,'emissao-deifica','range');detail+=' · '+(km>0?'+'+km+' km':'120 m')+' · Vontade (Haki) CD 15 fora de visão';}
   if(control.key==='vidente'&&masteryTrait(actor,'visao-mistica')){const values=['first','second','third'].map((key,index)=>masteryParameter(actor,'visao-mistica',key,[1,12,20][index]));return {...control,detail:values.join(' · ')+' · substitui o d20',id:item.id,pp:cost,uses:values.length,remaining:values.filter(value=>actor.system.resources.find(row=>row.id==='mastery:vidente:'+value)?.value!==0).length,active:false,rank,focus:item.system.hakiTalent.focus};}
   const prophecy=control.key==='vidente'&&!masteryTrait(actor,'visao-mistica')?(hakiState(actor).vidente??[]).filter(row=>!row.used).length:null;
   return {...control,detail,id:item.id,pp:cost,uses:max,remaining:prophecy??(reserve?Math.max(0,max-(reserve.max-reserve.value)):max),active:actor.system.haki.active.includes(control.key),rank,focus:item.system.hakiTalent.focus};

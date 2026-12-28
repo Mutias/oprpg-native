@@ -44,7 +44,7 @@ export function bindTechniqueList(sheet){
   let count=0;
   for(const section of sections){const rows=visibleItems(section.rows,state),visible=new Set(rows);for(const row of section.rows)row.element.hidden=!visible.has(row);for(const row of rows)section.list.append(row.element);section.element.hidden=!rows.length;count+=rows.length;}
   root.querySelector('[data-technique-empty]').hidden=count!==0;
-  const sort=root.querySelector('[data-technique-sort]');sort.setAttribute('aria-pressed',String(state.sort==='name'));sort.title=state.sort==='name'?'Ordenação por nome; voltar à ordem da ficha':'Ordenar por nome';
+  const sort=root.querySelector('[data-technique-sort]');sort.setAttribute('aria-pressed',String(state.sort==='name'));sort.dataset.tooltip=state.sort==='name'?'Ordenação por nome; voltar à ordem da ficha':'Ordenar por nome';sort.removeAttribute('title');
  };
  input.disabled=false;input.value=state.search;input.addEventListener('input',()=>{state.search=input.value;refresh();},{signal});
  filter.disabled=false;filter.value=state.filter;filter.hidden=state.filter==='all';filter.addEventListener('change',()=>{state.filter=filter.value;refresh();},{signal});

@@ -68,14 +68,28 @@ Hooks.once("init", () => {
 });
 
 Hooks.once('ready',async()=>{
+ try{await upgradeLegacyActorItemHotbarMacros();}catch(error){console.error('OP RPG: falha ao atualizar atalhos legados da hotbar.',error);}
+ try{getCombatHud().requestRefresh();}catch(error){console.error('OP RPG: falha ao iniciar Combat HUD.',error);}
  if(game.users.activeGM?.id!==game.user.id)return;
- try{const actors=new Map([...game.actors,...[...game.scenes].flatMap(scene=>[...scene.tokens].filter(token=>!token.actorLink).map(token=>token.actor).filter(Boolean))].map(actor=>[actor.uuid,actor]));await refreshConditionIcons(actors.values());for(const actor of actors.values())if(actor.type==='character'){const changes=integrateAttributeAdvancements(actor.toObject().system);const royal=actor.items.find(item=>item.type==='hakiTalent'&&item.system.identifier==='rei'&&actor.system.haki.learned.includes(item.uuid));if(Object.keys(changes).length||royal&&!actor.system.progression.receipts.some(row=>row.id==='haki-rei-permanent-attribute'))await actor.update({...changes,'system.progression.receipts':changes['system.progression.receipts']??actor.toObject().system.progression.receipts});}}
- catch(error){console.error('OP RPG: não foi possível concluir a atualização de condições e atributos permanentes.',error);}
+ const actorList=[...new Map([...game.actors,...[...game.scenes].flatMap(scene=>[...scene.tokens].filter(t=>!t.actorLink).map(t=>t.actor).filter(Boolean))].map(a=>[a.uuid,a])).values()];
+ try{
+  await refreshConditionIcons(actorList);
+  for(const actor of actorList)if(actor.type==='character'){
+   const changes=integrateAttributeAdvancements(actor.toObject().system);
+   const royal=actor.items.find(item=>item.type==='hakiTalent'&&item.system.identifier==='rei'&&actor.system.haki.learned.includes(item.uuid));
+   if(Object.keys(changes).length||royal&&!actor.system.progression.receipts.some(row=>row.id==='haki-rei-permanent-attribute'))await actor.update({...changes,'system.progression.receipts':changes['system.progression.receipts']??actor.toObject().system.progression.receipts});
+  }
+ }catch(error){console.error('OP RPG: não foi possível concluir a atualização de condições e atributos permanentes.',error);}
+ try{await refreshProvidedArtwork(actorList,game.items);}catch(error){console.error('OP RPG: falha ao atualizar ícones fornecidos.',error);}
+ try{
+  const [{synchronizeBasicAbilities},{synchronizeLimitedFeatures},{synchronizeTrainingSpecies}]=await Promise.all([import('./basic-services.mjs'),import('./feature-uses.mjs'),import('./training-catalog-rules.mjs')]);
+  await synchronizeBasicAbilities(actorList);await synchronizeLimitedFeatures(actorList);await synchronizeTrainingSpecies(actorList,game.items);
+ }catch(error){console.error('OP RPG: falha ao atualizar HB.',error);}
+ try{
+  const [CATALOG,{synchronizeBookTechniques}]=await Promise.all([warmCatalog(),import('./technique-book.mjs')]);
+  await synchronizeBookTechniques(actorList,CATALOG);
+ }catch(error){console.error('OP RPG: falha ao atualizar técnicas do livro.',error);}
 });
-
-Hooks.once('ready',async()=>{try{const CATALOG=await warmCatalog();if(game.users.activeGM?.id!==game.user.id)return;const {synchronizeBookTechniques}=await import('./technique-book.mjs');const actors=new Map([...game.actors,...[...game.scenes].flatMap(scene=>[...scene.tokens].filter(t=>!t.actorLink).map(t=>t.actor).filter(Boolean))].map(a=>[a.uuid,a]));await synchronizeBookTechniques(actors.values(),CATALOG);}catch(error){console.error('OP RPG: falha ao atualizar técnicas do livro.',error);}});
-
-Hooks.once('ready',async()=>{if(game.users.activeGM?.id!==game.user.id)return;try{const actors=new Map([...game.actors,...[...game.scenes].flatMap(s=>s.tokens.filter(t=>!t.actorLink).map(t=>t.actor).filter(Boolean))].map(a=>[a.uuid,a]));await refreshProvidedArtwork(actors.values(),game.items);}catch(error){console.error('OP RPG: falha ao atualizar ícones fornecidos.',error);}});
 
 Hooks.on('createItem',async(item,_options,userId)=>{
  if(userId!==game.user.id||!item.actor?.isOwner)return;
@@ -97,6 +111,4 @@ Hooks.on('updateActor',async(actor,changes,_options,userId)=>{
  if(userId!==game.user.id||!actor?.isOwner||actor.type!=='character')return;
  if(changes.system?.progression!==undefined){const {pendingRuleBreakerCount,promptPendingRuleBreaker}=await import('./basic-services.mjs');if(pendingRuleBreakerCount(actor)>0)void promptPendingRuleBreaker(actor);}
 });
-Hooks.once('ready',async()=>{try{await upgradeLegacyActorItemHotbarMacros();}catch(error){console.error('OP RPG: falha ao atualizar atalhos legados da hotbar.',error);}try{getCombatHud().requestRefresh();}catch(error){console.error('OP RPG: falha ao iniciar Combat HUD.',error);}});
 
-Hooks.once('ready',async()=>{if(game.users.activeGM?.id!==game.user.id)return;try{const {synchronizeBasicAbilities}=await import('./basic-services.mjs');const {synchronizeLimitedFeatures}=await import('./feature-uses.mjs');const {synchronizeTrainingSpecies}=await import('./training-catalog-rules.mjs');const actors=new Map([...game.actors,...[...game.scenes].flatMap(s=>s.tokens.filter(t=>!t.actorLink).map(t=>t.actor).filter(Boolean))].map(a=>[a.uuid,a]));await synchronizeBasicAbilities(actors.values());await synchronizeLimitedFeatures(actors.values());await synchronizeTrainingSpecies(actors.values(),game.items);}catch(error){console.error('OP RPG: falha ao atualizar HB.',error);}});

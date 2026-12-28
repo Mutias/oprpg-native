@@ -8,14 +8,14 @@
         <span class="op-gl-pool-label"><i class="fa-solid fa-heart" aria-hidden="true"></i> PV</span>
         <div class="op-gl-pool-inputs">
           <input type="number" name="system.vitality.value" min="0" max="{{system.vitality.max}}" value="{{system.vitality.value}}" aria-label="PV atuais" {{#unless canUse}}disabled{{/unless}}>
-          <span class="op-gl-pool-max" title="{{hpExplanation}}">/ {{system.vitality.max}}</span>
+          <span class="op-gl-pool-max" tabindex="0" data-tooltip="{{hpExplanation}}">/ {{system.vitality.max}}</span>
         </div>
-        <label class="op-gl-subpool op-gl-pvt" title="Pontos de Vida Temporários">
+        <label class="op-gl-subpool op-gl-pvt" data-tooltip="Pontos de Vida Temporários">
           <small>PVT</small>
           <input type="number" data-temporary-hp min="0" step="1" required value="{{system.vitality.temporary}}" aria-label="PV temporários" {{#unless canUse}}disabled{{/unless}}>
         </label>
         {{#if referenceHakiShield}}
-        <label class="op-gl-subpool op-gl-pe" title="Pontos de Escudo do Haki">
+        <label class="op-gl-subpool op-gl-pe" data-tooltip="Pontos de Escudo do Haki">
           <small>PE</small>
           <input type="number" name="system.haki.shield" min="0" max="{{system.haki.shieldMax}}" step="1" value="{{system.haki.shield}}" aria-label="Pontos de Escudo atuais" {{#unless canUse}}disabled{{/unless}}>
           <span>/{{system.haki.shieldMax}}</span>
@@ -24,7 +24,7 @@
       </div>
       <span class="op-gl-bar" aria-hidden="true">
         <span class="op-gl-bar-fill op-gl-bar-pv" style="width:{{healthPercent}}%"></span>
-        {{#if referenceHakiShield}}<span class="op-gl-bar-pe" style="width:{{referenceShieldPercent}}%" title="Pontos de Escudo: {{system.haki.shield}} / {{system.haki.shieldMax}}"></span>{{/if}}
+        {{#if referenceHakiShield}}<span class="op-gl-bar-pe" style="width:{{referenceShieldPercent}}%" data-tooltip="Pontos de Escudo: {{system.haki.shield}} / {{system.haki.shieldMax}}"></span>{{/if}}
       </span>
     </div>
 
@@ -33,34 +33,34 @@
         <span class="op-gl-pool-label"><i class="fa-solid fa-gem" aria-hidden="true"></i> PP</span>
         <div class="op-gl-pool-inputs">
           <input type="number" name="system.power.value" min="0" max="{{system.power.max}}" value="{{system.power.value}}" aria-label="PP atuais" {{#unless canUse}}disabled{{/unless}}>
-          <span class="op-gl-pool-max" title="{{powerExplanation}}">/ {{system.power.max}}</span>
+          <span class="op-gl-pool-max" tabindex="0" data-tooltip="{{powerExplanation}}">/ {{system.power.max}}</span>
         </div>
       </div>
       <span class="op-gl-bar" aria-hidden="true"><span class="op-gl-bar-fill op-gl-bar-pp" style="width:{{powerPercent}}%"></span></span>
     </div>
 
     <div class="op-gl-metrics">
-      <button type="button" data-action="configureDefense" class="unbutton op-gl-metric" title="{{system.defense.breakdown.formula}}" aria-label="CR {{system.defense.rating}} · configurar cálculo" {{#unless canUse}}disabled{{/unless}}>
+      <button type="button" data-action="configureDefense" class="unbutton op-gl-metric" data-tooltip="{{system.defense.breakdown.formula}}" aria-label="CR {{system.defense.rating}} · configurar cálculo" {{#unless canUse}}disabled{{/unless}}>
         <small>CR</small><strong>{{system.defense.rating}}</strong>
       </button>
-      <div class="op-gl-metric" title="Bônus de Proficiência">
+      <div class="op-gl-metric" data-tooltip="Bônus de Proficiência">
         <small>PROF</small><strong>+{{system.proficiency.bonus}}</strong>
       </div>
-      <button type="button" data-action="configureMovement" class="unbutton op-gl-metric" title="{{movementExplanation}}" aria-label="Deslocamento {{system.effectiveMovement}} m · configurar">
+      <button type="button" data-action="configureMovement" class="unbutton op-gl-metric" data-tooltip="{{movementExplanation}}" aria-label="Deslocamento {{system.effectiveMovement}} m · configurar">
         <small>MOV</small><strong>{{system.effectiveMovement}}m</strong>
       </button>
-      <div class="op-gl-metric" title="Dados de Vida disponíveis / máximo">
+      <div class="op-gl-metric" data-tooltip="Dados de Vida disponíveis / máximo">
         <small>DV</small><strong>{{system.hitDice.available}}/{{system.hitDice.max}}</strong>
       </div>
-      <button type="button" data-action="rollInitiative" class="unbutton op-gl-metric op-gl-metric-init" title="{{initiativeExplanation}}" aria-label="Rolar Iniciativa ({{signedInitiative}})" {{#unless canUse}}disabled{{/unless}}>
+      <button type="button" data-action="rollInitiative" class="unbutton op-gl-metric op-gl-metric-init" data-tooltip="{{initiativeExplanation}}" aria-label="Rolar Iniciativa ({{signedInitiative}})" {{#unless canUse}}disabled{{/unless}}>
         <small>INI</small><strong>{{signedInitiative}}</strong>
       </button>
       {{#if system.vitality.negative}}
-      <div class="op-gl-metric op-gl-metric-neg" title="Pontos de Vida Negativos">
+      <div class="op-gl-metric op-gl-metric-neg" data-tooltip="Pontos de Vida Negativos">
         <small>NEG</small><strong>{{system.vitality.negative}}</strong>
       </div>
       {{/if}}
-      <button type="button" data-action="configureResources" aria-label="Configurar PV e PP" title="Configurar PV e PP" class="unbutton op-gl-metric-gear"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+      <button type="button" data-action="configureResources" aria-label="Configurar PV e PP" data-tooltip="Configurar PV e PP" class="unbutton op-gl-metric-gear"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
     </div>
   </div>
 </section>
@@ -69,23 +69,23 @@
   <div class="op-gl-ribbon-group op-gl-ribbon-pv" role="group" aria-label="Pontos de Vida">
     <span class="op-gl-ribbon-tag"><i class="fa-solid fa-heart" aria-hidden="true"></i> PV</span>
     <input type="number" name="system.vitality.value" min="0" max="{{system.vitality.max}}" value="{{system.vitality.value}}" aria-label="PV atuais" {{#unless canUse}}disabled{{/unless}}>
-    <span title="{{hpExplanation}}">/ {{system.vitality.max}}</span>
-    <label class="op-gl-subpool op-gl-pvt" title="PV Temporários"><small>PVT</small><input type="number" data-temporary-hp min="0" step="1" required value="{{system.vitality.temporary}}" aria-label="PV temporários" {{#unless canUse}}disabled{{/unless}}></label>
-    {{#if referenceHakiShield}}<label class="op-gl-subpool op-gl-pe" title="Pontos de Escudo"><small>PE</small><input type="number" name="system.haki.shield" min="0" max="{{system.haki.shieldMax}}" step="1" value="{{system.haki.shield}}" aria-label="Pontos de Escudo atuais" {{#unless canUse}}disabled{{/unless}}><span>/{{system.haki.shieldMax}}</span></label>{{/if}}
+    <span tabindex="0" data-tooltip="{{hpExplanation}}">/ {{system.vitality.max}}</span>
+    <label class="op-gl-subpool op-gl-pvt" data-tooltip="PV Temporários"><small>PVT</small><input type="number" data-temporary-hp min="0" step="1" required value="{{system.vitality.temporary}}" aria-label="PV temporários" {{#unless canUse}}disabled{{/unless}}></label>
+    {{#if referenceHakiShield}}<label class="op-gl-subpool op-gl-pe" data-tooltip="Pontos de Escudo"><small>PE</small><input type="number" name="system.haki.shield" min="0" max="{{system.haki.shieldMax}}" step="1" value="{{system.haki.shield}}" aria-label="Pontos de Escudo atuais" {{#unless canUse}}disabled{{/unless}}><span>/{{system.haki.shieldMax}}</span></label>{{/if}}
   </div>
   <div class="op-gl-ribbon-group op-gl-ribbon-pp" role="group" aria-label="Pontos de Poder">
     <span class="op-gl-ribbon-tag"><i class="fa-solid fa-gem" aria-hidden="true"></i> PP</span>
     <input type="number" name="system.power.value" min="0" max="{{system.power.max}}" value="{{system.power.value}}" aria-label="PP atuais" {{#unless canUse}}disabled{{/unless}}>
-    <span title="{{powerExplanation}}">/ {{system.power.max}}</span>
+    <span tabindex="0" data-tooltip="{{powerExplanation}}">/ {{system.power.max}}</span>
   </div>
   <div class="op-gl-ribbon-metrics">
-    <button type="button" data-action="configureDefense" class="unbutton" title="{{system.defense.breakdown.formula}}" {{#unless canUse}}disabled{{/unless}}>CR <b>{{system.defense.rating}}</b></button>
+    <button type="button" data-action="configureDefense" class="unbutton" data-tooltip="{{system.defense.breakdown.formula}}" {{#unless canUse}}disabled{{/unless}}>CR <b>{{system.defense.rating}}</b></button>
     <span>Prof. <b>+{{system.proficiency.bonus}}</b></span>
-    <button type="button" data-action="configureMovement" class="unbutton" title="{{movementExplanation}}">MOV <b>{{system.effectiveMovement}}m</b></button>
+    <button type="button" data-action="configureMovement" class="unbutton" data-tooltip="{{movementExplanation}}">MOV <b>{{system.effectiveMovement}}m</b></button>
     <span>DV <b>{{system.hitDice.available}}/{{system.hitDice.max}}</b></span>
-    <button type="button" data-action="rollInitiative" class="unbutton" title="{{initiativeExplanation}}" aria-label="Rolar Iniciativa ({{signedInitiative}})" {{#unless canUse}}disabled{{/unless}}>INI <b>{{signedInitiative}}</b></button>
+    <button type="button" data-action="rollInitiative" class="unbutton" data-tooltip="{{initiativeExplanation}}" aria-label="Rolar Iniciativa ({{signedInitiative}})" {{#unless canUse}}disabled{{/unless}}>INI <b>{{signedInitiative}}</b></button>
     {{#if system.vitality.negative}}<span>PV neg. <b>{{system.vitality.negative}}</b></span>{{/if}}
-    <button type="button" data-action="configureResources" aria-label="Configurar PV e PP" title="Configurar PV e PP" class="unbutton op-gl-metric-gear"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+    <button type="button" data-action="configureResources" aria-label="Configurar PV e PP" data-tooltip="Configurar PV e PP" class="unbutton op-gl-metric-gear"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
   </div>
   {{#if active.combat}}
   <details class="op-gl-combat-tools">

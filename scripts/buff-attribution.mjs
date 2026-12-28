@@ -64,6 +64,8 @@ import {
  karateEffect
 } from './karate-rules.mjs';
 import {hakiRank,hakiEnabled,hakiParameter,hakiEffect} from './haki-rules.mjs';
+import {masteryTrait} from './mastery-rules.mjs';
+import {equippedWeapons} from './equipment-state.mjs';
 import {ATIRADOR,atiradorHasGunFuDefense} from './atirador-rules.mjs';
 import {AVENTUREIRO} from './aventureiro-rules.mjs';
 import {BRUTAMONTES,brutamontesLevel,brutamontesState,brutamontesDemonMax,brutamontesVitalityBonus} from './brutamontes-rules.mjs';
@@ -657,10 +659,40 @@ export function effectSourceInfo(actor, effect) {
 
  const ma = flags.mastery;
  if (ma) {
+  const details = {
+   furia: 'Resistência a todos os danos (exceto Psíquico/Verdadeiro), sucesso automático em FOR/DES/CON e imunidade a condições/bloqueios (exceto Enfraquecido e Inconsciente)',
+   'corpo-forjado-ignicao': 'Deslocamento mín. 15 m, +1 ataque na ação Atacar, vantagem no 1º ataque comum e dano de Fogo ignora resistências/PV temporários',
+   'corpo-forjado-labareda': 'Invulnerável (exceto Trovejante/Psíquico/Verdadeiro), resistente (exceto Verdadeiro), máx. 1 ataque comum/turno e deslocamento máx. 6 m',
+   'focus-fire': 'Ataques à distância com arco acertam automaticamente dentro do alcance máximo',
+   'kiryu-kirikugi': `Power Up ativo · buffer de ${ma.remaining ?? 0} dano, dados extras em técnicas instantâneas e desvantagem contra técnicas de fruta`,
+   hashogeki: `Hashogeki: CR definida em ${ma.defense ?? 30} (−1 ao final de cada turno)`,
+   'seja-como-a-agua': 'Imune a todo dano (inclusive Verdadeiro), recupera +2 PP por dano evitado; ataques impedidos',
+   'dominio-dos-cem-punhos': 'Posição punitiva: realiza ataques de resposta 1d12+6 Contundente contra cada ataque recebido',
+   'percepcao-verdadeira': 'Percepção às cegas 15 m, proficiência em Haki, sucesso automático em audição e imunidade a Surpreso/Cego',
+   'true-guard': '+3 na CR até o início do próximo turno',
+   'aura-abissal': 'Presença Esmagadora ampliada (6d6 Psíquico, 9 m) + Soberania do Rei com desvantagem',
+   'estado-infernal': 'Ataques comuns causam dano Verdadeiro (erro vira acerto com −5) e técnicas instantâneas ganham +grau dados Verdadeiros',
+   'lanca-e-escudo': 'Corpo de Ferro: resistência a todos os danos (exceto Psíquico/Verdadeiro) e dano Contundente irredutível / ignora PV temporários',
+   pandemonium: 'Ataques corpo a corpo viram Contundente com propriedades de Verdadeiro (ignora reduções, resistências, imunidades e PV temporários)',
+   'amado-pela-lua': 'Forma Sulong forçada (5 min): deslocamento ×2, voo e Electro 1d10',
+   nakama: 'PV não podem ser reduzidos abaixo de 1 enquanto um tripulante estiver em risco',
+   bravery: 'Forçar Bravura ativo: +2 PB em acertos críticos (máx. 12 PB)',
+   'bravery-action': ma.action === 'powerful' ? 'Ação poderosa adicional (Técnica Auxiliar ou até 3º grau)' : 'Ação comum adicional preparada (Forçar Bravura)',
+   'killer-instinct-rush': '+6 m de deslocamento em direção ao alvo ferido',
+   'corte-suave': `Corte Suave: dano Cortante crescente no fim do turno (etapa ${ma.steps ?? 1}${ma.critical ? ' · dobrado por crítico' : ''})`,
+   'twist-bleeding': `Sangramento especial: ${ma.formula ?? '7d10'} de dano e CDs ${ma.dc ?? 21}`,
+   'dragon-grip': `Impedido de usar reações e ações bônus (Salvaguarda de CON CD ${ma.dc ?? 21})`,
+   'harite-lock': 'Impedido de usar ações poderosas até o final do próximo turno',
+   'eclipse-next-save': 'Desvantagem na próxima Salvaguarda',
+   'voltage-mark': `Voltagem Máxima: sofre ${ma.formula ?? '5d6'} Elétrico ao falhar (1×/rodada)`,
+   'davy-cost': 'Redução de PV máximos até o próximo descanso (Devoto de Davy Jones)'
+  };
+  const summary = details[ma.kind]
+   ?? (ma.kind?.startsWith('prepared:') ? `Preparado para o próximo ataque/técnica elegível (${effect.name})` : (effect.description || effect.name || 'Efeito de Maestria ativo'));
   return {
    sourceCategory: 'Maestria',
    styleKey: 'mastery',
-   buffSummary: effect.description || effect.name || 'Efeito de Maestria ativo'
+   buffSummary: summary
   };
  }
 
@@ -1114,6 +1146,36 @@ export function activeCharacterBuffs(actor) {
    isEffect: false
   });
  }
+
+ // 8. Aptidão Sensorial passive auras for non-Swordsman characters & passive Mastery traits
+ if (!swLevel && masteryTrait(actor, 'aptidao-sensorial')) {
+  const nonSwAuras = [
+   ['touro', 'Aura do Touro', () => `+${swordsmanBullHP(actor)} PV máximos`],
+   ['gaviao', 'Aura do Gavião', () => `+${classParameter(actor, SWORDSMAN, 'aura-gaviao', 'attack', 3)} no acerto de técnicas de ataque com arma cortante`],
+   ['gorila', 'Aura do Gorila', () => 'Piso de metade do dano nos dados de técnicas com arma cortante'],
+   ['caranguejo', 'Aura do Caranguejo', () => 'Ignora imunidade a dano Cortante em ataques e técnicas com espada'],
+   ['corvo', 'Aura do Corvo', () => '+1 ataque na ação Atacar no seu turno com arma cortante']
+  ];
+  for (const [id, label, describe] of nonSwAuras) {
+   if (swordsmanAura(actor, id)) buffs.push({id:`mastery:aura:${id}`,name:label,sourceCategory:'Maestria · Aptidão Sensorial',buffSummary:describe(),isEffect:false});
+  }
+ }
+ const equippedScythe = equippedWeapons(actor).some(e => e.item.type === 'weapon' && /foice/i.test(e.item.system.identifier + ' ' + e.item.name));
+ const passiveMasteries = [
+  ['danca-dos-8-impactos', 'Dança dos 8 Impactos', 'Impacto Puro (1d12 Verdadeiro corpo a corpo), resist. Contundente, imune a Trovejante/Atordoado/Estremecido e 2× em estruturas'],
+  ['lanca-e-escudo', 'Lança e Escudo', '+10×Prof PV máx. e ataque desarmado 1d12'],
+  ['voltagem-maxima', 'Voltagem Máxima', 'Dano Elétrico ignora resist./PV temp., metade em imunidade, piso de metade dos dados e marca de retaliação 5d6'],
+  ['eclipse', 'Eclipse · Ambição Gotejante', '+Vontade no dano corpo a corpo (comum ou Técnicas)'],
+  ['wire-fu', 'Wire Fu', 'Deslocamento 18 m, voo 12 m e imunidade a dano de queda (com >50% PV)'],
+  ['olhar-perfurante', 'Olhar Perfurante', 'Hostis a até 6 m não podem usar reações (com >50% PV e 0 exaustão)'],
+  ['jigoku-dohyo', 'Jigoku Dohyo', 'Ataques corpo a corpo a ≤3 m têm desvantagem; dano de fora de 3 m reduzido em 15 (mín. 1)'],
+  ['oni-muso', 'Oni Muso', 'Vantagem contra movimento forçado, Atordoado e Caído']
+ ];
+ for (const [id, label, summary] of passiveMasteries) {
+  if (masteryTrait(actor, id)) buffs.push({id:`mastery:passive:${id}`,name:label,sourceCategory:'Maestria · Passivo',buffSummary:summary,isEffect:false});
+ }
+ if (equippedScythe && masteryTrait(actor, 'ceifeiro-macabro')) buffs.push({id:'mastery:passive:ceifeiro-macabro',name:'Ceifeiro Macabro',sourceCategory:'Maestria · Passivo',buffSummary:'+2 CR com foice equipada e 2d6 Cortante em atacantes a ≤3 m',isEffect:false});
+ if (equippedScythe && masteryTrait(actor, 'killer-instinct')) buffs.push({id:'mastery:passive:killer-instinct',name:'Killer Instinct',sourceCategory:'Maestria · Passivo',buffSummary:'+1 dado contra alvo <50% PV e localização exata a até 60 m com foice equipada',isEffect:false});
 
  return buffs;
 }

@@ -2,20 +2,20 @@
 import {SUPPLIED_ICONS} from './supplied-icons.mjs';
 const ROOT='systems/oprpg-native/';
 export const CLASS_BANNERS=Object.freeze({
-  atirador:'/systems/oprpg-native/ui/class-banners/Atirador.png',
-  aventureiro:'/systems/oprpg-native/ui/class-banners/Aventureiro.png',
-  'black-leg':'/systems/oprpg-native/ui/class-banners/black-leg.png',
-  brutamontes:'/systems/oprpg-native/ui/class-banners/brutamontes.png',
-  'carateca-homem-peixe':'/systems/oprpg-native/ui/class-banners/carateca-homem-peixe.png',
-  ciborgue:'/systems/oprpg-native/ui/class-banners/ciborgue.png',
-  espadachim:'/systems/oprpg-native/ui/class-banners/espadachim-careca.png',
-  'espadachim-careca':'/systems/oprpg-native/ui/class-banners/espadachim-careca.png',
-  guerrilheiro:'/systems/oprpg-native/ui/class-banners/guerrilheiro.png',
-  lutador:'/systems/oprpg-native/ui/class-banners/Lutador.png',
-  ninja:'/systems/oprpg-native/ui/class-banners/Ninja.png',
-  'okama-kenpo':'/systems/oprpg-native/ui/class-banners/Okama.png',
-  rokushiki:'/systems/oprpg-native/ui/class-banners/rokushiki.png',
-  samurai:'/systems/oprpg-native/ui/class-banners/samurai.png'
+  atirador:'/systems/oprpg-native/ui/class-banners/Atirador.webp',
+  aventureiro:'/systems/oprpg-native/ui/class-banners/Aventureiro.webp',
+  'black-leg':'/systems/oprpg-native/ui/class-banners/black-leg.webp',
+  brutamontes:'/systems/oprpg-native/ui/class-banners/brutamontes.webp',
+  'carateca-homem-peixe':'/systems/oprpg-native/ui/class-banners/carateca-homem-peixe.webp',
+  ciborgue:'/systems/oprpg-native/ui/class-banners/ciborgue.webp',
+  espadachim:'/systems/oprpg-native/ui/class-banners/espadachim-careca.webp',
+  'espadachim-careca':'/systems/oprpg-native/ui/class-banners/espadachim-careca.webp',
+  guerrilheiro:'/systems/oprpg-native/ui/class-banners/guerrilheiro.webp',
+  lutador:'/systems/oprpg-native/ui/class-banners/Lutador.webp',
+  ninja:'/systems/oprpg-native/ui/class-banners/Ninja.webp',
+  'okama-kenpo':'/systems/oprpg-native/ui/class-banners/Okama.webp',
+  rokushiki:'/systems/oprpg-native/ui/class-banners/rokushiki.webp',
+  samurai:'/systems/oprpg-native/ui/class-banners/samurai.webp'
 });
 export function classBannerArt(key){return CLASS_BANNERS[key]??null;}
 const ART={
@@ -57,7 +57,7 @@ const ART={
   "carateca-homem-peixe": "ui/official/classes/carateca.webp",
   "ciborgue": "ui/official/classes/ciborgue.webp",
   "espadachim": "ui/official/classes/espadachim.webp",
-  "espadachim-careca": "ui/class-banners/espadachim-careca-retrato.png",
+  "espadachim-careca": "ui/class-banners/espadachim-careca-retrato.webp",
   "guerrilheiro": "ui/official/classes/guerrilheiro.webp",
   "lutador": "ui/official/classes/lutador.webp",
   "ninja": "ui/official/classes/ninja.webp",
@@ -525,6 +525,72 @@ const TECH_RULES=[
   [/ruptura/,I+'skills/wounds/blood-cells-vessel-red.webp'],
   [/zona-do-atirador|zona do atirador/,I+'skills/ranged/rifle-scoped-firing-yellow-green.webp'],
   [/headshot/,I+'skills/targeting/crosshair-scope-sniper-green.webp'],
+  // Aventureiro (10 ícones únicos)
+  [/^whiplash$/,I+'weapons/misc/whip-leather.webp'],
+  [/fire-lash/,I+'magic/fire/beam-strike-whip-red.webp'],
+  [/power-pistol/,I+'weapons/guns/pistol-fire-orange.webp'],
+  [/sonic-boom/,I+'magic/sonic/explosion-shock-sound-wave.webp'],
+  [/prison-whip/,I+'magic/control/debuff-chains-red.webp'],
+  [/power-whip/,I+'weapons/misc/whip-red-yellow.webp'],
+  [/laco-de-dominacao/,I+'magic/control/debuff-chains-ropes-red.webp'],
+  [/nebula-storm/,I+'magic/air/wind-vortex-swirl-blue-purple.webp'],
+  [/circulo-da-morte/,I+'skills/melee/strike-chain-whip-blue.webp'],
+  [/pain-whip/,I+'skills/wounds/injury-triple-slash-bleed.webp'],
+  // Brutamontes (10 ícones únicos)
+  [/nari-kabura/,I+'magic/earth/projectile-boulder-dust.webp'],
+  [/shinsoku-hakujaku/,I+'magic/movement/trail-streak-zigzag-yellow.webp'],
+  [/kosanze-ragnaraku/,I+'skills/melee/strike-club-red.webp'],
+  [/mahoroba/,I+'skills/melee/strike-hammer-destructive-orange.webp'],
+  [/yamantaka/,I+'magic/defensive/shield-barrier-flaming-diamond-red.webp'],
+  [/raimei-hakke/,I+'magic/lightning/bolt-forked-blue.webp'],
+  [/gundari-ryuseigun/,I+'skills/melee/strike-flail-spiked-red.webp'],
+  [/oni-no-youna/,I+'magic/unholy/silhouette-evil-horned-giant.webp'],
+  [/horai-hakke/,I+'magic/lightning/bolt-strike-explosion-purple.webp'],
+  [/^hakai$/,I+'magic/fire/explosion-fireball-large-red-orange.webp'],
+  // Lutador (10 ícones únicos)
+  [/^overthrow$/,I+'magic/control/silhouette-fall-slip-prone.webp'],
+  [/hard-block/,I+'magic/defensive/armor-stone-skin.webp'],
+  [/power-shoot/,I+'skills/movement/feet-bladed-boots-fire.webp'],
+  [/^kick-course$/,I+'equipment/feet/boots-armored-steel-blue.webp'],
+  [/rage-uppercut/,I+'magic/fire/flame-burning-fist-strike.webp'],
+  [/kick-overdrive/,I+'equipment/feet/boots-armored-red.webp'],
+  [/rotary-pain/,I+'magic/movement/portal-vortex-orange.webp'],
+  [/dempsey-roll/,I+'magic/movement/trail-streak-impact-blue.webp'],
+  [/^tekken$/,I+'skills/melee/unarmed-punch-fist-yellow-red.webp'],
+  [/berserker-barrage/,I+'magic/control/buff-strength-muscle-damage-red.webp'],
+  // Ninja (10 ícones únicos)
+  [/raisen-no-jutsu/,I+'magic/lightning/bolt-forked-large-blue-yellow.webp'],
+  [/kawarimi-no-jutsu/,I+'magic/perception/shadow-stealth-eyes-purple.webp'],
+  [/ryuka-no-jutsu/,I+'magic/fire/blast-jet-stream-embers-orange.webp'],
+  [/hana-shuriken/,I+'weapons/thrown/shuriken-blue.webp'],
+  [/enton-no-jutsu/,I+'magic/air/air-smoke-casting.webp'],
+  [/kazekiri-no-jutsu/,I+'magic/air/wind-tornado-wall-blue.webp'],
+  [/goukakyuu-no-jutsu/,I+'magic/fire/projectile-fireball-smoke-large-orange.webp'],
+  [/bunshin-no-jutsu/,I+'magic/defensive/illusion-evasion-echo-purple.webp'],
+  [/kintama-tsubushi/,I+'skills/wounds/injury-pain-body-orange.webp'],
+  [/kanashibari-no-jutsu/,I+'magic/control/silhouette-hold-beam-blue.webp'],
+  // Okama Kenpo (10 ícones únicos)
+  [/death-wink/,I+'magic/control/hypnosis-mesmerism-eye.webp'],
+  [/rolling-aesthe/,I+'magic/movement/trail-streak-pink.webp'],
+  [/ballet-chop/,I+'skills/wounds/injury-face-impact-orange.webp'],
+  [/bombardier/,I+'magic/fire/explosion-fireball-medium-red-orange.webp'],
+  [/^conforto$/,I+'magic/defensive/shield-barrier-deflect-gold.webp'],
+  [/keri-pointe/,I+'skills/movement/feet-bladed-boots-fire.webp'],
+  [/grand-fouette/,I+'equipment/feet/boots-armored-gold.webp'],
+  [/furia-okama/,I+'magic/control/buff-strength-muscle-damage-red.webp'],
+  [/ohikae-na-fouette/,I+'equipment/feet/boots-armored-banded-steel.webp'],
+  [/mudade-shori-ken/,I+'skills/melee/unarmed-punch-fist-yellow-red.webp'],
+  // Samurai (10 ícones únicos)
+  [/kiri-zutsumi/,I+'magic/air/air-wave-gust-blue.webp'],
+  [/kiri-shigure/,I+'skills/melee/shield-block-bash-yellow.webp'],
+  [/zansetsu-gama/,I+'skills/melee/strike-slashes-orange.webp'],
+  [/gun-modoki/,I+'skills/melee/strike-sword-stabbed-brown.webp'],
+  [/^engetsu$/,I+'skills/melee/weapons-crossed-swords-yellow.webp'],
+  [/amano-gawa/,I+'skills/melee/sword-twirl-orange.webp'],
+  [/togen-shirataki/,I+'skills/melee/strike-sword-steel-yellow.webp'],
+  [/^mangetsu$/,I+'magic/defensive/shield-barrier-glowing-blue.webp'],
+  [/dohatsu-kohai/,I+'skills/melee/blade-tips-triple-steel.webp'],
+  [/togen-totsuka/,I+'skills/melee/strike-sword-blood-red.webp'],
   [/shuriken/,I+'weapons/thrown/shuriken-blue.webp'],
   [/bunshin|kawarimi|kamie|kamisori|manobra|evasiva|saida-forcada|geppo|sky-walk|zanshin/,[I+'magic/defensive/illusion-evasion-echo-purple.webp',I+'magic/perception/silhouette-stealth-shadow.webp',I+'magic/perception/shadow-stealth-eyes-purple.webp']],
   [/soru|rolling|dempsey|geppo|quick-draw/,I+'magic/movement/trail-streak-impact-blue.webp'],
@@ -575,9 +641,10 @@ export function techniqueArtwork(item){
   return pool[hash%pool.length];
 }
 export function contentArtwork(item){return providedArtwork(item)??techniqueArtwork(item)??illustratedItemArtwork(item)??(item?.img&&!isGenericArtwork(item.img)&&!String(item.img).startsWith('icons/skills/trades/')?item.img:catalogArtwork(item??{})??ILLUSTRATIONS[item?.system?.identifier]??featureFallbackArtwork(item)??DEFAULTS[item?.type]??item?.img??'icons/svg/book.svg');}
+const toLocalWebp=p=>typeof p==='string'&&/^\/?systems\/oprpg-native\/.+\.png$/i.test(p)?p.replace(/\.png$/i,'.webp'):null;
 export function providedArtwork(item){
  const key=[item?.type,item?.system?.identifier,item?.system?.tags?.find(tag=>tag.startsWith('style:'))??''].join('|'),entry=SUPPLIED_ICONS[key];
- return entry&&(isGenericArtwork(item.img)||item.img===entry.previous||item.img===entry.img)?entry.img:null;
+ return entry&&(isGenericArtwork(item.img)||item.img===entry.previous||item.img===entry.img||item.img===entry.img.replace(/\.webp$/i,'.png'))?entry.img:null;
 }
 export function providedEffectArtwork(effect){
  if(effect.img&&!effect.img.startsWith('icons/')&&!effect.img.startsWith(ROOT))return null;
@@ -585,12 +652,24 @@ export function providedEffectArtwork(effect){
  const rule=effect.flags?.['oprpg-native']?.classAutomation;
  if(rule){const style=['individuality','basic-defense'].includes(rule.style)?'':'style:'+rule.style;for(const type of ['feature','personalization']){const entry=SUPPLIED_ICONS[[type,rule.identifier,style].join('|')];if(entry)return entry.img;}}
  const name=normalize(effect.name),items=[...(parent?.items??[])].filter(item=>providedArtwork(item)&&item.name&&((effect.origin&&effect.origin===item.uuid)||name===normalize(item.name)||name.startsWith(normalize(item.name)+'-'))).sort((a,b)=>b.name.length-a.name.length);
- return items.length?providedArtwork(items[0]):null;
+ return items.length?providedArtwork(items[0]):toLocalWebp(effect.img);
 }
 export async function refreshProvidedArtwork(actors,worldItems=[]){
  let items=0,effects=0;
- const updateItem=async item=>{const img=providedArtwork(item)??techniqueArtwork(item)??illustratedItemArtwork(item)??(['background','training','hakiTalent'].includes(item?.type)&&isGenericArtwork(item.img)?catalogArtwork(item):null)??(item?.type==='feature'&&isGenericArtwork(item.img)?(catalogArtwork(item)??featureFallbackArtwork(item)):null);if(img&&img!==item.img){await item.update({img});items++;}const changes=[...(item.effects??[])].map(effect=>({_id:effect.id,img:providedEffectArtwork(effect)})).filter(change=>change.img&&change.img!==item.effects.get(change._id).img);if(changes.length){await item.updateEmbeddedDocuments('ActiveEffect',changes);effects+=changes.length;}};
- for(const item of worldItems)await updateItem(item);
- for(const actor of actors){for(const item of actor.items)await updateItem(item);const changes=[...actor.effects].map(effect=>({_id:effect.id,img:providedEffectArtwork(effect)})).filter(change=>change.img&&change.img!==actor.effects.get(change._id).img);if(changes.length){await actor.updateEmbeddedDocuments('ActiveEffect',changes);effects+=changes.length;}}
+ const nextItemImg=item=>providedArtwork(item)??techniqueArtwork(item)??illustratedItemArtwork(item)??(['background','training','hakiTalent'].includes(item?.type)&&isGenericArtwork(item.img)?catalogArtwork(item):null)??(item?.type==='feature'&&isGenericArtwork(item.img)?(catalogArtwork(item)??featureFallbackArtwork(item)):null)??toLocalWebp(item?.img);
+ const updateItemEffects=async item=>{const changes=[...(item.effects??[])].map(effect=>({_id:effect.id,img:providedEffectArtwork(effect)})).filter(change=>change.img&&change.img!==item.effects.get(change._id).img);if(changes.length){await item.updateEmbeddedDocuments('ActiveEffect',changes);effects+=changes.length;}};
+ for(const item of worldItems){const img=nextItemImg(item);if(img&&img!==item.img){await item.update({img});items++;}await updateItemEffects(item);}
+ for(const actor of actors){
+  const actorImg=toLocalWebp(actor.img);if(actorImg&&actorImg!==actor.img)await actor.update({img:actorImg});
+  const itemBatch=[];
+  for(const item of actor.items){const img=nextItemImg(item);if(img&&img!==item.img)itemBatch.push({_id:item.id,item,img});await updateItemEffects(item);}
+  if(itemBatch.length){
+   if(typeof actor.updateEmbeddedDocuments==='function')await actor.updateEmbeddedDocuments('Item',itemBatch.map(({_id,img})=>({_id,img})));
+   else for(const entry of itemBatch)await entry.item.update({img:entry.img});
+   items+=itemBatch.length;
+  }
+  const changes=[...actor.effects].map(effect=>({_id:effect.id,img:providedEffectArtwork(effect)})).filter(change=>change.img&&change.img!==actor.effects.get(change._id).img);
+  if(changes.length){await actor.updateEmbeddedDocuments('ActiveEffect',changes);effects+=changes.length;}
+ }
  return {items,effects};
 }

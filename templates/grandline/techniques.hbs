@@ -3,9 +3,9 @@
     <div class="op-technique-search op-gl-search-box">
       <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
       <input type="search" data-technique-search data-op-list-control placeholder="Buscar técnicas…" aria-label="Buscar técnicas">
-      <button type="button" class="unbutton" data-technique-clear aria-label="Limpar busca" title="Limpar busca"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-      <button type="button" class="unbutton" data-technique-filters aria-label="Filtrar técnicas" title="Filtrar técnicas"><i class="fa-solid fa-filter" aria-hidden="true"></i></button>
-      <button type="button" class="unbutton" data-technique-sort aria-label="Ordenar técnicas por nome" title="Ordenar por nome" aria-pressed="false"><i class="fa-solid fa-arrow-down-a-z" aria-hidden="true"></i></button>
+      <button type="button" class="unbutton" data-technique-clear aria-label="Limpar busca" data-tooltip="Limpar busca"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      <button type="button" class="unbutton" data-technique-filters aria-label="Filtrar técnicas" data-tooltip="Filtrar técnicas"><i class="fa-solid fa-filter" aria-hidden="true"></i></button>
+      <button type="button" class="unbutton" data-technique-sort aria-label="Ordenar técnicas por nome" data-tooltip="Ordenar por nome" aria-pressed="false"><i class="fa-solid fa-arrow-down-a-z" aria-hidden="true"></i></button>
     </div>
     <select data-technique-filter data-op-list-control aria-label="Filtro de técnicas" hidden>
       <option value="all">Todas as técnicas</option>
@@ -49,7 +49,7 @@
       <ul class="op-gl-tech-list">
         {{#each items}}
         <li class="op-gl-tech-cols op-gl-tech-row draggable" data-item-id="{{id}}" data-technique-row data-item-name="{{name}}" data-favorite="{{favorite}}">
-          <button type="button" class="unbutton op-gl-tech-name" data-action="editItem" data-item-id="{{id}}" title="{{descriptionTitle}}">
+          <button type="button" class="unbutton op-gl-tech-name" data-action="editItem" data-item-id="{{id}}" data-tooltip="{{descriptionTitle}}">
             <img src="{{img}}" alt="" loading="lazy" width="28" height="28">
             <span>{{name}}</span>
           </button>
@@ -59,13 +59,13 @@
           <span class="op-gl-tech-cell op-gl-tech-roll" data-label="Rolar / CD">
             {{#if canUse}}
               {{#if @root.canUse}}
-              <button type="button" class="unbutton op-gl-roll-pill {{#if isSave}}is-save{{/if}}" data-action="useItem" data-item-id="{{id}}" title="{{rollTitle}}" aria-label="Usar {{name}}">{{roll}}</button>
+              <button type="button" class="unbutton op-gl-roll-pill {{#if isSave}}is-save{{/if}}" data-action="useItem" data-item-id="{{id}}" data-tooltip="{{rollTitle}}" aria-label="Usar {{name}}">{{roll}}</button>
               {{else}}
               <span class="op-gl-roll-pill {{#if isSave}}is-save{{/if}}">{{roll}}</span>
               {{/if}}
             {{else}}—{{/if}}
           </span>
-          <span class="op-gl-tech-cell op-gl-tech-damage op-damage-preview" data-label="Fórmula" title="{{damageTitle}}">
+          <span class="op-gl-tech-cell op-gl-tech-damage op-damage-preview" data-label="Fórmula" data-tooltip="{{damageTitle}}">
             <span class="op-gl-tech-dmg-text">{{damage}}</span>
             {{#if damageSources}}
             <details class="op-buff-dropdown">
@@ -78,10 +78,10 @@
           </span>
           <span class="op-gl-tech-cell op-gl-tech-cost" data-label="PP">{{#if cost}}<span class="op-gl-pp-pill">{{cost}} PP</span>{{else}}—{{/if}}</span>
           <span class="op-gl-tech-tools">
-            {{#if @root.canUse}}<button type="button" class="unbutton op-gl-icon-btn" data-action="configureTechniqueActivity" data-item-id="{{id}}" aria-label="Configurar atividade de {{name}}" title="Configurar atividade"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>{{/if}}
-            <button type="button" class="unbutton op-gl-icon-btn" data-action="editItem" data-item-id="{{id}}" aria-label="Abrir {{name}}" title="Abrir {{name}}"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
-            {{#if @root.canUse}}<button type="button" class="unbutton op-gl-icon-btn op-gl-delete-btn" data-action="deleteItem" data-item-id="{{id}}" aria-label="Remover {{name}}" title="Remover {{name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>{{/if}}
-            <button type="button" class="unbutton op-gl-icon-btn" data-technique-menu data-item-id="{{id}}" aria-label="Mais opções de {{name}}" title="Mais opções"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button>
+            {{#if @root.canUse}}<button type="button" class="unbutton op-gl-icon-btn" data-action="configureTechniqueActivity" data-item-id="{{id}}" aria-label="Configurar atividade de {{name}}" data-tooltip="Configurar atividade"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>{{/if}}
+            <button type="button" class="unbutton op-gl-icon-btn" data-action="editItem" data-item-id="{{id}}" aria-label="Abrir {{name}}" data-tooltip="Abrir {{name}}"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
+            {{#if @root.canUse}}<button type="button" class="unbutton op-gl-icon-btn op-gl-delete-btn" data-action="deleteItem" data-item-id="{{id}}" aria-label="Remover {{name}}" data-tooltip="Remover {{name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>{{/if}}
+            <button type="button" class="unbutton op-gl-icon-btn" data-technique-menu data-item-id="{{id}}" aria-label="Mais opções de {{name}}" data-tooltip="Mais opções"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button>
           </span>
         </li>
         {{/each}}

@@ -186,7 +186,7 @@ export function martialDamage(base,{allow2d6=false}={}){
   return steps[Math.min(index+1,steps.length-1)];
 }
 
-export function weaponAttackSetup(item,actor,{attributeOverride=null,twoHands=false,throwing=false,targetDistance=null,baseFormula,additionalReach=0}={}){
+export function weaponAttackSetup(item,actor,{attributeOverride=null,twoHands=false,throwing=false,targetDistance=null,baseFormula,additionalReach=0,overrideFormula=null}={}){
   const properties=weaponProperties(item);
   const spearThrown=throwing&&['lanca','tridente'].includes(item.system.identifier)&&(actor.items??[]).some(t=>t.system.identifier==='lanceiro-treinado'&&t.system.training?.state==='learned');
   if(throwing&&!properties.throwing&&!spearThrown)throw new Error('Esta arma não permite arremesso.');
@@ -196,14 +196,16 @@ export function weaponAttackSetup(item,actor,{attributeOverride=null,twoHands=fa
   const ranges=effectiveWeaponRanges(item);
   const max=properties.ranged||throwing?ranges.maxMeters:additionalReach+Math.max((properties.reach?3:1.5)+additionalMeleeReach(actor),swordsmanPosture(actor,'yontoryu')&&swordsmanWielded(actor).some(entry=>entry.item.id===item.id)?6:0);
   if(targetDistance!==null&&max>0&&targetDistance>max&&!isAtiradorMasterwork(item?.actor,item))throw new Error('Alvo além do alcance máximo desta forma de ataque.');
-  let formula=baseFormula??item.system.activity.damageFormula;
-  if(properties.unarmed&&(item?.system?.identifier==='ataque-desarmado'||!String(baseFormula??'').trim()||['1',''].includes(String(formula??'').trim())))formula=actor?.system?.combat?.unarmedDamage??'1';
-  if(properties.martial)formula=martialDamage(actor.system.combat.unarmedDamage??'1',{allow2d6:actor.system.combat.martial2d6});
-  if(twoHands&&properties.versatile)formula=properties.versatile;
-  if(cyborgAssimilated(item))formula='2d6';
-  if(actor.statuses?.has('empowered')&&!properties.ranged&&!throwing&&['1','1d4','1d6','1d8','1d10'].includes(formula))formula='1d12';
-  if(!properties.ranged&&!throwing&&(actor.items??[]).some(entry=>['guerreiro-nato','pequeno-gigante'].includes(entry.system.identifier)&&entry.system.training?.state==='learned')&&['1','1d4','1d6','1d8','1d10'].includes(formula))formula='1d12';
-  formula=basicCommonDamage(actor,formula,{ranged:properties.ranged||throwing,identifier:item.system.identifier,unarmed:properties.unarmed,martial:properties.martial});
+  let formula=overrideFormula??baseFormula??item.system.activity.damageFormula;
+  if(!overrideFormula){
+    if(properties.unarmed&&(item?.system?.identifier==='ataque-desarmado'||!String(baseFormula??'').trim()||['1',''].includes(String(formula??'').trim())))formula=actor?.system?.combat?.unarmedDamage??'1';
+    if(properties.martial)formula=martialDamage(actor.system.combat.unarmedDamage??'1',{allow2d6:actor.system.combat.martial2d6});
+    if(twoHands&&properties.versatile)formula=properties.versatile;
+    if(cyborgAssimilated(item))formula='2d6';
+    if(actor.statuses?.has('empowered')&&!properties.ranged&&!throwing&&['1','1d4','1d6','1d8','1d10'].includes(formula))formula='1d12';
+    if(!properties.ranged&&!throwing&&(actor.items??[]).some(entry=>['guerreiro-nato','pequeno-gigante'].includes(entry.system.identifier)&&entry.system.training?.state==='learned')&&['1','1d4','1d6','1d8','1d10'].includes(formula))formula='1d12';
+    formula=basicCommonDamage(actor,formula,{ranged:properties.ranged||throwing,identifier:item.system.identifier,unarmed:properties.unarmed,martial:properties.martial});
+  }
   return {attribute,damageFormula:formula,disadvantage:properties.heavy&&!masteryTrait(actor,'devorador-de-montanhas')&&['tiny','small'].includes(size),siege:properties.siege};
 }
 

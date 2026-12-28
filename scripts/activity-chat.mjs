@@ -59,11 +59,12 @@ export function attackTargetResults(operation,targets){
   return targets.flatMap(token=>{
     const target=token.actor,cr=target?.system?.defense?.rating;
     if(!target||!Number.isFinite(cr))return [];
-    const hit=attack.automatic||operation.resolution.autoHit||operation.resolution.masteryInfernalMiss!==undefined?true:attackResult({natural:attack.natural,total:attack.total,targetCR:cr,noCritical:attack.naturalCritical===false&&attack.natural===20}).hit;
-    return [{name:token.name??target.name,actorUUID:target.uuid,hit}];
+    const normalHit=attack.automatic||operation.resolution.autoHit?true:attackResult({natural:attack.natural,total:attack.total,targetCR:cr,noCritical:attack.naturalCritical===false&&attack.natural===20}).hit;
+    const infernalMiss=!normalHit&&operation.resolution.masteryInfernalMiss!==undefined;
+    return [{name:token.name??target.name,actorUUID:target.uuid,hit:normalHit||infernalMiss,...(infernalMiss?{infernalMiss:true,infernalReduction:operation.resolution.masteryInfernalMiss}:{})}];
   });
 }
-const targetResultsHTML=results=>results.map(result=>`<span class="op-chat-hit ${result.hit?'is-hit':'is-miss'}">${esc(result.name)} · ${result.hit?'Acertou':'Errou'}</span>`).join('');
+const targetResultsHTML=results=>results.map(result=>`<span class="op-chat-hit ${result.hit?'is-hit':'is-miss'}">${esc(result.name)} · ${result.infernalMiss?`Acertou (Ondas do Inferno · −${result.infernalReduction??5})`:result.hit?'Acertou':'Errou'}</span>`).join('');
 export function activityHealingAmount(damage,multiplier=1){
   if(![1,.5,.25].includes(multiplier))throw new Error('Parcela de cura inválida.');
   if(!Array.isArray(damage)||!damage.length)throw new Error('Role a cura antes de aplicar.');

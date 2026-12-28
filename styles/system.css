@@ -1,6 +1,5 @@
 /* Paleta e organização inspiradas na cópia local do OP RPG original.
    Implementação própria e escopada: nenhum estilo global ou dependência dnd5e. */
-@import url("./weapon-details.css");
 .oprpg-native {
   --op-bg: #0c0908; --op-soft: #171010; --op-card: #1d1413; --op-border: #3c2622;
   --op-text: #f1e7dc; --op-muted: #c4ad95; --op-red: #c33531; --op-gold: #e3b53c; --op-gold-light: #f6d97a;

@@ -1,16 +1,18 @@
 import {activationPlan} from './combat-rules.mjs';
 import {lifecycleOf} from './lifecycle.mjs';
+import {masteryEffect} from './mastery-rules.mjs';
 const hasBenefit=(species,kind)=>species?.benefits?.length?species.benefits.includes(kind):(kind==='electro'?species?.identifier?.startsWith('minks'):species?.identifier?.startsWith('lunarianos'));
 export function racialBoostOptions(actor){
  const species=actor.system.identity?.species;
  if(lifecycleOf(actor).sulong)return [];
- return [['electro','Electro'],['heat','Heat']].filter(([kind])=>hasBenefit(species,kind)).map(([value,label])=>({value,label}));
+ return [['electro','Electro'],['heat','Heat']].filter(([kind])=>hasBenefit(species,kind)&&!(kind==='heat'&&masteryEffect(actor,'corpo-forjado-labareda'))).map(([value,label])=>({value,label}));
 }
 export function racialBoostPlan(actor,{kind='',alternative=false,context,state,resources}){
  const sulong=Boolean(lifecycleOf(actor).sulong);
  if(sulong)kind='electro';if(!kind)return {state,resources,components:[]};
  const species=actor.system.identity?.species;if(!species)throw new Error('Escolha a origem do personagem.');
  if(!['electro','heat'].includes(kind))throw new Error('Benefício racial desconhecido.');
+ if(kind==='heat'&&masteryEffect(actor,'corpo-forjado-labareda'))throw new Error('Corpo Forjado: Labareda impede usar a característica Heat.');
  if(!sulong&&!hasBenefit(species,kind))throw new Error('A origem não concede esse benefício.');
  if(sulong)return {state,resources,components:[{type:'lightning',formula:'1d10'}]};
  if(!context?.isOwnTurn)throw new Error('O benefício precisa de um ataque no próprio turno.');

@@ -59,7 +59,7 @@ li.chat-message.message.op-has-nautical-card,
   position: absolute;
   inset: 0 0 auto 0;
   height: 210px;
-  background: url("../ui/chat/nautical-watermark.png") top center / 100% auto no-repeat;
+  background: url("../ui/chat/nautical-watermark.webp") top center / 100% auto no-repeat;
   opacity: 0.45;
   mix-blend-mode: multiply;
   pointer-events: none;

@@ -62,6 +62,7 @@ export async function expireActorTimers(actor,combat=game.combat){
   for(const timer of expired){
     if(timer.reason==='chaseBlind')await actor.update({'system.environment.chaseBlind':false});
     if(timer.reason==='anchorStop'&&actor.system.naval?.anchorDown)await actor.update({'system.naval.currentKnots':0});
+    if(timer.reason==='navalImpulse'&&actor.type==='ship')await actor.update({'system.naval.currentBonusKnots':Number(timer.prevBonusKnots??0)});
     if(timer.effectId&&actor.effects?.get(timer.effectId))await actor.deleteEmbeddedDocuments('ActiveEffect',[timer.effectId]);
     if(timer.status&&timer.reason!=='suffocation'&&actor.toggleStatusEffect)await actor.toggleStatusEffect(timer.status,{active:false});
     if(timer.reason==='suffocation'&&actor.statuses?.has('suffocated'))await actor.update({'system.vitalityState.dead':true});
@@ -103,7 +104,7 @@ export async function combatActorTick(actor,combat){
         state.suffocation=suffocation;
       }else if(!actor.statuses?.has('suffocated'))delete state.suffocation;
     }
-    if(!own&&state.lastStart&&state.lastEnd!==state.lastStart){const ended=state.lastStart;await rokushikiTargetTurnInside(actor,ended);await karateTurnInside(actor,combat,'end');for(const handler of handlers)await handler.turn(actor,'end');await repeatTechniqueConditionsInside(actor,ended);state={...lifecycleOf(actor),lastEnd:ended};if(state.sulong&&(game.time.worldTime-state.sulong.startedAt>=60||state.sulong.combat===combat.id&&combat.round-state.sulong.round>=10)){const exhaustion=Math.min(6,actor.system.exhaustion+1);await actor.update({'system.exhaustion':exhaustion,...(exhaustion===6?{'system.vitality.value':0}:{})});if(exhaustion===6)delete state.sulong;}}
+    if(!own&&state.lastStart&&state.lastEnd!==state.lastStart){const ended=state.lastStart;await rokushikiTargetTurnInside(actor,ended);await karateTurnInside(actor,combat,'end');for(const handler of handlers)await handler.turn(actor,'end');await repeatTechniqueConditionsInside(actor,ended);state={...lifecycleOf(actor),lastEnd:ended};if(state.sulong&&(game.time.worldTime-state.sulong.startedAt>=60||state.sulong.combat===combat.id&&combat.round-state.sulong.round>=10)){const exhaustion=Math.min(6,actor.system.exhaustion+1);await actor.update({'system.exhaustion':exhaustion,...(exhaustion===6?{'system.vitality.value':0}:{})});if(exhaustion===6){delete state.sulong;const moonEffects=actor.effects.filter(e=>e.flags?.['oprpg-native']?.mastery?.kind==='amado-pela-lua');if(moonEffects.length)await actor.deleteEmbeddedDocuments('ActiveEffect',moonEffects.map(e=>e.id));}}}
     await actor.update({'flags.oprpg-native.lifecycle':state});
   });
 }
@@ -150,5 +151,7 @@ export async function bleedingBeforeMovement(actor){
   const epoch=game.combat?.started?`${game.combat.id}:${game.combat.round}:${game.combat.turn}`:`time:${game.time.worldTime}`;
   const state=lifecycleOf(actor);if(state.bleedingEpoch===epoch)return;
   const twisted=actor.effects.find(e=>!e.disabled&&e.flags?.['oprpg-native']?.mastery?.kind==='twist-bleeding');const roll=await new Roll(twisted?.flags['oprpg-native'].mastery.formula??'1d6').evaluate();state.bleedingEpoch=epoch;await actor.update({'flags.oprpg-native.lifecycle':state});
-  return damageInside(actor,{components:[{type:'slashing',amount:roll.total}],bypassMitigation:true,bypassTemporary:true});
+  const bleedMult=Math.max(1,...[...(actor.effects??[])].filter(e=>!e.disabled&&!e.isSuppressed&&e.statuses?.has?.('bleeding')).map(e=>Number(e.flags?.['oprpg-native']?.bleedingMultiplier)||1));
+  if(twisted){const dc=twisted.flags['oprpg-native'].mastery.dc??21;try{await roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:`Twist the Knife · Sangramento (CD ${dc})`});}catch{}}
+  return damageInside(actor,{components:[{type:'slashing',amount:roll.total*bleedMult}],bypassMitigation:true,bypassTemporary:true});
 }

@@ -1,7 +1,7 @@
 <div class="op-haki-body" data-haki-tree data-haki-focus="{{focus}}">
-  <nav class="op-haki-tabs" aria-label="Tipo de Haki">
-    {{#each focuses}}<button type="button" data-action="hakiFocus" data-focus="{{id}}" aria-pressed="{{active}}"><strong>{{label}}</strong><small>{{spent}} PA distribuídos</small>{{#if exclusiveAvailable}}<span class="op-haki-tab-bonus"><i class="fa-solid fa-sparkles" aria-hidden="true"></i> +{{exclusiveAvailable}} PA exclusivos</span>{{/if}}</button>{{/each}}
-  </nav>
+  <div class="op-haki-tabs" role="tablist" aria-label="Tipo de Haki">
+    {{#each focuses}}<button type="button" role="tab" data-action="hakiFocus" data-focus="{{id}}" aria-selected="{{#if active}}true{{else}}false{{/if}}" tabindex="{{#if active}}0{{else}}-1{{/if}}"><strong>{{label}}</strong><small>{{spent}} PA distribuídos</small>{{#if exclusiveAvailable}}<span class="op-haki-tab-bonus"><i class="fa-solid fa-sparkles" aria-hidden="true"></i> +{{exclusiveAvailable}} PA exclusivos</span>{{/if}}</button>{{/each}}
+  </div>
   <header class="op-haki-overview">
     <div class="op-haki-heading">
       <div class="op-haki-title-row">
@@ -33,6 +33,17 @@
     </div>
   </section>
   {{/if}}
+  {{#if freeMasteryTotal}}
+  <section class="op-haki-bonus-banner" aria-label="Pontos de Ambição bônus livres de Maestria">
+    <div class="op-haki-bonus-head">
+      <span class="op-haki-bonus-title"><i class="fa-solid fa-sparkles" aria-hidden="true"></i> +{{freeMasteryTotal}} PA bônus livres de Maestria</span>
+      <span class="op-haki-bonus-note">Incluídos nos PA livres · usáveis em qualquer Haki · contam para Treinado e Perito</span>
+    </div>
+    <div class="op-haki-bonus-chips">
+      {{#each freeMasteryPools}}<span class="op-haki-bonus-chip" title="{{granted}} PA concedidos por {{name}}"><b>+{{available}} PA</b> {{name}} <small>{{kind}}</small></span>{{/each}}
+    </div>
+  </section>
+  {{/if}}
   <div class="op-haki-tools"><button type="button" data-action="openHakiControls"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Usar Haki</button>
     <button type="button" data-action="hakiAdditional"><i class="fa-solid fa-gem" aria-hidden="true"></i> PA adicional{{#if additionalRemaining}} · {{additionalRemaining}}{{/if}}</button>
     <label class="op-haki-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="sr-only">Buscar talento</span><input id="{{treeId}}-search" type="search" data-op-list-control data-haki-search placeholder="Buscar talento…"></label>
@@ -53,7 +64,7 @@
         <svg class="op-haki-links" width="{{width}}" height="{{height}}" aria-hidden="true">{{#each links}}<path d="{{path}}" class="{{#if learned}}learned{{/if}} {{#if related}}related{{/if}}"/>{{/each}}</svg>
         {{#each nodes}}
         <button type="button" id="{{../treeId}}-node-{{id}}" class="op-haki-node {{state}} {{#if learned}}learned{{/if}} {{#if selected}}selected{{/if}}" style="left:{{x}}px;top:{{y}}px" data-action="hakiNode" data-node="{{id}}" data-search="{{search}}" aria-pressed="{{selected}}" aria-label="{{name}} · {{rank}} de {{maxRank}} formas · {{cost}} PA · {{stateLabel}}" title="{{stateLabel}}{{#if reason}} · {{reason}}{{/if}}">
-          <span class="op-haki-sigil" aria-hidden="true"><img class="op-haki-sigil-img" src="{{img}}" alt="" loading="lazy"><span class="op-haki-sigil-badge"><i class="fa-solid {{#if complete}}fa-check{{else}}{{#if accessible}}fa-gem{{else}}fa-lock{{/if}}{{/if}}"></i></span></span>
+          <span class="op-haki-sigil" aria-hidden="true"><img class="op-haki-sigil-img" src="{{img}}" alt="" width="36" height="36" loading="lazy" decoding="async"><span class="op-haki-sigil-badge"><i class="fa-solid {{#if complete}}fa-check{{else}}{{#if accessible}}fa-gem{{else}}fa-lock{{/if}}{{/if}}"></i></span></span>
           <strong>{{name}}</strong>
           <span class="op-haki-node-meta"><span class="op-haki-forms" aria-hidden="true">{{#each stars}}<span class="op-haki-form {{#if filled}}filled{{/if}}"></span>{{/each}}</span><span>{{cost}} PA</span></span>
           <span class="op-haki-node-state" aria-hidden="true">{{#if learned}}<i class="fa-solid fa-check"></i>{{/if}} {{stateLabel}}</span>
@@ -63,7 +74,7 @@
     </div>
     {{#if selectedNode}}
     <aside id="{{treeId}}-inspector" class="op-haki-inspector" tabindex="-1" aria-label="Consulta do talento">
-      <div class="op-haki-inspector-heading"><div class="op-haki-inspector-title"><img class="op-haki-inspector-art" src="{{selectedNode.img}}" alt=""><h2>{{selectedNode.name}}</h2></div><button type="button" data-action="hakiClose" aria-label="Fechar detalhes"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="op-haki-inspector-heading"><div class="op-haki-inspector-title"><img class="op-haki-inspector-art" src="{{selectedNode.img}}" alt="" width="44" height="44" loading="lazy" decoding="async"><h2>{{selectedNode.name}}</h2></div><button type="button" data-action="hakiClose" aria-label="Fechar detalhes"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
       {{#with selectedNode}}
       <div class="op-haki-facts"><span>{{cost}} PA<small>por forma</small></span><span>{{rank}}/{{maxRank}}<small>formas aprendidas</small></span><span>{{#if complete}}Completo{{else}}{{requiredStage}}{{/if}}<small>estágio exigido</small></span></div>
       <h3>Talentos anteriores</h3>

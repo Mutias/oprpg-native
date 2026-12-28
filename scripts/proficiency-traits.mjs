@@ -4,10 +4,10 @@ import {activeItemRules} from './item-rules.mjs';
 import {karateTrait} from './karate-rules.mjs';
 import {blacklegEffect} from './blackleg-rules.mjs';
 import {hakiEffect,hakiShieldTypes} from './haki-rules.mjs';
-import {masteryEffect,masteryParameter} from './mastery-rules.mjs';
+import {masteryEffect,masteryParameter,masteryTrait} from './mastery-rules.mjs';
 import {cyborgEffect} from './cyborg-rules.mjs';
 import {fruitMitigation} from './fruit-effects.mjs';
-import {expandedMasteryMitigation} from './mastery-expanded-rules.mjs';
+import {expandedMasteryMitigation,masteryStatuses} from './mastery-expanded-rules.mjs';
 import {individualityImmunities} from './individuality-rules.mjs';
 import {hasLearnedTraining} from './training-catalog-rules.mjs';
 import {underwaterContext} from './mechanics.mjs';
@@ -223,7 +223,7 @@ export function collectSensesData(actor){
   const truePerception=safeCall(()=>masteryEffect(actor,'percepcao-verdadeira'),null);
   if(truePerception)addRanged('blindsight',Number(safeCall(()=>masteryParameter(actor,'percepcao-verdadeira','range',15),15)||15),'Maestria · Percepção Verdadeira');
 
-  if(system.fruit?.category==='zoan'){
+  if(system.fruit?.category==='zoan'||(system.fruit?.consumed??[]).some(c=>c.category==='zoan')){
     const traits=new Set(system.fruit.traits??[]);
     const transformed=['hybrid','animal'].includes(system.fruit.form);
     if(traits.has('visao-noturna'))addRanged('nightvision',18,'Akuma no Mi · Zoan');
@@ -356,8 +356,20 @@ export function collectProficiencyAndResistanceData(actor){
     addAuto(resistAuto,type,DAMAGE_TYPES[type]??type,'Akuma no Mi');
   }
   const masteryMit=safeCall(()=>expandedMasteryMitigation(actor,{},{resistances:[],immunities:[]}),{resistances:[],immunities:[]});
+  const masteryResLabel=type=>{
+    if(safeCall(()=>masteryEffect(actor,'corpo-forjado-labareda'),null)&&type!=='true')return 'Deus do Fogo · Corpo Forjado: Labareda';
+    if(safeCall(()=>masteryEffect(actor,'furia'),null)&&!['psychic','true'].includes(type))return 'Bárbaro · Fúria';
+    if(safeCall(()=>masteryEffect(actor,'lanca-e-escudo'),null)&&!['psychic','true'].includes(type))return 'Ryusoken · Lança e Escudo';
+    if(safeCall(()=>masteryTrait(actor,'danca-dos-8-impactos'),null)&&type==='bludgeoning')return 'Hasshoken · Dança dos 8 Impactos';
+    return 'Maestria';
+  };
+  const masteryImmLabel=type=>{
+    if(safeCall(()=>masteryEffect(actor,'corpo-forjado-labareda'),null)&&!['thunder','psychic','true'].includes(type))return 'Deus do Fogo · Corpo Forjado: Labareda';
+    if(safeCall(()=>masteryTrait(actor,'danca-dos-8-impactos'),null)&&type==='thunder')return 'Hasshoken · Dança dos 8 Impactos';
+    return 'Maestria';
+  };
   for(const type of masteryMit.resistances??[]){
-    addAuto(resistAuto,type,DAMAGE_TYPES[type]??type,'Maestria');
+    addAuto(resistAuto,type,DAMAGE_TYPES[type]??type,masteryResLabel(type));
   }
   if((system.haki?.shield??0)>0){
     for(const type of safeCall(()=>hakiShieldTypes(actor),[])){
@@ -380,7 +392,13 @@ export function collectProficiencyAndResistanceData(actor){
     addAuto(damageImmAuto,type,DAMAGE_TYPES[type]??type,'Akuma no Mi');
   }
   for(const type of masteryMit.immunities??[]){
-    addAuto(damageImmAuto,type,DAMAGE_TYPES[type]??type,'Maestria');
+    addAuto(damageImmAuto,type,DAMAGE_TYPES[type]??type,masteryImmLabel(type));
+  }
+  if(safeCall(()=>masteryParameter(actor,'all-might','fallingImmunity',0),0)>0){
+    addAuto(damageImmAuto,'falling','Dano de Queda','Armamento Máximo · All Might');
+  }
+  if(safeCall(()=>Boolean(masteryTrait(actor,'wire-fu'))&&system.vitality?.value>system.vitality?.max/2&&!['restrained','grappled','stunned','paralyzed','unconscious','petrified'].some(s=>actor.statuses?.has(s))&&masteryParameter(actor,'wire-fu','fallingImmunity',1)>0,false)){
+    addAuto(damageImmAuto,'falling','Dano de Queda','Kung Fu · Wire Fu');
   }
   const damageImmunities=buildCategory(
     damageImmAuto,
@@ -393,6 +411,19 @@ export function collectProficiencyAndResistanceData(actor){
   for(const status of safeCall(()=>individualityImmunities(actor),[])){
     const key=normalizeConditionImmunityKey(status);
     if(key)addAuto(condImmAuto,key,CONDITION_IMMUNITY_MAP[key]??key,'Singularidade');
+  }
+  if(safeCall(()=>Boolean(masteryTrait(actor,'danca-dos-8-impactos')),false)){
+    addAuto(condImmAuto,'stunned',CONDITION_IMMUNITY_MAP.stunned,'Hasshoken · Dança dos 8 Impactos');
+    addAuto(condImmAuto,'shaken',CONDITION_IMMUNITY_MAP.shaken,'Hasshoken · Dança dos 8 Impactos');
+  }
+  if(safeCall(()=>Boolean(masteryEffect(actor,'percepcao-verdadeira')),false)){
+    addAuto(condImmAuto,'blinded',CONDITION_IMMUNITY_MAP.blinded,'Lâmina Cega · Percepção Verdadeira');
+    addAuto(condImmAuto,'surprised',CONDITION_IMMUNITY_MAP.surprised,'Lâmina Cega · Percepção Verdadeira');
+  }
+  if(safeCall(()=>Boolean(masteryEffect(actor,'furia')),false)){
+    const sample=Object.keys(CONDITIONS);
+    const kept=safeCall(()=>masteryStatuses(actor,new Set(sample)),new Set(sample));
+    for(const status of sample)if(!kept.has(status))addAuto(condImmAuto,status,CONDITION_IMMUNITY_MAP[status]??status,'Bárbaro · Fúria');
   }
   for(const rule of rules){
     if(rule.kind!=='conditionImmunity'||!(rule.value>0)||!rule.key)continue;

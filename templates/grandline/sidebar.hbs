@@ -2,14 +2,14 @@
   <div class="op-gl-wanted-card">
     <div class="op-gl-portrait" style="--op-portrait-fit:{{portraitFit}}">
       {{#if editable}}
-      <button type="button" class="unbutton op-gl-portrait-trigger" data-action="editPortrait" aria-label="{{#if tokenPortrait}}Editar imagem do token{{else}}Editar imagem do personagem{{/if}}" title="{{#if tokenPortrait}}Editar imagem do token{{else}}Editar imagem do personagem{{/if}}">
+      <button type="button" class="unbutton op-gl-portrait-trigger" data-action="editPortrait" aria-label="{{#if tokenPortrait}}Editar imagem do token{{else}}Editar imagem do personagem{{/if}}" data-tooltip="{{#if tokenPortrait}}Editar imagem do token{{else}}Editar imagem do personagem{{/if}}">
         <img src="{{portraitImage}}" alt="{{#if tokenPortrait}}Token{{else}}Imagem do personagem{{/if}} de {{actor.name}}" width="180" height="173" fetchpriority="high">
         <span class="op-gl-portrait-edit" aria-hidden="true"><i class="fa-solid fa-pen"></i></span>
       </button>
       {{else}}
       <img src="{{portraitImage}}" alt="{{#if tokenPortrait}}Token{{else}}Imagem do personagem{{/if}} de {{actor.name}}" width="180" height="173" fetchpriority="high">
       {{/if}}
-      <button type="button" class="unbutton op-gl-portrait-switch" role="switch" aria-checked="{{#if tokenPortrait}}true{{else}}false{{/if}}" aria-label="{{#if tokenPortrait}}Exibindo Token — clique para alternar para Personagem{{else}}Exibindo Personagem — clique para alternar para Token{{/if}}" title="{{#if tokenPortrait}}Imagem do Token (clique para alternar para Personagem){{else}}Imagem do Personagem (clique para alternar para Token){{/if}}" data-action="togglePortrait">
+      <button type="button" class="unbutton op-gl-portrait-switch" role="switch" aria-checked="{{#if tokenPortrait}}true{{else}}false{{/if}}" aria-label="{{#if tokenPortrait}}Exibindo Token — clique para alternar para Personagem{{else}}Exibindo Personagem — clique para alternar para Token{{/if}}" data-tooltip="{{#if tokenPortrait}}Imagem do Token (clique para alternar para Personagem){{else}}Imagem do Personagem (clique para alternar para Token){{/if}}" data-action="togglePortrait">
         <span class="op-switch-label {{#unless tokenPortrait}}is-active{{/unless}}">Personagem</span>
         <span class="op-switch-track" aria-hidden="true"><span class="op-switch-thumb"></span></span>
         <span class="op-switch-label {{#if tokenPortrait}}is-active{{/if}}">Token</span>
@@ -17,14 +17,15 @@
     </div>
     <div class="op-gl-identity">
       {{#if editable}}
+      <h1 class="sr-only">{{actor.name}}</h1>
       <label><span class="sr-only">Nome do personagem</span><input name="name" value="{{actor.name}}" autocomplete="off"></label>
       {{else}}
-      <h2>{{actor.name}}</h2>
+      <h1 class="op-gl-identity-name">{{actor.name}}</h1>
       {{/if}}
       {{#if system.identity.epithet}}<p class="op-gl-epithet">“{{system.identity.epithet}}”</p>{{/if}}
     </div>
     {{#if glHasBounty}}
-    <div class="op-gl-wanted-bounty" title="Recompensa anunciada">
+    <div class="op-gl-wanted-bounty" data-tooltip="Recompensa anunciada">
       <small>RECOMPENSA</small>
       <strong>{{referenceBounty}}</strong>
     </div>
@@ -63,8 +64,8 @@
     </header>
     <div class="op-gl-exhaustion">{{#each referenceExhaustion}}<button type="button" data-action="setExhaustion" data-level="{{level}}" aria-label="Exaustão {{level}}" aria-pressed="{{filled}}" {{#unless @root.canUse}}disabled{{/unless}} class="unbutton">{{level}}</button>{{/each}}</div>
     <div class="op-gl-rests">
-      <button type="button" data-action="startShortRest" class="unbutton" title="Iniciar descanso curto"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i> Desc. curto</button>
-      <button type="button" data-action="startRest" class="unbutton" title="Iniciar descanso longo"><i class="fa-solid fa-moon" aria-hidden="true"></i> {{#if isNightChild}}Meditação (6 h){{else}}Desc. longo{{/if}}</button>
+      <button type="button" data-action="startShortRest" class="unbutton" data-tooltip="Iniciar descanso curto"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i> Desc. curto</button>
+      <button type="button" data-action="startRest" class="unbutton" data-tooltip="Iniciar descanso longo"><i class="fa-solid fa-moon" aria-hidden="true"></i> {{#if isNightChild}}Meditação (6 h){{else}}Desc. longo{{/if}}</button>
     </div>
   </section>
 
@@ -77,7 +78,6 @@
     </dl>
     {{#if system.personal.dream}}<p class="op-gl-dream">“{{system.personal.dream}}”</p>{{/if}}
     <div class="op-gl-side-actions">
-      <button type="button" data-action="openProgression" class="unbutton" {{#unless canUse}}disabled{{/unless}}>Progressão e origens</button>
       <button type="button" data-action="openFeatureUses" class="unbutton">Usos de características</button>
       <button type="button" data-action="advanceLevel" class="unbutton">Avançar nível</button>
     </div>

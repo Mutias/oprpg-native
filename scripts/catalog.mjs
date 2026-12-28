@@ -10097,7 +10097,7 @@ const BASE_CATALOG = [
   },
   {
     "id": "technique-ninpo-raisen-no-jutsu-ninja",
-    "name": "Ninpo –  Raisen no Jutsu",
+    "name": "Ninpo – Raisen no Jutsu",
     "type": "technique",
     "img": "icons/svg/book.svg",
     "system": {
@@ -10144,7 +10144,7 @@ const BASE_CATALOG = [
   },
   {
     "id": "technique-ninpo-ryuka-no-jutsu-ninja",
-    "name": "Ninpo –  Ryuka no Jutsu",
+    "name": "Ninpo – Ryuka no Jutsu",
     "type": "technique",
     "img": "icons/svg/book.svg",
     "system": {

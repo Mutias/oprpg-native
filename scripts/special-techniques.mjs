@@ -17,15 +17,16 @@ export async function prepare(item,{activity,resolution,extraDamageComponents}){
   if(key==='power-whip'||key==='keri-pointe'){
     resolution.techniqueCollision=key==='power-whip'?'2d8':'3d8';
     resolution.pushMaximumTargetSize='large';
+    resolution.push=key==='power-whip'?6:9;
   }
   if(key==='laco-de-dominacao'){
     activity.damageFormula='3d8';
     resolution.lacoInitial=true;
   }
   if([kanashibari,'conforto','prison-whip','furia-okama','laco-de-dominacao'].includes(key))resolution.masteryMaximumTargets=1;
-  if(item.type!=='technique'||!/^instantâneo/i.test(activity.duration)||!find(item.actor,'fire-lash'))return;
+  if(item.type!=='technique'||!/^instant/i.test(String(activity.duration??'').trim())||!find(item.actor,'fire-lash'))return;
   const faces=activity.damageFormula?.match(/d(\d+)/i)?.[1];
-  const grade=Math.min(5,Number(activity.rokushikiGrade??activity.cyborgGrade??activity.guerrilheiroGrade??
+  const grade=Math.min(5,Number(resolution.variantGrade??activity.rokushikiGrade??activity.cyborgGrade??activity.guerrilheiroGrade??
     activity.blacklegGrade??activity.karateGrade??activity.swordsmanGrade??activity.grade??item.system.grade));
   if(!faces||!(grade>0))return;
   extraDamageComponents.push({formula:grade+'d'+faces,type:'fire',label:'Fire Lash'});
@@ -103,6 +104,7 @@ export async function target(item,operation,actor,{hit,success,secondaryPassed,b
     case 'prison-whip':if(!success)return save('strength','paralyzed',{sourceUUID,concentrationId});break;
     case 'laco-de-dominacao':if(!success)return save('strength','incapacitated');break;
     case 'ninpo-kintama-tsubushi':return save('constitution','stunned');
+    case 'newkama-kenpo-ogi-mudade-shori-ken':if(secondaryPassed)return apply({actionChoice:true},end);break;
     case grand:if(beforeHP<=100)return save('constitution','shaken');break;
     case 'ballet-chop':return apply({nextSaveDisadvantage:true},end);
     case 'conforto':return apply({movementBonus:6,crBonus:1,dexSaveAdvantage:true,extraAction:true});
